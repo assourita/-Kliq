@@ -12,6 +12,15 @@
 # et la base PostgreSQL gratuite expire 30 jours après sa création.
 
 services:
+  # ── Redis / Key Value (temps réel : chat, suivi GPS) ───────────
+  # Accès interne uniquement (aucune IP externe autorisée)
+  - type: keyvalue
+    name: blocktask-redis
+    plan: free
+    region: frankfurt
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
   # ── Backend Django (HTTP + WebSocket via Daphne) ───────────────
   - type: web
     name: blocktask-backend
@@ -127,12 +136,3 @@ databases:
     plan: free
     region: frankfurt
     postgresMajorVersion: "17"
-
-# ── Redis / Key Value (temps réel : chat, suivi GPS) ───────────
-# Accès interne uniquement (aucune IP externe autorisée)
-keyValue:
-  - name: blocktask-redis
-    plan: free
-    region: frankfurt
-    maxmemoryPolicy: allkeys-lru
-    ipAllowList: []
