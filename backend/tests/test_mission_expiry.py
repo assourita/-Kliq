@@ -324,3 +324,37 @@ def test_enterprise_deposit_timeout_reopens_mission(funded_mission, enterprise_u
     funded_mission.refresh_from_db()
     assert funded_mission.status == Mission.Status.FUNDED
     assert funded_mission.assigned_enterprise is None
+
+
+def _enterprise_mission_in_progress(mission, enterprise_user, employee_user):
+    mission.assigned_enterprise = enterprise_user.enterprise_profile
+    mission.provider = employee_user
+    mission.status = Mission.Status.IN_PROGRESS
+    mission.deadline = _past()
+    mission.save()
+
+
+@pytest.mark.django_db
+def test_enterprise_answers_cancel_request_not_employee(funded_mission, enterprise_user, provider_user, client_user):
+    _enterprise_mission_in_progress(funded_mission, enterprise_user, provider_user)
+    assert request_late_cancellation(funded_mission, requested_by=client_user)['ok']
+
+    denied = respond_late_cancellation(funded_mission, responder=provider_user, accept=True)
+    assert denied['ok'] is False
+    assert 'entreprise' in denied['error']
+
+    result = respond_late_cancellation(funded_mission, responder=enterprise_user, accept=True)
+    assert result['ok'] is True and result['accepted'] is True
+    funded_mission.refresh_from_db()
+    assert funded_mission.status == Mission.Status.CANCELLED
+
+
+@pytest.mark.django_db
+def test_enterprise_refusal_makes_enterprise_the_defendant(funded_mission, enterprise_user, provider_user, client_user):
+    _enterprise_mission_in_progress(funded_mission, enterprise_user, provider_user)
+    request_late_cancellation(funded_mission, requested_by=client_user)
+
+    result = respond_late_cancellation(funded_mission, responder=enterprise_user, accept=False)
+    assert result['ok'] is True and result['accepted'] is False
+    dispute = Dispute.objects.get(id=result['dispute_id'])
+    assert dispute.defendant_id == enterprise_user.id

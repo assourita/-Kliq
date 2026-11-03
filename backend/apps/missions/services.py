@@ -149,12 +149,24 @@ def release_expired_deposit_deadlines() -> int:
 
 
 def provider_side_user(mission):
-    """Utilisateur qui exécute la mission : prestataire ou gérant de l'entreprise assignée."""
-    if mission.provider_id:
-        return mission.provider
+    """
+    Partie contractante côté exécution : l'entreprise assignée (qui a versé la caution et
+    affecté l'employé) prime sur l'employé ; sinon le prestataire indépendant.
+    """
     if mission.assigned_enterprise_id:
         return mission.assigned_enterprise.user
+    if mission.provider_id:
+        return mission.provider
     return None
+
+
+def provider_side_recipients(mission) -> list:
+    """Destinataires des notifications côté exécution : l'entreprise et l'employé qui exécute."""
+    users = []
+    for user in (provider_side_user(mission), mission.provider if mission.provider_id else None):
+        if user and all(u.id != user.id for u in users):
+            users.append(user)
+    return users
 
 
 def mark_refund_failed(mission, error: str) -> None:
@@ -307,7 +319,7 @@ def _finalize_cancel_with_refunds(
             responded_at=timezone.now(),
         )
 
-    provider = provider_side_user(mission)
+    provider_recipients = provider_side_recipients(mission)
     mission.status = new_status
     mission.expiry_decision_pending = False
     mission.expiry_decision_due_at = None
@@ -349,20 +361,20 @@ def _finalize_cancel_with_refunds(
             f'une nouvelle tentative est faite automatiquement.'
         )
     notify_mission_event(mission, 'cancelled', mission.client, 'Mission annulée', client_msg)
-    if provider:
-        if deposit_forfeited:
-            deposit_msg = 'Votre caution a été confisquée.'
-        elif deposit_penalty > 0:
-            deposit_msg = f'Votre caution a été restituée, moins une pénalité de {deposit_penalty} {mission.currency}.'
-        elif deposit_refund:
-            deposit_msg = 'Votre caution a été restituée.'
-        else:
-            deposit_msg = ''
+    if deposit_forfeited:
+        deposit_msg = 'Votre caution a été confisquée.'
+    elif deposit_penalty > 0:
+        deposit_msg = f'Votre caution a été restituée, moins une pénalité de {deposit_penalty} {mission.currency}.'
+    elif deposit_refund:
+        deposit_msg = 'Votre caution a été restituée.'
+    else:
+        deposit_msg = ''
+    for index, recipient in enumerate(provider_recipients):
         create_notification(
-            provider,
+            recipient,
             'mission_cancelled',
             'Mission annulée',
-            f'La mission « {mission.title} » a été annulée. {deposit_msg}'.strip(),
+            f'La mission « {mission.title} » a été annulée. {deposit_msg if index == 0 else ""}'.strip(),
             mission=mission,
         )
 
@@ -538,6 +550,11 @@ def _notify(user, kind, title, message, mission, **extra):
     create_notification(user, kind, title, message, mission=mission, **extra)
 
 
+def _notify_provider_side(kind, title, message, mission, **extra):
+    for user in provider_side_recipients(mission):
+        _notify(user, kind, title, message, mission, **extra)
+
+
 def process_expired_missions() -> dict:
     """
     Traite les missions dont l'échéance est dépassée :
@@ -639,8 +656,7 @@ def process_expired_missions() -> dict:
             mission,
             action_url=f'/missions/{mission.id}',
         )
-        _notify(
-            provider_side_user(mission),
+        _notify_provider_side(
             'mission_expired_decision',
             'Échéance dépassée',
             (
@@ -690,8 +706,7 @@ def process_expired_missions() -> dict:
             mission,
             action_url=f'/missions/{mission.id}',
         )
-        _notify(
-            provider_side_user(mission),
+        _notify_provider_side(
             'mission_late',
             'Mission en retard',
             (
@@ -766,8 +781,7 @@ def continue_expired_mission(mission, *, new_deadline, changed_by) -> dict:
         f'La mission « {mission.title} » a été prolongée jusqu\'au {label}.',
         mission,
     )
-    _notify(
-        provider_side_user(mission),
+    _notify_provider_side(
         'mission_extended',
         'Mission prolongée',
         f'Le client a prolongé la mission « {mission.title} » jusqu\'au {label}.',
@@ -811,8 +825,7 @@ def request_late_cancellation(mission, *, requested_by, reason: str = '') -> dic
         reason=f'Demande d\'annulation pour retard. {mission.cancel_request_reason}'.strip(),
     )
 
-    _notify(
-        provider,
+    _notify_provider_side(
         'cancel_requested',
         'Demande d\'annulation',
         (
@@ -832,13 +845,17 @@ def respond_late_cancellation(mission, *, responder, accept: bool, message: str 
         return {'ok': False, 'error': 'Aucune demande d\'annulation en attente'}
     provider = provider_side_user(mission)
     if not provider or provider.id != getattr(responder, 'id', None):
+        if mission.assigned_enterprise_id:
+            name = mission.assigned_enterprise.company_name
+            return {'ok': False, 'error': f'Seule l\'entreprise « {name} » peut répondre à cette demande'}
         return {'ok': False, 'error': 'Seul le prestataire de la mission peut répondre'}
+    who = 'l\'entreprise' if mission.assigned_enterprise_id else 'le prestataire'
 
     if accept:
         result = _finalize_cancel_with_refunds(
             mission,
             changed_by=responder,
-            reason='Annulation acceptée par le prestataire après dépassement de l\'échéance',
+            reason=f'Annulation acceptée par {who} après dépassement de l\'échéance',
             new_status=Mission.Status.CANCELLED,
             deposit_penalty_rate=LATE_DEPOSIT_PENALTY_RATE,
         )
@@ -849,7 +866,7 @@ def respond_late_cancellation(mission, *, responder, accept: bool, message: str 
     mission.save(update_fields=['cancel_request_status', 'cancel_request_due_at', 'updated_at'])
     dispute = open_late_dispute(
         mission,
-        note=f'Le prestataire a refusé l\'annulation. {(message or "").strip()}'.strip(),
+        note=f'{who[0].upper()}{who[1:]} a refusé l\'annulation. {(message or "").strip()}'.strip(),
     )
     return {'ok': True, 'accepted': False, 'dispute_id': str(dispute.id) if dispute else None}
 

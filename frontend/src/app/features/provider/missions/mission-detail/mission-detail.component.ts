@@ -136,7 +136,7 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
           ></bt-escrow-flow>
         </div>
 
-        <div class="bt-panel cancel-request" *ngIf="mission.cancel_request_status === 'pending'">
+        <div class="bt-panel cancel-request" *ngIf="mission.cancel_request_status === 'pending' && canAnswerCancelRequest">
           <div class="cancel-request__head">
             <mat-icon>gavel</mat-icon>
             <div>
@@ -168,6 +168,15 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
           <div>
             <strong>Mission en retard</strong>
             <span>L'échéance est dépassée. Terminez la mission ou demandez au client de la prolonger.</span>
+          </div>
+        </div>
+
+        <div class="bt-banner is-alert late-banner"
+          *ngIf="mission.cancel_request_status === 'pending' && !canAnswerCancelRequest">
+          <span class="bt-banner__icon"><mat-icon>gavel</mat-icon></span>
+          <div>
+            <strong>Annulation demandée par le client</strong>
+            <span>{{ mission.assigned_enterprise_name || "L'entreprise" }} doit accepter ou refuser (un refus ouvre un litige).</span>
           </div>
         </div>
 
@@ -1075,6 +1084,11 @@ export class ProviderMissionDetailComponent implements OnInit {
 
   get enterpriseContext(): boolean {
     return !!this.route.snapshot.data['enterpriseContext'] || this.router.url.includes('/enterprise/');
+  }
+
+  /** Sur une mission confiée à une entreprise, seule l'entreprise répond pour l'exécutant. */
+  get canAnswerCancelRequest(): boolean {
+    return this.mission?.assigned_enterprise_id ? this.enterpriseReceived : true;
   }
 
   get enterpriseReceived(): boolean {

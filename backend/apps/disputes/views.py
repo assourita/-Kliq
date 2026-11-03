@@ -31,7 +31,12 @@ class DisputeViewSet(viewsets.ModelViewSet):
         if not is_admin(self.request.user):
             user = self.request.user
             if getattr(user, 'user_type', '') == 'enterprise':
-                qs = qs.filter(mission__client=user)
+                qs = qs.filter(
+                    Q(mission__client=user)
+                    | Q(mission__assigned_enterprise__user=user)
+                    | Q(plaintiff=user)
+                    | Q(defendant=user)
+                )
             else:
                 qs = qs.filter(Q(plaintiff=user) | Q(defendant=user))
 

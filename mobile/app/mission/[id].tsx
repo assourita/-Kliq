@@ -382,8 +382,11 @@ export default function MissionDetailScreen() {
             ? 'cancel_pending'
             : 'late'
           : null;
-  const isAssigneeSide = (!!user?.id && mission.provider?.id === user.id) || isEnterpriseReceived;
-  const showCancelResponse = isAssigneeSide && mission.cancel_request_status === 'pending';
+  const isMissionExecutor = !!user?.id && mission.provider?.id === user.id;
+  const isAssigneeSide = isMissionExecutor || isEnterpriseReceived;
+  const canAnswerForAssignee = mission.assigned_enterprise_id ? isEnterpriseReceived : isMissionExecutor;
+  const cancelPending = mission.cancel_request_status === 'pending';
+  const showCancelResponse = canAnswerForAssignee && cancelPending;
   const showLateNotice =
     isAssigneeSide && mission.status === 'in_progress' && deadlinePassed && !showCancelResponse;
   const isExpired = mission.status === 'expired';
@@ -905,10 +908,15 @@ export default function MissionDetailScreen() {
 
         {showLateNotice ? (
           <Card style={styles.expiryAlert}>
-            <Text style={styles.expiryAlertTitle}>Mission en retard</Text>
+            <Text style={styles.expiryAlertTitle}>
+              {cancelPending ? 'Annulation demandée par le client' : 'Mission en retard'}
+            </Text>
             <Text style={styles.expiryAlertText}>
-              L'échéance est dépassée. Terminez la mission ou demandez au client de la prolonger : il peut
-              aussi demander l'annulation.
+              {cancelPending
+                ? `L'échéance est dépassée et le client demande l'annulation. ${
+                    mission.assigned_enterprise_name || "L'entreprise"
+                  } doit accepter ou refuser (un refus ouvre un litige).`
+                : "L'échéance est dépassée. Terminez la mission ou demandez au client de la prolonger : il peut aussi demander l'annulation."}
             </Text>
           </Card>
         ) : null}
