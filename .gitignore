@@ -53,6 +53,11 @@ typechain/
 # Railway / Deployment
 .railway/
 
+# Dumps de base de données (données personnelles)
+/blocktask_dump.sql
+/blocktask_data.sql
+*.dump
+
 # Documents personnels (mémoire, soutenance) — hors du dépôt de code
 *.docx
 *.pptx
