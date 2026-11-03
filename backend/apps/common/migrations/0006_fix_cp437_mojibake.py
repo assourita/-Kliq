@@ -5,23 +5,15 @@ from django.db import migrations
 
 def forwards(apps, schema_editor):
     from apps.common.mojibake import (
+        iter_local_models_for_migration,
         fix_corrupted_text,
         looks_corrupted_text,
         should_skip_field,
         walk_fix_json,
     )
-    from django.apps import apps as django_apps
-    from django.db import models, connection
+    from django.db import models
 
-    existing_tables = set(connection.introspection.table_names())
-    local_prefixes = ('apps.',)
-    for model in django_apps.get_models():
-        app_config = django_apps.get_app_config(model._meta.app_label)
-        module = getattr(app_config, 'name', '') or ''
-        if not module.startswith(local_prefixes):
-            continue
-        if model._meta.db_table not in existing_tables:
-            continue
+    for model in iter_local_models_for_migration(apps, schema_editor):
 
         text_fields = []
         json_fields = []

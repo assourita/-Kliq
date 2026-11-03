@@ -273,3 +273,17 @@ def should_skip_field(field_name: str) -> bool:
     if name.endswith('_hash') or name.endswith('_token') or name.endswith('_secret'):
         return True
     return False
+
+
+def iter_local_models_for_migration(apps, schema_editor):
+    """
+    Modèles du projet (apps.*) tels qu'ils existent à ce point des migrations.
+    Les modèles « actuels » référencent des colonnes pas encore créées sur une base neuve.
+    """
+    from django.apps import apps as live_apps
+
+    local_labels = {c.label for c in live_apps.get_app_configs() if c.name.startswith('apps.')}
+    existing_tables = set(schema_editor.connection.introspection.table_names())
+    for model in apps.get_models():
+        if model._meta.app_label in local_labels and model._meta.db_table in existing_tables:
+            yield model

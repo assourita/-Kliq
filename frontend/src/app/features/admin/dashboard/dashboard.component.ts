@@ -35,7 +35,7 @@ interface QueueItem {
             <mat-icon>search</mat-icon>
             <input type="text" [(ngModel)]="searchQuery" name="q" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" />
           </form>
-        </div>
+          </div>
       </header>
 
       <div class="bt-banner is-alert" *ngIf="finances?.sandbox_mode">
@@ -108,7 +108,7 @@ interface QueueItem {
             <div>
               <span>Commissions cumulées</span>
               <strong>{{ xof(finances.platform_fees_total) }}</strong>
-            </div>
+        </div>
           </div>
         </section>
         <ng-template #financesEmpty>
@@ -117,7 +117,7 @@ interface QueueItem {
               <div class="bt-empty__icon"><mat-icon>account_balance</mat-icon></div>
               <strong>Données financières indisponibles</strong>
               <p>L'API de statistiques n'a pas renvoyé de données financières.</p>
-            </div>
+        </div>
           </section>
         </ng-template>
 
@@ -152,7 +152,7 @@ interface QueueItem {
       <section class="bt-panel" aria-labelledby="activity-title">
         <div class="bt-section-head">
           <h2 id="activity-title">Journal d'activité</h2>
-        </div>
+              </div>
         <ul class="feed" *ngIf="recentActivity.length; else noActivity">
           <li *ngFor="let a of recentActivity">
             <span class="feed__icon" [attr.data-type]="a.type"><mat-icon>{{ a.icon }}</mat-icon></span>

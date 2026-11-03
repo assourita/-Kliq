@@ -100,7 +100,7 @@ interface Mission {
           <article class="cm-row" *ngFor="let mission of filteredMissions" (click)="viewMission(mission)">
             <div class="cm-alert" *ngIf="needsExpiryAttention(mission)" (click)="stopPropagation($event)">
               <mat-icon>warning_amber</mat-icon>
-              <span>{{ getExpiryStripMessage(mission) }}</span>
+            <span>{{ getExpiryStripMessage(mission) }}</span>
               <button type="button" class="bt-btn bt-btn--sm" (click)="viewMission(mission, $event)">{{ getExpiryButtonText(mission) }}</button>
             </div>
 
@@ -111,17 +111,17 @@ interface Mission {
                 <div class="cm-title">
                   <h3>{{ getMissionTitle(mission) }}</h3>
                   <span class="bt-badge" [ngClass]="'bt-badge--' + statusTone(mission.status)">{{ getStatusLabel(mission.status) }}</span>
-                </div>
+          </div>
                 <div class="cm-meta">
                   <span *ngIf="getMissionCategory(mission)">{{ getMissionCategory(mission) }}</span>
                   <span *ngIf="hasDeadline(mission)" [class.is-late]="isDeadlineOverdue(mission)">
                     <mat-icon>event</mat-icon> {{ mission.deadline | date:'d MMM y' }}<ng-container *ngIf="isDeadlineOverdue(mission)"> · échéance dépassée</ng-container>
-                  </span>
+            </span>
                   <span *ngIf="hasPickupAddress(mission)"><mat-icon>place</mat-icon> {{ getPickupAddressTruncated(mission) }}</span>
                   <span *ngIf="hasDeliveryAddress(mission)"><mat-icon>flag</mat-icon> {{ getDeliveryAddressTruncated(mission) }}</span>
                   <span *ngIf="hasApplications(mission)" class="is-info"><mat-icon>group</mat-icon> {{ getApplicationsCount(mission) }} candidat{{ getApplicationsLabel(mission) }}</span>
-                </div>
-              </div>
+            </div>
+          </div>
 
               <div class="cm-who">
                 <ng-container *ngIf="hasProvider(mission); else noProvider">
@@ -133,7 +133,7 @@ interface Mission {
                 <ng-template #noProvider>
                   <span class="cm-avatar cm-avatar--empty"><mat-icon>person_search</mat-icon></span>
                   <span class="cm-who__txt"><strong class="is-muted">Pas encore assigné</strong><small>Recherche en cours</small></span>
-                </ng-template>
+              </ng-template>
               </div>
 
               <div class="cm-amount">
@@ -148,10 +148,10 @@ interface Mission {
                   <button mat-menu-item type="button" (click)="viewMission(mission, $event)"><mat-icon>visibility</mat-icon><span>Voir le détail</span></button>
                   <button mat-menu-item *ngIf="isMissionSubmitted(mission)" (click)="validateMission(mission, $event)"><mat-icon>fact_check</mat-icon><span>Voir les preuves et valider</span></button>
                   <button mat-menu-item *ngIf="canCancel(mission)" (click)="cancelMission(mission, $event)"><mat-icon>cancel</mat-icon><span>Annuler la mission</span></button>
-                </mat-menu>
-              </div>
+              </mat-menu>
             </div>
-          </article>
+          </div>
+        </article>
         </div>
 
         <ng-template #empty>
@@ -161,8 +161,8 @@ interface Mission {
               <strong>{{ activeFilter === 'all' ? 'Aucune mission pour le moment' : 'Aucune mission dans ce filtre' }}</strong>
               <p>Publiez une mission : le paiement reste bloqué en escrow jusqu'à votre validation du travail.</p>
               <a class="bt-btn bt-btn--primary" routerLink="create"><mat-icon>add</mat-icon> Publier une mission</a>
-            </div>
-          </div>
+        </div>
+      </div>
         </ng-template>
       </ng-container>
     </div>
