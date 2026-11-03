@@ -1,0 +1,7 @@
+.env
+media/
+staticfiles/
+logs/
+**/__pycache__/
+*.pyc
+*.sql

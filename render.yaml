@@ -1,71 +1,37 @@
-# Render Blueprint for BlockTask
-# Déploiement : dashboard.render.com → New Blueprint → connecter ce repo
+# Render Blueprint — BlockTask (offre gratuite)
+# dashboard.render.com → New → Blueprint → dépôt assourita/blocktask2.0
 #
-# Variables à renseigner AVANT/pendant le déploiement :
-#   - DJANGO_SECRET_KEY           (générer une clé longue et aléatoire)
-#   - CORS_ALLOWED_ORIGINS        (URL du frontend Render, ex: https://blocktask-frontend.onrender.com)
-#   - FRONTEND_URL                (idem)
-#   - API_URL                     (URL du backend Render, ex: https://blocktask-backend.onrender.com/api)
-#   - ETHEREUM_RPC_URL            (Sepolia RPC)
-#   - ESCROW/REPUTATION/LITIGATION_CONTRACT_ADDRESS
-#   - RESEND_API_KEY              (OBLIGATOIRE pour emails sur Render — SMTP Gmail bloqué)
-#   - DEFAULT_FROM_EMAIL          (ex: BlockTask <onboarding@resend.dev>)
+# Après la création, renseigner dans le service blocktask-backend :
+#   - FRONTEND_URL                (URL du site web, ex. https://blocktask-frontend.onrender.com)
+#   - RESEND_API_KEY              (envoi des e-mails ; le SMTP Gmail est bloqué sur Render)
 #   - GOOGLE_CLIENT_ID            (si connexion Google)
-#   - ORANGE/MOOV Mobile Money    (mode SANDBOX recommandé pour démo)
-#   - BLOCKCHAIN_RELAYER_*        (optionnel)
-#   - FIREBASE_*                  (optionnel)
-#   - TWILIO_*                    (optionnel)
+#   - ETHEREUM_RPC_URL, *_CONTRACT_ADDRESS, BLOCKCHAIN_RELAYER_*  (optionnel, Sepolia)
+#   - AWS_* (Cloudflare R2)       (optionnel : sinon les fichiers envoyés sont perdus à chaque redéploiement)
+#
+# Offre gratuite : le backend s'endort après 15 min sans requête (réveil ~1 min)
+# et la base PostgreSQL gratuite expire 30 jours après sa création.
 
 services:
-  # ── Backend Django ─────────────────────────────────────────────
+  # ── Backend Django (HTTP + WebSocket via Daphne) ───────────────
   - type: web
     name: blocktask-backend
     runtime: docker
-    repo: https://github.com/assourita/BloctaskMali
-    region: frankfurt          # plus proche de l'Afrique de l'Ouest
-    plan: starter
+    repo: https://github.com/assourita/blocktask2.0
     branch: main
-    dockerfilePath: backend/Dockerfile
-    numInstances: 1
+    region: frankfurt
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/config/health/
     envVars:
       - key: DEBUG
         value: "false"
       - key: DJANGO_SECRET_KEY
-        sync: false            # générer une clé longue et aléatoire une seule fois
-      - key: ALLOWED_HOSTS
-        value: "bloctaskmali.onrender.com"
-      - key: CORS_ALLOWED_ORIGINS
-        sync: false            # à remplir avec l'URL frontend
-      - key: FRONTEND_URL
-        sync: false
-      - key: USE_REDIS_CHANNELS
-        value: "true"
-      - key: RESEND_API_KEY
-        sync: false            # OBLIGATOIRE : https://resend.com → API Keys (re_...)
-      - key: SENDGRID_API_KEY
-        sync: false            # alternative à Resend (laisser vide si Resend)
-      - key: DEFAULT_FROM_EMAIL
-        value: "BlockTask <onboarding@resend.dev>"
-      - key: EMAIL_BACKEND
-        value: "django.core.mail.backends.console.EmailBackend"
-      - key: EMAIL_TIMEOUT
-        value: "8"
-      - key: REQUIRE_EMAIL_VERIFICATION
-        value: "true"
-      - key: AWS_ACCESS_KEY_ID
-        sync: false
-      - key: AWS_SECRET_ACCESS_KEY
-        sync: false
-      - key: AWS_STORAGE_BUCKET_NAME
-        sync: false
-      - key: AWS_S3_ENDPOINT_URL
-        sync: false
-      - key: AWS_S3_CUSTOM_DOMAIN
-        sync: false            # domaine public R2 (ex: pub-xxxxx.r2.dev) — obligatoire pour images sans 403
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: AI_KYC_ENABLED
-        value: "false"
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blocktask-db
+          property: connectionString
       - key: REDIS_URL
         fromService:
           name: blocktask-redis
@@ -81,17 +47,34 @@ services:
           name: blocktask-redis
           type: keyvalue
           property: connectionString
-      - key: DATABASE_URL
-        fromDatabase:
-          name: blocktask-db
-          property: connectionString
+      - key: USE_REDIS_CHANNELS
+        value: "true"
+      - key: CORS_ALLOWED_ORIGIN_REGEXES
+        value: "^https://blocktask-frontend(-[a-z0-9]+)?\\.onrender\\.com$"
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
       - key: MOBILE_MONEY_SANDBOX
         value: "true"
-      # Blockchain Sepolia — renseigner après déploiement des contrats
-      - key: ETHEREUM_RPC_URL
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
+      - key: EMAIL_BACKEND
+        value: "django.core.mail.backends.console.EmailBackend"
+      - key: EMAIL_TIMEOUT
+        value: "8"
+      - key: DEFAULT_FROM_EMAIL
+        value: "BlockTask <onboarding@resend.dev>"
+      - key: RESEND_API_KEY
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: AI_KYC_ENABLED
+        value: "false"
       - key: CHAIN_ID
         value: "11155111"
+      - key: ETHEREUM_RPC_URL
+        sync: false
       - key: ESCROW_CONTRACT_ADDRESS
         sync: false
       - key: REPUTATION_CONTRACT_ADDRESS
@@ -102,42 +85,54 @@ services:
         sync: false
       - key: BLOCKCHAIN_RELAYER_ADDRESS
         sync: false
-    healthCheckPath: /api/config/health/   # à créer si non existant
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_S3_CUSTOM_DOMAIN
+        sync: false
 
-  # ── Frontend Angular (Static Site) ─────────────────────────────
-  - type: static
+  # ── Site web Angular (site statique, gratuit) ──────────────────
+  - type: web
     name: blocktask-frontend
     runtime: static
-    repo: https://github.com/assourita/BloctaskMali
+    repo: https://github.com/assourita/blocktask2.0
     branch: main
-    buildCommand: |
-      cd frontend &&
-      sed -i "s|https://api.blocktask.io/api|${API_URL}|g" src/environments/environment.prod.ts &&
-      sed -i "s|wss://api.blocktask.io/ws|${WS_URL}|g" src/environments/environment.prod.ts &&
-      npm install &&
-      npm run build -- --configuration production
-    staticPublishPath: ./frontend/dist/blocktask
+    rootDir: frontend
+    buildCommand: >-
+      test -n "$BACKEND_HOST" &&
+      sed -i -E "s#apiUrl: '[^']*'#apiUrl: 'https://${BACKEND_HOST}/api'#; s#wsUrl: '[^']*'#wsUrl: 'wss://${BACKEND_HOST}'#"
+      src/environments/environment.prod.ts &&
+      npm ci && npm run build -- --configuration production
+    staticPublishPath: dist/blocktask
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
     envVars:
-      - key: API_URL
-        sync: false            # ex: https://blocktask-backend.onrender.com/api
-      - key: WS_URL
-        sync: false            # ex: wss://blocktask-backend.onrender.com/ws
+      - key: BACKEND_HOST
+        sync: false            # adresse publique du backend, sans https:// (ex. blocktask-backend-xxxx.onrender.com)
+      - key: NODE_VERSION
+        value: "20"
 
-# ── PostgreSQL ──────────────────────────────────────────────────
+# ── PostgreSQL (gratuit, 30 jours) ─────────────────────────────
 databases:
   - name: blocktask-db
     databaseName: blocktask
     user: blocktask
-    plan: starter
+    plan: free
     region: frankfurt
+    postgresMajorVersion: "17"
 
-# ── Redis (WebSocket / Celery) ─────────────────────────────────
+# ── Redis / Key Value (temps réel : chat, suivi GPS) ───────────
+# Accès interne uniquement (aucune IP externe autorisée)
 keyValue:
   - name: blocktask-redis
-    plan: starter
+    plan: free
     region: frankfurt
     maxmemoryPolicy: allkeys-lru
+    ipAllowList: []

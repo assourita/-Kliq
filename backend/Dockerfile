@@ -22,5 +22,5 @@ RUN mkdir -p /app/logs && chmod 777 /app/logs
 # Expose port
 EXPOSE 8000
 
-# Run migrations, collect static and start server
-CMD ["sh", "-c", "mkdir -p /app/logs && python manage.py migrate && python manage.py seed_landing_slides && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT"]
+# Migrations, fichiers statiques puis serveur ASGI (HTTP + WebSocket)
+CMD ["sh", "-c", "mkdir -p /app/logs && python manage.py migrate --noinput && python manage.py seed_landing_slides && python manage.py collectstatic --noinput && daphne -b 0.0.0.0 -p ${PORT:-8000} config.asgi:application"]

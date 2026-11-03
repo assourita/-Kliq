@@ -237,6 +237,11 @@ if _extra_cors:
         if origin and origin not in CORS_ALLOWED_ORIGINS:
             CORS_ALLOWED_ORIGINS.append(origin)
 
+# Motifs supplémentaires (ex. URL Render du site web, suffixe inconnu avant création)
+for _pattern in os.getenv('CORS_ALLOWED_ORIGIN_REGEXES', '').split(','):
+    if _pattern.strip():
+        CORS_ALLOWED_ORIGIN_REGEXES.append(_pattern.strip())
+
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
     'accept',
