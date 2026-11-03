@@ -9,7 +9,7 @@
     },
     "preview": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://bloctaskmali.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://blocktask-backend.onrender.com/api"
       },
       "distribution": "internal",
       "android": {
@@ -18,7 +18,7 @@
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://bloctaskmali.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://blocktask-backend.onrender.com/api"
       },
       "autoIncrement": true
     }

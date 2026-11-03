@@ -273,8 +273,8 @@ Un blueprint `render.yaml` est fourni pour déployer automatiquement :
 2. Sur [render.com](https://render.com), clique **New Blueprint** → connecte le repo.
 3. Renseigne les variables d'environnement manquantes dans le dashboard :
    - `DJANGO_SECRET_KEY` (clé longue et aléatoire)
-   - `API_URL` / `WS_URL` : URLs du backend Render (`https://bloctaskmali.onrender.com/api` et `wss://bloctaskmali.onrender.com/ws`)
-   - `FRONTEND_URL` / `CORS_ALLOWED_ORIGINS` : URL du frontend Render (`https://blocktask-frontend.onrender.com`, `https://bloctaskmali.onrender.com`)
+   - `API_URL` / `WS_URL` : URLs du backend Render (`https://blocktask-backend.onrender.com/api` et `wss://blocktask-backend.onrender.com/ws`)
+   - `FRONTEND_URL` / `CORS_ALLOWED_ORIGINS` : URL du frontend Render (`https://blocktask-frontend.onrender.com`, `https://blocktask-backend.onrender.com`)
    - `ETHEREUM_RPC_URL` + adresses des contrats Sepolia
    - `GOOGLE_CLIENT_ID` (optionnel)
    - `MOBILE_MONEY_SANDBOX=true` pour la démo sans vrai débit

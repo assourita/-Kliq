@@ -1,6 +1,6 @@
 import { environment } from '../../../environments/environment';
 
-/** Base API host without trailing /api (ex: https://bloctaskmali.onrender.com). */
+/** Base API host without trailing /api (ex: https://blocktask-backend.onrender.com). */
 function mediaBase(): string {
   return environment.apiUrl.replace(/\/api\/?$/, '');
 }

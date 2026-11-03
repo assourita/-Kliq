@@ -1,8 +1,8 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://bloctaskmali.onrender.com/api',
+  apiUrl: 'https://blocktask-backend.onrender.com/api',
   // Base host only — les clients ajoutent déjà /ws/tracking/...
-  wsUrl: 'wss://bloctaskmali.onrender.com',
+  wsUrl: 'wss://blocktask-backend.onrender.com',
 
   // Blockchain — Sepolia (ancrage escrow / démo)
   ethereum: {
