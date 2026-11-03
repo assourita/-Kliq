@@ -113,8 +113,9 @@ services:
     branch: main
     rootDir: frontend
     buildCommand: >-
-      test -n "$BACKEND_HOST" &&
-      sed -i -E "s#apiUrl: '[^']*'#apiUrl: 'https://${BACKEND_HOST}/api'#; s#wsUrl: '[^']*'#wsUrl: 'wss://${BACKEND_HOST}'#"
+      H=$(printf '%s' "$BACKEND_HOST" | sed -E 's#^[[:space:]]+##; s#^https?://##; s#[[:space:]/].*$##') &&
+      test -n "$H" && echo "Backend: https://$H" &&
+      sed -i -E "s#apiUrl: '[^']*'#apiUrl: 'https://$H/api'#; s#wsUrl: '[^']*'#wsUrl: 'wss://$H'#"
       src/environments/environment.prod.ts &&
       npm ci && npm run build -- --configuration production
     staticPublishPath: dist/blocktask
