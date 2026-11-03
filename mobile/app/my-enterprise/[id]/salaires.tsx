@@ -9,10 +9,21 @@ import {
 import { ApiError } from '../../../src/api/client';
 import { PrimaryButton, SecondaryButton, Input } from '../../../src/components/buttons';
 import { AppLayout } from '../../../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, StatGrid, TabBar } from '../../../src/components/widgets';
 import { Loader } from '../../../src/components/ui';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  HeroCard,
+  ListRow,
+  MissionThumb,
+  Panel,
+  SoftButton,
+  StatusPill,
+  type Tone,
+} from '../../../src/components/premium';
 import { formatXOF } from '../../../src/constants/africa';
-import { colors, spacing } from '../../../src/constants/theme';
+import { colors, spacing, STATUS_META } from '../../../src/constants/theme';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useScreenLoad } from '../../../src/utils/useScreenLoad';
 
@@ -39,7 +50,9 @@ export default function ProviderEnterprisePayrollScreen() {
   if (activeRole !== 'provider') {
     return (
       <AppLayout title="Salaires" showBack>
-        <Text style={styles.empty}>Réservé aux prestataires.</Text>
+        <Panel>
+          <PremiumEmpty icon="cash" title="Réservé aux prestataires" />
+        </Panel>
       </AppLayout>
     );
   }
@@ -67,28 +80,29 @@ export default function ProviderEnterprisePayrollScreen() {
         <Loader />
       ) : (
         <>
-          <PageHeader
-            title={data.enterprise?.company_name || 'Mes salaires'}
-            subtitle={`${e.position || e.role} · coef. ${e.pay_weight}`}
-          />
-
-          <StatGrid
-            items={[
-              { value: formatXOF(Number(e.earnings_pending)), label: 'À recevoir', tint: colors.warning },
-              { value: formatXOF(Number(e.earnings_paid)), label: 'Reçu', tint: colors.success },
-              { value: formatXOF(Number(e.earnings_total)), label: 'Cumulé', tint: colors.accent },
-              {
-                value: String((e.solo_missions || 0) + (e.team_missions || 0)),
-                label: 'Missions',
-                tint: colors.info,
-              },
+          <HeroCard
+            icon="cash"
+            label={`À recevoir · ${data.enterprise?.company_name || 'Entreprise'}`}
+            amount={formatXOF(Number(e.earnings_pending))}
+            caption={`${e.position || e.role} · coefficient ${e.pay_weight}`}
+            stats={[
+              { icon: 'checkmark-done', value: formatXOF(Number(e.earnings_paid)), label: 'Reçu' },
+              { icon: 'trending-up', value: formatXOF(Number(e.earnings_total)), label: 'Cumulé' },
+              { icon: 'briefcase', value: (e.solo_missions || 0) + (e.team_missions || 0), label: 'Missions' },
             ]}
           />
 
-          <SoftCard style={styles.block}>
-            <Text style={styles.section}>Réception Mobile Money</Text>
+          <Panel>
+            <View style={styles.payHead}>
+              <Avatar icon="phone-portrait" size={40} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.section}>Réception Mobile Money</Text>
+                <Text style={styles.meta}>{e.pay_phone || 'Aucun numéro renseigné'}</Text>
+              </View>
+              {!editing ? <SoftButton label="Modifier" icon="create" onPress={() => setEditing(true)} /> : null}
+            </View>
             {editing ? (
-              <>
+              <View style={{ marginTop: spacing.sm }}>
                 <Input
                   placeholder="Numéro Mobile Money"
                   value={payPhone}
@@ -97,100 +111,114 @@ export default function ProviderEnterprisePayrollScreen() {
                 />
                 <PrimaryButton label="Enregistrer" loading={busy} onPress={savePhone} />
                 <SecondaryButton label="Annuler" onPress={() => setEditing(false)} />
-              </>
+              </View>
             ) : (
-              <>
-                <Text style={styles.meta}>Tél. paie : {e.pay_phone || 'Non renseigné'}</Text>
-                <Text style={styles.meta}>
-                  Solo {e.solo_missions} · Équipe {e.team_missions} · Lead {e.lead_missions}
-                </Text>
-                <PrimaryButton compact label="Modifier le numéro" onPress={() => setEditing(true)} />
-              </>
+              <Text style={[styles.meta, { marginTop: 10 }]}>
+                Solo {e.solo_missions} · Équipe {e.team_missions} · Chef d'équipe {e.lead_missions}
+              </Text>
             )}
-          </SoftCard>
+          </Panel>
 
-          <TabBar
-            tabs={[
-              { id: 'earnings', label: 'Gains', count: data.earnings?.length || 0 },
-              { id: 'payments', label: 'Paiements', count: data.payments?.length || 0 },
-              { id: 'missions', label: 'Missions', count: data.assignments?.length || 0 },
-            ]}
+          <FilterChips
             value={tab}
-            onChange={(k) => setTab(k as TabKey)}
+            onChange={setTab}
+            options={[
+              { id: 'earnings', label: `Gains · ${data.earnings?.length || 0}` },
+              { id: 'payments', label: `Paiements · ${data.payments?.length || 0}` },
+              { id: 'missions', label: `Missions · ${data.assignments?.length || 0}` },
+            ]}
           />
 
-          {tab === 'earnings' && (
-            <View style={styles.list}>
-              {(data.earnings || []).length === 0 ? (
-                <Text style={styles.empty}>Aucun gain encore</Text>
+          <Panel style={{ paddingVertical: 2 }}>
+            {tab === 'earnings' ? (
+              (data.earnings || []).length === 0 ? (
+                <PremiumEmpty icon="cash" title="Aucun gain pour le moment" />
               ) : (
-                data.earnings.map((row) => (
-                  <SoftCard key={row.id} style={styles.row}>
-                    <Text style={styles.title}>{row.mission_title}</Text>
-                    <Text style={styles.meta}>
-                      {row.is_team ? `Équipe (${row.team_size})` : 'Solo'}
-                      {row.is_lead ? ' · Lead' : ''} · {row.status}
-                    </Text>
-                    <Text style={styles.amount}>{formatXOF(Number(row.amount))}</Text>
-                  </SoftCard>
+                data.earnings.map((row, i) => (
+                  <ListRow
+                    key={row.id}
+                    leading={<Avatar icon={row.is_team ? 'people' : 'person'} size={40} />}
+                    title={row.mission_title}
+                    subtitle={`${row.is_team ? `Équipe de ${row.team_size}` : 'Solo'}${row.is_lead ? ' · chef' : ''}`}
+                    pill={<StatusPill label={EARNING_STATUS[row.status]?.label || row.status} tone={EARNING_STATUS[row.status]?.tone || 'neutral'} />}
+                    value={formatXOF(Number(row.amount))}
+                    last={i === data.earnings.length - 1}
+                    chevron={false}
+                  />
                 ))
-              )}
-            </View>
-          )}
+              )
+            ) : null}
 
-          {tab === 'payments' && (
-            <View style={styles.list}>
-              {(data.payments || []).length === 0 ? (
-                <Text style={styles.empty}>Aucun paiement reçu</Text>
+            {tab === 'payments' ? (
+              (data.payments || []).length === 0 ? (
+                <PremiumEmpty icon="receipt" title="Aucun paiement reçu" />
               ) : (
-                data.payments.map((row) => (
-                  <SoftCard key={row.id} style={styles.row}>
-                    <Text style={styles.title}>
-                      {row.period_start} → {row.period_end}
-                    </Text>
-                    <Text style={styles.meta}>
-                      {row.missions_count} mission(s) · {row.status}
-                    </Text>
-                    <Text style={styles.amount}>{formatXOF(Number(row.net_amount))}</Text>
-                    <Text style={styles.meta}>
-                      {row.paid_at ? new Date(row.paid_at).toLocaleString('fr-FR') : '—'}
-                    </Text>
-                  </SoftCard>
+                data.payments.map((row, i) => (
+                  <ListRow
+                    key={row.id}
+                    leading={<Avatar icon="calendar" size={40} />}
+                    title={`${shortDate(row.period_start)} → ${shortDate(row.period_end)}`}
+                    subtitle={`${row.missions_count} mission(s)`}
+                    meta={row.paid_at ? `Payé le ${new Date(row.paid_at).toLocaleDateString('fr-FR')}` : 'Non payé'}
+                    pill={<StatusPill label={EARNING_STATUS[row.status]?.label || row.status} tone={EARNING_STATUS[row.status]?.tone || 'neutral'} />}
+                    value={formatXOF(Number(row.net_amount))}
+                    last={i === data.payments.length - 1}
+                    chevron={false}
+                  />
                 ))
-              )}
-            </View>
-          )}
+              )
+            ) : null}
 
-          {tab === 'missions' && (
-            <View style={styles.list}>
-              {(data.assignments || []).length === 0 ? (
-                <Text style={styles.empty}>Aucune mission</Text>
+            {tab === 'missions' ? (
+              (data.assignments || []).length === 0 ? (
+                <PremiumEmpty icon="briefcase" title="Aucune mission" />
               ) : (
-                data.assignments.map((row) => (
-                  <SoftCard key={row.id} style={styles.row}>
-                    <Text style={styles.title}>{row.mission_title}</Text>
-                    <Text style={styles.meta}>
-                      {row.mission_status}
-                      {row.is_lead ? ' · Lead' : ''}
-                    </Text>
-                  </SoftCard>
-                ))
-              )}
-            </View>
-          )}
+                data.assignments.map((row, i) => {
+                  const meta = STATUS_META[row.mission_status] || { label: row.mission_status, bg: colors.surfaceAlt, fg: colors.textMuted };
+                  return (
+                    <ListRow
+                      key={row.id}
+                      leading={<MissionThumb title={row.mission_title} size={40} />}
+                      title={row.mission_title}
+                      subtitle={row.is_lead ? "Chef d'équipe" : null}
+                      pill={(
+                        <View style={[styles.badge, { backgroundColor: meta.bg }]}>
+                          <Text style={[styles.badgeText, { color: meta.fg }]}>{meta.label}</Text>
+                        </View>
+                      )}
+                      last={i === data.assignments.length - 1}
+                      chevron={false}
+                    />
+                  );
+                })
+              )
+            ) : null}
+          </Panel>
         </>
       )}
     </AppLayout>
   );
 }
 
+function shortDate(d?: string) {
+  if (!d) return '—';
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? d : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+}
+
+const EARNING_STATUS: Record<string, { label: string; tone: Tone }> = {
+  accrued: { label: 'Acquis', tone: 'violet' },
+  included: { label: 'En période', tone: 'info' },
+  pending: { label: 'En attente', tone: 'warning' },
+  approved: { label: 'Approuvé', tone: 'info' },
+  paid: { label: 'Payé', tone: 'success' },
+  cancelled: { label: 'Annulé', tone: 'neutral' },
+};
+
 const styles = StyleSheet.create({
-  block: { marginBottom: spacing.md, gap: spacing.sm },
-  section: { fontWeight: '700', fontSize: 15, color: colors.text },
-  list: { marginTop: spacing.md },
-  row: { marginBottom: spacing.sm, gap: 4 },
-  title: { fontWeight: '700', fontSize: 14, color: colors.text },
+  payHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  section: { fontWeight: '800', fontSize: 14, color: colors.text },
   meta: { fontSize: 12, color: colors.textMuted },
-  amount: { fontWeight: '700', color: colors.primary, marginTop: 4 },
-  empty: { textAlign: 'center', color: colors.textMuted, paddingVertical: spacing.lg },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  badgeText: { fontSize: 10.5, fontWeight: '800' },
 });

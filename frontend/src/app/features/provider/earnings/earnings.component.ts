@@ -7,7 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
+import { RouterModule } from '@angular/router';
 import { PaymentService, Payment } from '../../../core/services/payment.service';
+import { MissionService } from '../../../core/services/mission.service';
+import { formatXOF } from '../../../core/constants/africa.constants';
 import { environment } from '../../../../environments/environment';
 
 interface WalletTx {
@@ -24,96 +27,109 @@ interface WalletTx {
   selector: 'app-provider-earnings',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule,
+    CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatChipsModule, MatProgressSpinnerModule, MatDividerModule,
   ],
   template: `
-    <div class="page-container">
-      <div class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>attach_money</mat-icon> Mes revenus</h1>
-          <p>Paiements reçus et historique wallet</p>
+          <span class="bt-eyebrow">Revenus & confiance</span>
+          <h1>Revenus</h1>
+          <p>Vos gains de missions et les mouvements de votre portefeuille BlockTask.</p>
         </div>
-        <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
+
+      <div class="bt-kpis" *ngIf="!loading; else kpiSkeleton">
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>payments</mat-icon> Total gagné</div>
+          <div class="bt-kpi__value">{{ xof(stats.total_earned) }}</div>
+          <div class="bt-kpi__hint">Missions validées par vos clients</div>
+        </div>
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>lock_clock</mat-icon> À venir</div>
+          <div class="bt-kpi__value">{{ xof(pendingAmount) }}</div>
+          <div class="bt-kpi__hint">Bloqué en escrow, versé après validation</div>
+        </div>
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>task_alt</mat-icon> Missions terminées</div>
+          <div class="bt-kpi__value">{{ stats.completed_missions }}</div>
+          <div class="bt-kpi__hint">{{ stats.active_missions }} en cours</div>
+        </div>
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>account_balance_wallet</mat-icon> Mouvements</div>
+          <div class="bt-kpi__value">{{ walletTxs.length }}</div>
+          <div class="bt-kpi__hint">Opérations du portefeuille</div>
+        </div>
       </div>
+      <ng-template #kpiSkeleton><div class="bt-skeleton" style="height: 92px; border-radius: 14px"></div></ng-template>
 
-      <div class="kpi-row" *ngIf="!loading">
-        <div class="kpi highlight">
-          <mat-icon>payments</mat-icon>
-          <span class="val">{{ stats.total_earned | number:'1.0-0' }}</span>
-          <span class="lbl">Total gagné (XOF)</span>
-        </div>
-        <div class="kpi">
-          <mat-icon>check_circle</mat-icon>
-          <span class="val">{{ stats.completed_missions }}</span>
-          <span class="lbl">Missions terminées</span>
-        </div>
-        <div class="kpi">
-          <mat-icon>pending</mat-icon>
-          <span class="val">{{ stats.active_missions }}</span>
-          <span class="lbl">En cours</span>
-        </div>
-        <div class="kpi">
-          <mat-icon>account_balance_wallet</mat-icon>
-          <span class="val">{{ walletTxs.length }}</span>
-          <span class="lbl">Transactions wallet</span>
-        </div>
-      </div>
-
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
-
-      <div class="grid" *ngIf="!loading">
-        <mat-card>
-          <mat-card-header><mat-card-title>Paiements missions</mat-card-title></mat-card-header>
-          <mat-card-content>
-            <div class="tx-item" *ngFor="let p of payments">
-              <div>
-                <span class="amount">+{{ p.provider_amount | number:'1.0-0' }} {{ p.currency }}</span>
-                <span class="meta">Mission · {{ p.created_at | date:'short' }}</span>
+      <div class="grid">
+        <section>
+          <div class="bt-section-head"><h2>Paiements de missions</h2></div>
+          <div class="bt-table-wrap">
+            <table class="bt-table" *ngIf="payments.length; else noPayments">
+              <thead>
+                <tr><th>Date</th><th>Mission</th><th>Statut</th><th class="is-num">Votre part</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let p of payments">
+                  <td class="nowrap">{{ p.created_at | date: 'd MMM y' }}</td>
+                  <td><a class="mono" [routerLink]="['/provider/missions', p.mission]">#{{ p.mission | slice: 0:8 }}</a></td>
+                  <td><span class="bt-badge bt-badge--{{ paymentTone(p.status) }}">{{ paymentLabel(p.status) }}</span></td>
+                  <td class="is-num strong">{{ xof(p.provider_amount) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #noPayments>
+              <div class="bt-empty">
+                <div class="bt-empty__icon"><mat-icon>payments</mat-icon></div>
+                <strong>Aucun paiement pour le moment</strong>
+                <p>Vos gains apparaîtront ici dès qu'un client financera une mission qui vous est attribuée.</p>
               </div>
-              <mat-chip [class]="'st-' + p.status">{{ p.status }}</mat-chip>
-            </div>
-            <p class="empty" *ngIf="!payments.length">Aucun paiement pour le moment</p>
-          </mat-card-content>
-        </mat-card>
+            </ng-template>
+          </div>
+        </section>
 
-        <mat-card>
-          <mat-card-header><mat-card-title>Transactions wallet</mat-card-title></mat-card-header>
-          <mat-card-content>
-            <div class="tx-item" *ngFor="let t of walletTxs">
-              <div>
-                <span class="amount">{{ t.amount | number:'1.0-0' }} {{ t.currency }}</span>
-                <span class="meta">{{ t.description || t.transaction_type }} · {{ t.created_at | date:'short' }}</span>
+        <section>
+          <div class="bt-section-head"><h2>Portefeuille</h2></div>
+          <div class="bt-table-wrap">
+            <table class="bt-table" *ngIf="walletTxs.length; else noWallet">
+              <thead>
+                <tr><th>Date</th><th>Opération</th><th>Statut</th><th class="is-num">Montant</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of walletTxs">
+                  <td class="nowrap">{{ t.created_at | date: 'd MMM y' }}</td>
+                  <td>{{ t.description || txLabel(t.transaction_type) }}</td>
+                  <td><span class="bt-badge bt-badge--{{ paymentTone(t.status) }}">{{ paymentLabel(t.status) }}</span></td>
+                  <td class="is-num strong">{{ xof(t.amount) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <ng-template #noWallet>
+              <div class="bt-empty">
+                <div class="bt-empty__icon"><mat-icon>account_balance_wallet</mat-icon></div>
+                <strong>Aucun mouvement</strong>
+                <p>Les dépôts de caution, libérations et versements s'afficheront ici.</p>
               </div>
-              <mat-chip>{{ t.status }}</mat-chip>
-            </div>
-            <p class="empty" *ngIf="!walletTxs.length">Aucune transaction wallet</p>
-          </mat-card-content>
-        </mat-card>
+            </ng-template>
+          </div>
+        </section>
       </div>
     </div>
   `,
   styles: [`
-    .page-container { max-width: 1100px; margin: 0 auto; }
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
-      h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 22px; }
-      p { margin: 0; color: #6b7280; font-size: 14px; }
-    }
-    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-    .kpi { background: #fff; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-      mat-icon { color: #6C5CE7; } &.highlight { background: linear-gradient(135deg, #1a1a2e, #0f3460); color: #fff;
-        mat-icon { color: #00b894; } .lbl { color: rgba(255,255,255,0.7); }
-      }
-      .val { font-size: 22px; font-weight: 700; } .lbl { font-size: 12px; color: #6b7280; }
-    }
-    .loading { display: flex; justify-content: center; padding: 40px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f3f4f6; }
-    .amount { font-weight: 700; display: block; color: #00b894; }
-    .meta { font-size: 12px; color: #9ca3af; }
-    .st-completed { background: #d1fae5 !important; color: #065f46 !important; }
-    .empty { text-align: center; color: #9ca3af; padding: 24px; }
-    @media (max-width: 768px) { .grid, .kpi-row { grid-template-columns: 1fr; } }
+    :host { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .nowrap { white-space: nowrap; }
+    .strong { font-weight: 600; color: var(--bt-ink) !important; }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; color: var(--bt-blue-strong); text-decoration: none; }
+    .mono:hover { text-decoration: underline; }
+    @media (max-width: 1100px) { .grid { grid-template-columns: minmax(0, 1fr); } }
   `]
 })
 export class ProviderEarningsComponent implements OnInit {
@@ -122,8 +138,41 @@ export class ProviderEarningsComponent implements OnInit {
   walletTxs: WalletTx[] = [];
   loading = true;
   stats = { total_earned: 0, completed_missions: 0, active_missions: 0 };
+  pendingAmount = 0;
 
-  constructor(private http: HttpClient, private paymentService: PaymentService) {}
+  constructor(
+    private http: HttpClient,
+    private paymentService: PaymentService,
+    private missionService: MissionService,
+  ) {}
+
+  xof(v: number | string | null | undefined): string {
+    return formatXOF(Number(v || 0));
+  }
+
+  paymentTone(status: string): string {
+    if (status === 'completed') return 'success';
+    if (status === 'pending' || status === 'processing') return 'warning';
+    if (status === 'failed' || status === 'cancelled') return 'danger';
+    return 'neutral';
+  }
+
+  paymentLabel(status: string): string {
+    const labels: Record<string, string> = {
+      completed: 'Confirmé', pending: 'En attente', processing: 'En traitement',
+      failed: 'Échoué', refunded: 'Remboursé', cancelled: 'Annulé',
+    };
+    return labels[status] || status;
+  }
+
+  txLabel(type: string): string {
+    const labels: Record<string, string> = {
+      deposit: 'Dépôt', withdrawal: 'Retrait', mission_payment: 'Paiement de mission', refund: 'Remboursement',
+      commission: 'Commission', deposit_lock: 'Blocage de caution', deposit_release: 'Libération de caution',
+      employee_payroll: 'Rémunération',
+    };
+    return labels[type] || type;
+  }
 
   ngOnInit(): void { this.load(); }
 
@@ -156,6 +205,13 @@ export class ProviderEarningsComponent implements OnInit {
         this.loading = false;
       },
       error: () => { this.loading = false; },
+    });
+    this.missionService.getMyMissions('provider').subscribe({
+      next: (missions) => {
+        this.pendingAmount = missions
+          .filter((m) => ['accepted', 'in_progress', 'submitted'].includes(m.status))
+          .reduce((s, m) => s + Number(m.final_price ?? m.budget ?? 0), 0);
+      },
     });
     this.http.get<WalletTx[]>(`${this.apiUrl}/users/wallet/transactions/`, { headers: this.h() }).subscribe({
       next: (r) => { this.walletTxs = Array.isArray(r) ? r : (r as any)?.results ?? []; },

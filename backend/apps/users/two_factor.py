@@ -32,9 +32,12 @@ def qr_code_data_url(uri: str) -> str:
 def verify_totp(secret: str, code: str) -> bool:
     if not secret or not code:
         return False
-    clean = str(code).strip().replace(' ', '')
+    clean = ''.join(ch for ch in str(code).strip() if ch.isdigit())
+    if len(clean) != 6:
+        return False
     totp = pyotp.TOTP(secret)
-    return totp.verify(clean, valid_window=1)
+    # Fenêtre ±2 périodes (90 s) pour absorber un léger décalage d'horloge PC/téléphone
+    return totp.verify(clean, valid_window=2)
 
 
 def generate_backup_codes(count: int = 8) -> list[str]:

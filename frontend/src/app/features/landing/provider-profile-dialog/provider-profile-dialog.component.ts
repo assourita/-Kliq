@@ -159,7 +159,7 @@ export interface ProviderProfileDialogData {
 
     .avatar {
       background: white;
-      color: #3CB371;
+      color: #2F6BFF;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -229,9 +229,9 @@ export interface ProviderProfileDialogData {
     }
 
     .stat {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
+      background: #F7F8FA;
+      border: 1px solid #E6E8EE;
+      border-radius: 14px;
       padding: 12px;
       text-align: center;
     }
@@ -277,7 +277,7 @@ export interface ProviderProfileDialogData {
       font-size: 18px;
       width: 18px;
       height: 18px;
-      color: #3CB371;
+      color: #2F6BFF;
     }
 
     .block p {
@@ -292,7 +292,7 @@ export interface ProviderProfileDialogData {
       padding: 16px;
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
-      border-radius: 12px;
+      border-radius: 18px;
       text-align: center;
     }
 

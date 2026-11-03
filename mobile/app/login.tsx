@@ -80,7 +80,7 @@ export default function LoginScreen() {
   return (
     <AuthLayout
       title="Bienvenue"
-      subtitle="Connectez-vous pour gérer vos missions et sécuriser vos paiements en FCFA."
+      subtitle="Organize. Collaborate. Ship faster — missions locales, paiements sécurisés en FCFA."
     >
       <Text style={styles.formTitle}>Connexion</Text>
       <Text style={styles.formSubtitle}>Accédez à votre espace BlockTask</Text>

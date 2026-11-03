@@ -27,10 +27,10 @@
 
 .dash-header__text h1 {
   margin: 0 0 var(--space-1);
-  font-size: 1.5rem;
-  font-weight: 650;
+  font-size: 1.75rem;
+  font-weight: 800;
   color: var(--bt-ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 .dash-header__text p {
@@ -54,14 +54,20 @@
   color: var(--bt-muted);
 }
 
+/* Carte héros dégradée (même rendu que l'app mobile) */
 .dash-metrics {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0;
   border: 1px solid var(--bt-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-2xl);
   background: var(--bt-surface);
+  box-shadow: var(--bt-shadow-soft);
   overflow: hidden;
+  padding: var(--space-2);
+  isolation: isolate;
+
 }
 
 .dash-metric {
@@ -69,7 +75,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  border-right: 1px solid var(--bt-border);
+  border-right: 1px solid #EEF0F3;
   min-width: 0;
 
   &:last-child {
@@ -78,10 +84,10 @@
 }
 
 .dash-metric__value {
-  font-size: 1.375rem;
-  font-weight: 650;
+  font-size: 1.625rem;
+  font-weight: 800;
   color: var(--bt-ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -89,8 +95,8 @@
 }
 
 .dash-metric__label {
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--bt-muted);
   text-transform: none;
 }
@@ -99,6 +105,34 @@
   font-size: 0.6875rem;
   color: var(--gray-400);
   margin-top: 2px;
+}
+
+/* Variante claire (statistiques secondaires sous la carte héros) */
+.dash-metrics--light {
+  background: var(--bt-surface);
+  border: 1px solid var(--bt-border);
+  box-shadow: var(--bt-shadow-soft);
+
+  &::before,
+  &::after {
+    display: none;
+  }
+
+  .dash-metric {
+    border-color: var(--bt-border) !important;
+  }
+
+  .dash-metric__value {
+    color: var(--bt-ink);
+  }
+
+  .dash-metric__label {
+    color: var(--bt-muted);
+  }
+
+  .dash-metric__hint {
+    color: var(--gray-400);
+  }
 }
 
 .dash-links {
@@ -110,28 +144,44 @@
   list-style: none;
 }
 
+/* Actions rapides : tuiles avec icône dans une bulle lavande */
+.dash-links {
+  gap: var(--space-3);
+}
+
 .dash-links a,
 .dash-links button.linkish {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--bt-muted);
-  background: none;
-  border: none;
-  padding: 0;
+  font-weight: 700;
+  color: var(--bt-ink);
+  background: var(--bt-surface);
+  border: 1px solid var(--bt-border);
+  border-radius: 16px;
+  padding: 0.55rem 0.95rem 0.55rem 0.55rem;
   cursor: pointer;
   text-decoration: none;
+  box-shadow: var(--bt-shadow-soft);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 
   mat-icon {
-    font-size: 1rem;
-    width: 1rem;
-    height: 1rem;
+    font-size: 1.05rem;
+    width: 2rem;
+    height: 2rem;
+    line-height: 2rem;
+    text-align: center;
+    border-radius: 50%;
+    background: var(--primary-100);
+    color: var(--bt-brand);
   }
 
   &:hover {
     color: var(--bt-brand);
+    border-color: #D6E2FF;
+    transform: translateY(-1px);
+    box-shadow: var(--bt-shadow-card);
   }
 }
 
@@ -150,9 +200,15 @@
 
 .dash-section__head h2 {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 800;
   color: var(--bt-ink);
+  letter-spacing: -0.02em;
+}
+
+.dash-section__head a {
+  color: var(--bt-brand);
+  font-weight: 700;
 }
 
 .dash-section__head a,
@@ -165,7 +221,8 @@
   flex-direction: column;
   background: var(--bt-surface);
   border: 1px solid var(--bt-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--bt-shadow-soft);
   overflow: hidden;
 }
 
@@ -185,19 +242,21 @@
     height: 100%;
     background: var(--bt-surface);
     border: 1px solid var(--bt-border);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-2xl);
     border-bottom: 1px solid var(--bt-border);
     padding: var(--space-4);
     gap: var(--space-3);
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: var(--bt-shadow-soft);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 
     &:last-child {
       border-bottom: 1px solid var(--bt-border);
     }
 
     &:hover {
-      border-color: #86efac;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+      border-color: #D6E2FF;
+      box-shadow: var(--bt-shadow-card);
+      transform: translateY(-2px);
     }
   }
 
@@ -284,8 +343,8 @@
 }
 
 .dash-row__price {
-  font-size: 0.9375rem;
-  font-weight: 650;
+  font-size: 1rem;
+  font-weight: 800;
   color: var(--bt-brand);
   white-space: nowrap;
 }
@@ -300,27 +359,27 @@
 .dash-status {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--radius-sm);
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0.01em;
-  background: var(--gray-100);
+  background: #EEF0F3;
   color: var(--gray-600);
 
   &--progress {
-    background: #ecfdf5;
-    color: var(--primary-700);
+    background: #DCFCE7;
+    color: #15803D;
   }
 
   &--validate {
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: #E8EFFF;
+    color: #6D28D9;
   }
 
   &--accepted {
-    background: #fffbeb;
-    color: #b45309;
+    background: #FFEDD5;
+    color: #C2410C;
   }
 }
 
@@ -330,8 +389,8 @@
   color: var(--bt-muted);
   font-size: 0.875rem;
   background: var(--bt-surface);
-  border: 1px dashed var(--bt-border);
-  border-radius: var(--radius-xl);
+  border: 1.5px dashed #D6E2FF;
+  border-radius: var(--radius-2xl);
 }
 
 .dash-progress {
@@ -354,7 +413,8 @@
   gap: 0;
   background: var(--bt-surface);
   border: 1px solid var(--bt-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--bt-shadow-soft);
   overflow: hidden;
 }
 
@@ -408,8 +468,8 @@
   }
 
   .dash-metric {
-    border-right: 1px solid var(--bt-border);
-    border-bottom: 1px solid var(--bt-border);
+    border-right: 1px solid #EEF0F3;
+    border-bottom: 1px solid #EEF0F3;
 
     &:nth-child(2n) {
       border-right: none;
@@ -448,10 +508,10 @@
 
   .dash-metric {
     border-right: none;
-    border-bottom: 1px solid var(--bt-border);
+    border-bottom: 1px solid #EEF0F3;
 
     &:nth-last-child(-n + 2) {
-      border-bottom: 1px solid var(--bt-border);
+      border-bottom: 1px solid #EEF0F3;
     }
 
     &:last-child {

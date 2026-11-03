@@ -85,7 +85,7 @@ interface BlockchainEvent {
       <!-- Header -->
       <div class="page-header">
         <div>
-          <h1>⛓️ Blockchain & Finances</h1>
+          <h1>Escrow & transactions</h1>
           <p>Escrow, cautions prestataires, réputation et événements on-chain</p>
         </div>
         <div class="header-right" style="display:flex;gap:8px;align-items:center">
@@ -105,24 +105,24 @@ interface BlockchainEvent {
 
       <!-- KPI global -->
       <div class="kpi-row" *ngIf="escrowStats">
-        <div class="kpi-card" style="border-left: 4px solid #6C5CE7">
-          <div class="kpi-icon" style="background:#ede9fe;color:#6C5CE7"><mat-icon>swap_horiz</mat-icon></div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><mat-icon>swap_horiz</mat-icon></div>
           <div class="kpi-body"><span class="kpi-value">{{ escrowStats.total_transactions }}</span><span class="kpi-label">Transactions</span></div>
         </div>
-        <div class="kpi-card" style="border-left: 4px solid #059669">
-          <div class="kpi-icon" style="background:#d1fae5;color:#059669"><mat-icon>payments</mat-icon></div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><mat-icon>payments</mat-icon></div>
           <div class="kpi-body"><span class="kpi-value">{{ escrowStats.total_volume | number:'1.0-0' }}</span><span class="kpi-label">Volume FCFA</span></div>
         </div>
-        <div class="kpi-card" style="border-left: 4px solid #d97706">
-          <div class="kpi-icon" style="background:#fef3c7;color:#d97706"><mat-icon>pending</mat-icon></div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><mat-icon>pending</mat-icon></div>
           <div class="kpi-body"><span class="kpi-value">{{ escrowStats.pending_transactions }}</span><span class="kpi-label">En attente</span></div>
         </div>
-        <div class="kpi-card" style="border-left: 4px solid #2563eb">
-          <div class="kpi-icon" style="background:#dbeafe;color:#2563eb"><mat-icon>lock</mat-icon></div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><mat-icon>lock</mat-icon></div>
           <div class="kpi-body"><span class="kpi-value">{{ escrowStats.active_deposits }}</span><span class="kpi-label">Cautions actives</span></div>
         </div>
-        <div class="kpi-card" style="border-left: 4px solid #dc2626">
-          <div class="kpi-icon" style="background:#fee2e2;color:#dc2626"><mat-icon>warning</mat-icon></div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><mat-icon>warning</mat-icon></div>
           <div class="kpi-body"><span class="kpi-value">{{ escrowStats.blockchain_events_unprocessed }}</span><span class="kpi-label">Évts non traités</span></div>
         </div>
       </div>
@@ -131,7 +131,7 @@ interface BlockchainEvent {
       <mat-tab-group class="bc-tabs" (selectedIndexChange)="onTabChange($event)">
 
         <!-- ===== ESCROW TRANSACTIONS ===== -->
-        <mat-tab label="Transactions Escrow">
+        <mat-tab label="Transactions escrow">
           <div class="tab-content">
             <div class="filters-bar">
               <select class="filter-select" [(ngModel)]="escrowFilterType" (change)="filterEscrow()">
@@ -199,7 +199,7 @@ interface BlockchainEvent {
         </mat-tab>
 
         <!-- ===== CAUTIONS PRESTATAIRES ===== -->
-        <mat-tab label="🔒 Cautions Prestataires">
+        <mat-tab label="Cautions prestataires">
           <div class="tab-content">
             <div class="filters-bar">
               <select class="filter-select" [(ngModel)]="depositFilterStatus" (change)="filterDeposits()">
@@ -265,7 +265,7 @@ interface BlockchainEvent {
                 <span class="rep-kpi-lbl">{{ l.level | titlecase }}</span>
               </div>
               <div class="rep-kpi">
-                <mat-icon style="color:#6C5CE7">star</mat-icon>
+                <mat-icon>star</mat-icon>
                 <span class="rep-kpi-val">{{ repStats.average_score | number:'1.1-1' }}</span>
                 <span class="rep-kpi-lbl">Score moyen</span>
               </div>
@@ -342,7 +342,7 @@ interface BlockchainEvent {
         </mat-tab>
 
         <!-- ===== ÉVÉNEMENTS BLOCKCHAIN ===== -->
-        <mat-tab label="🔗 Événements On-Chain">
+        <mat-tab label="Événements on-chain">
           <div class="tab-content">
             <div class="filters-bar">
               <select class="filter-select" [(ngModel)]="evtFilterProcessed" (change)="filterEvents()">
@@ -457,24 +457,24 @@ interface BlockchainEvent {
     .contract-badge { background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.4); color: #fbbf24; mat-icon { color: #fbbf24; } }
 
     .kpi-row { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px; }
-    .kpi-card { background: #fff; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-    .kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .kpi-card { background: #fff; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 10px; box-shadow: var(--bt-shadow-soft); }
+    .kpi-icon { width: 38px; height: 38px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .kpi-body { display: flex; flex-direction: column; }
     .kpi-value { font-size: 20px; font-weight: 700; color: #1a1a2e; line-height: 1; }
     .kpi-label { font-size: 11px; color: #6b7280; margin-top: 2px; }
 
-    .bc-tabs { background: #fff; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow: hidden; }
+    .bc-tabs { background: #fff; border-radius: 16px; box-shadow: var(--bt-shadow-soft); overflow: hidden; }
     .tab-content { padding: 20px; }
 
     .filters-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .filter-select { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #374151; background: #fff; outline: none; cursor: pointer; }
+    .filter-select { border: 1px solid #E6E8EE; border-radius: 14px; padding: 8px 12px; font-size: 13px; color: #374151; background: #fff; outline: none; cursor: pointer; }
     .full-w { width: 100%; }
     .results-count { font-size: 13px; color: #6b7280; margin-left: auto; white-space: nowrap; }
     .loading-mini { display: flex; justify-content: center; padding: 30px; }
 
-    .table-card { overflow: auto; border-radius: 14px !important; box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important; }
+    .table-card { overflow: auto; border-radius: 14px !important; box-shadow: var(--bt-shadow-soft) !important; }
     .bc-table { width: 100%; }
-    .table-row { cursor: default; &:hover { background: #f8fafc; } }
+    .table-row { cursor: default; &:hover { background: #F7F8FA; } }
 
     .user-mini { display: flex; align-items: center; gap: 8px; font-size: 13px; }
     .av-xs { width: 26px; height: 26px; border-radius: 50%; background: #dbeafe; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; &.prov { background: #d1fae5; color: #059669; } }
@@ -488,7 +488,7 @@ interface BlockchainEvent {
     .tx-release  { background: #d1fae5; color: #059669; }
     .tx-refund   { background: #fef3c7; color: #d97706; }
     .tx-penalty  { background: #fee2e2; color: #dc2626; }
-    .tx-bonus    { background: #e0e7ff; color: #4f46e5; }
+    .tx-bonus    { background: #EEF3FF; color: #1849D6; }
 
     .status-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
     .s-pending   { background: #fef3c7; color: #d97706; }
@@ -498,13 +498,13 @@ interface BlockchainEvent {
 
     .dep-active   { background: #d1fae5; color: #059669; }
     .dep-locked   { background: #fef3c7; color: #d97706; }
-    .dep-released { background: #e0e7ff; color: #4f46e5; }
+    .dep-released { background: #EEF3FF; color: #1849D6; }
     .dep-forfeited { background: #fee2e2; color: #dc2626; }
 
-    .hash-link { color: #6366f1; font-size: 12px; display: flex; align-items: center; gap: 2px; text-decoration: none; &:hover { text-decoration: underline; } }
+    .hash-link { color: #2F6BFF; font-size: 12px; display: flex; align-items: center; gap: 2px; text-decoration: none; &:hover { text-decoration: underline; } }
 
     /* Reputation */
-    .rep-stats-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding: 14px 16px; background: #f8fafc; border-radius: 12px; }
+    .rep-stats-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding: 14px 16px; background: #F7F8FA; border-radius: 18px; }
     .rep-kpi { display: flex; align-items: center; gap: 6px; }
     .rep-kpi-val { font-size: 18px; font-weight: 700; color: #1a1a2e; }
     .rep-kpi-lbl { font-size: 11px; color: #6b7280; }
@@ -513,20 +513,20 @@ interface BlockchainEvent {
     .lv-bronze   { background: #fef3c7; color: #d97706; }
     .lv-silver   { background: #f1f5f9; color: #64748b; }
     .lv-gold     { background: #fef9c3; color: #ca8a04; }
-    .lv-platinum { background: #e0e7ff; color: #4f46e5; }
+    .lv-platinum { background: #EEF3FF; color: #1849D6; }
 
     .score-bar-wrap { display: flex; align-items: center; gap: 8px; width: 120px; }
     .score-bar { height: 6px; border-radius: 3px; transition: width 0.3s; }
     .score-val { font-size: 12px; font-weight: 600; color: #374151; white-space: nowrap; }
     .stars { color: #f59e0b; }
 
-    .btn-add-penalty { display: flex; align-items: center; gap: 6px; background: #fee2e2; color: #dc2626; border: none; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600; mat-icon { font-size: 16px; width: 16px; height: 16px; } &:hover { background: #fecaca; } }
+    .btn-add-penalty { display: flex; align-items: center; gap: 6px; background: #fee2e2; color: #dc2626; border: none; border-radius: 14px; padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600; mat-icon { font-size: 16px; width: 16px; height: 16px; } &:hover { background: #fecaca; } }
 
     /* Events */
-    .event-badge { background: #e0e7ff; color: #4f46e5; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .event-badge { background: #EEF3FF; color: #1849D6; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
     .proc-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; &.proc-yes { background: #d1fae5; color: #059669; } &.proc-no { background: #fee2e2; color: #dc2626; } }
 
-    .btn-action { background: none; border: none; border-radius: 8px; width: 30px; height: 30px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; mat-icon { font-size: 16px; width: 16px; height: 16px; } }
+    .btn-action { background: none; border: none; border-radius: 12px; width: 30px; height: 30px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; mat-icon { font-size: 16px; width: 16px; height: 16px; } }
     .btn-action.release { background: #d1fae5; mat-icon { color: #059669; } &:hover { background: #a7f3d0; } }
     .btn-action.forfeit { background: #fee2e2; margin-left: 4px; mat-icon { color: #dc2626; } &:hover { background: #fecaca; } }
 
@@ -534,14 +534,14 @@ interface BlockchainEvent {
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
     .modal-box { background: #fff; border-radius: 16px; width: 480px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2); overflow: hidden; }
     .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; background: #1a1a2e; color: #fff; h3 { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; mat-icon { color: #ef4444; } } }
-    .btn-close { background: none; border: none; cursor: pointer; border-radius: 8px; padding: 4px; mat-icon { color: rgba(255,255,255,0.7); } }
+    .btn-close { background: none; border: none; cursor: pointer; border-radius: 12px; padding: 4px; mat-icon { color: rgba(255,255,255,0.7); } }
     .modal-body { padding: 20px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px; border-top: 1px solid #f1f5f9; }
     .form-group { margin-bottom: 14px; label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 5px; } }
-    .form-input { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 13px; outline: none; box-sizing: border-box; &:focus { border-color: #6C5CE7; } }
-    .form-textarea { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 13px; resize: vertical; outline: none; box-sizing: border-box; &:focus { border-color: #6C5CE7; } }
-    .btn-cancel-modal { background: #f1f5f9; color: #374151; border: none; border-radius: 10px; padding: 9px 18px; cursor: pointer; font-weight: 500; }
-    .btn-confirm { background: #dc2626; color: #fff; border: none; border-radius: 10px; padding: 9px 18px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; mat-icon { font-size: 16px; width: 16px; height: 16px; } &:disabled { opacity: 0.5; cursor: not-allowed; } &:hover:not(:disabled) { background: #b91c1c; } }
+    .form-input { width: 100%; border: 1px solid #E6E8EE; border-radius: 12px; padding: 8px; font-size: 13px; outline: none; box-sizing: border-box; &:focus { border-color: #2F6BFF; } }
+    .form-textarea { width: 100%; border: 1px solid #E6E8EE; border-radius: 12px; padding: 8px; font-size: 13px; resize: vertical; outline: none; box-sizing: border-box; &:focus { border-color: #2F6BFF; } }
+    .btn-cancel-modal { background: #f1f5f9; color: #374151; border: none; border-radius: 14px; padding: 9px 18px; cursor: pointer; font-weight: 500; }
+    .btn-confirm { background: #dc2626; color: #fff; border: none; border-radius: 14px; padding: 9px 18px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; mat-icon { font-size: 16px; width: 16px; height: 16px; } &:disabled { opacity: 0.5; cursor: not-allowed; } &:hover:not(:disabled) { background: #b91c1c; } }
 
     @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(3,1fr); } }
   `]

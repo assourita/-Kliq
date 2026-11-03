@@ -151,11 +151,11 @@ interface Application {
         h2 {
           margin: 0; display: flex; align-items: center; gap: 8px;
           font-size: 18px; font-weight: 650; color: #0f172a;
-          mat-icon { color: #16a34a; }
+          mat-icon { color: #2F6BFF; }
         }
         .badge {
           background: #ef4444; color: #fff; font-size: 12px; font-weight: 600;
-          padding: 2px 10px; border-radius: 12px;
+          padding: 2px 10px; border-radius: 18px;
         }
       }
     }
@@ -175,7 +175,7 @@ interface Application {
 
     .application-card {
       border-radius: 14px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
       overflow: hidden;
       width: 100%;
       max-width: 100%;
@@ -194,7 +194,7 @@ interface Application {
 
           .avatar {
             width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
-            background: linear-gradient(135deg, #166534, #16a34a);
+            background: linear-gradient(135deg, #163FB0, #2F6BFF);
             display: flex; align-items: center; justify-content: center;
             color: #fff; font-weight: 600; overflow: hidden;
             img { width: 100%; height: 100%; object-fit: cover; }
@@ -210,7 +210,7 @@ interface Application {
               display: flex; flex-wrap: wrap; gap: 6px;
               .badge-verified, .badge-reputation, .badge-missions {
                 display: inline-flex; align-items: center; gap: 4px;
-                padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+                padding: 2px 8px; border-radius: 14px; font-size: 11px; font-weight: 600;
                 mat-icon { font-size: 14px; width: 14px; height: 14px; }
               }
               .badge-verified { background: #d1fae5; color: #065f46; }
@@ -224,7 +224,7 @@ interface Application {
           text-align: right;
           flex: 0 0 auto;
           .label { display: block; font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.04em; }
-          .value { font-size: 16px; font-weight: 700; color: #16a34a; display: block; }
+          .value { font-size: 16px; font-weight: 700; color: #2F6BFF; display: block; }
           .price-hint { font-size: 10px; color: #6b7280; }
         }
       }
@@ -237,7 +237,7 @@ interface Application {
         }
         .message-box {
           display: flex; gap: 10px;
-          background: #f8fafc; padding: 10px 12px; border-radius: 8px;
+          background: #F7F8FA; padding: 10px 12px; border-radius: 12px;
           min-width: 0;
           mat-icon { color: #94a3b8; flex-shrink: 0; }
           p {
@@ -262,7 +262,7 @@ interface Application {
           button { white-space: nowrap; }
         }
         .status-pill {
-          font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 12px;
+          font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 18px;
           background: #e5e7eb; color: #374151; margin-left: auto;
         }
       }
@@ -285,7 +285,7 @@ interface Application {
           .price-block {
             text-align: left;
             padding-top: 4px;
-            border-top: 1px dashed #e2e8f0;
+            border-top: 1px dashed #E6E8EE;
             width: 100%;
             .value { font-size: 18px; }
           }
@@ -475,7 +475,7 @@ export class MissionApplicationsComponent implements OnInit {
     .profile-head { display: flex; gap: 16px; margin-bottom: 16px; }
     .avatar {
       width: 72px; height: 72px; border-radius: 50%; overflow: hidden;
-      background: linear-gradient(135deg, #3CB371, #2ea361);
+      background: #2F6BFF;
       display: flex; align-items: center; justify-content: center;
       color: #fff; font-weight: 700; font-size: 22px; flex-shrink: 0;
       img { width: 100%; height: 100%; object-fit: cover; }
@@ -485,11 +485,11 @@ export class MissionApplicationsComponent implements OnInit {
     .stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: #374151;
       span { display: inline-flex; align-items: center; gap: 4px; }
       mat-icon { font-size: 16px; width: 16px; height: 16px; color: #f59e0b; }
-      .level { text-transform: capitalize; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 8px; }
+      .level { text-transform: capitalize; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 12px; }
     }
     .bio { font-size: 14px; color: #4b5563; line-height: 1.5; margin: 0 0 12px; }
     .contact-note { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; color: #6b7280;
-      margin: 12px 0 0; padding: 10px; background: #f3f4f6; border-radius: 8px; line-height: 1.4;
+      margin: 12px 0 0; padding: 10px; background: #f3f4f6; border-radius: 12px; line-height: 1.4;
       mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
     }
     .avail { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 8px 0 0; color: #9ca3af;

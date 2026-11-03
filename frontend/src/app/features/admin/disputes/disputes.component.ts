@@ -97,7 +97,7 @@ interface MissionDossier {
       <!-- Header -->
       <div class="page-header">
         <div>
-          <h1>⚖️ Gestion des Litiges</h1>
+          <h1>Litiges</h1>
           <p>{{ dataSource.data.length }} litige(s) sur la plateforme</p>
         </div>
         <button class="btn-refresh" (click)="loadDisputes()">
@@ -431,7 +431,7 @@ interface MissionDossier {
               <div class="form-group">
                 <label>Justification du verdict *</label>
                 <textarea class="form-textarea" formControlName="decision_reason" rows="3"
-                  placeholder="Justifiez le verdict à partir des preuves et des défenses (pas un simple motif comme « inondations » sans lien avec la décision)..."></textarea>
+                  placeholder="Expliquez la décision en vous appuyant sur les preuves et la défense de chaque partie…"></textarea>
               </div>
               <div class="amounts-row">
                 <div class="form-group">
@@ -446,6 +446,14 @@ interface MissionDossier {
                   <label>Pénalité caution</label>
                   <input type="number" class="form-input" formControlName="deposit_penalty" min="0" />
                 </div>
+              </div>
+              <div class="split-summary" *ngIf="resolveTarget?.mission_budget" [class.is-over]="allocatedTotal() > (resolveTarget?.mission_budget || 0)">
+                <mat-icon>{{ allocatedTotal() > (resolveTarget?.mission_budget || 0) ? 'warning' : 'account_balance_wallet' }}</mat-icon>
+                <span>
+                  Réparti : <strong>{{ allocatedTotal() | number:'1.0-0' }}</strong>
+                  sur {{ resolveTarget?.mission_budget | number:'1.0-0' }} {{ resolveTarget?.mission_currency }} gelés en escrow
+                  <ng-container *ngIf="allocatedTotal() > (resolveTarget?.mission_budget || 0)"> — le total dépasse le montant disponible.</ng-container>
+                </span>
               </div>
             </form>
           </div>
@@ -468,7 +476,7 @@ interface MissionDossier {
 
     /* Header */
     .page-header {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      background: var(--bt-surface-strong);
       color: #fff; padding: 28px 32px; border-radius: 16px;
       display: flex; align-items: center; justify-content: space-between;
       h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
@@ -477,7 +485,7 @@ interface MissionDossier {
     .btn-refresh {
       display: flex; align-items: center; gap: 6px;
       background: rgba(255,255,255,0.12); color: #fff;
-      border: 1px solid rgba(255,255,255,0.3); border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.3); border-radius: 14px;
       padding: 8px 18px; cursor: pointer; font-size: 14px; font-weight: 500;
       &:hover { background: rgba(255,255,255,0.2); }
     }
@@ -485,11 +493,11 @@ interface MissionDossier {
     /* KPI */
     .kpi-row { display: grid; grid-template-columns: repeat(6,1fr); gap: 12px; }
     .kpi-card {
-      background: #fff; border-radius: 12px; padding: 14px 16px;
+      background: #fff; border-radius: 18px; padding: 14px 16px;
       display: flex; align-items: center; gap: 10px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      box-shadow: var(--bt-shadow-soft);
     }
-    .kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .kpi-icon { width: 38px; height: 38px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .kpi-body { display: flex; flex-direction: column; }
     .kpi-value { font-size: 20px; font-weight: 700; color: #1a1a2e; line-height: 1; }
     .kpi-label { font-size: 11px; color: #6b7280; margin-top: 2px; }
@@ -505,19 +513,19 @@ interface MissionDossier {
     .filters-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
     .search-wrap {
       display: flex; align-items: center; gap: 8px;
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+      background: #fff; border: 1px solid #E6E8EE; border-radius: 14px;
       padding: 8px 12px; flex: 1; min-width: 200px;
       .si { color: #94a3b8; font-size: 18px; width: 18px; height: 18px; }
     }
     .search-input { flex: 1; border: none; outline: none; font-size: 14px; color: #1a1a2e; &::placeholder { color: #94a3b8; } }
-    .filter-select { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: #374151; background: #fff; outline: none; cursor: pointer; }
+    .filter-select { border: 1px solid #E6E8EE; border-radius: 14px; padding: 8px 12px; font-size: 13px; color: #374151; background: #fff; outline: none; cursor: pointer; }
     .full-w { width: 100%; }
     .results-count { font-size: 13px; color: #6b7280; margin-left: auto; white-space: nowrap; }
 
     /* Table */
-    .table-card { overflow: auto; border-radius: 14px !important; box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important; }
+    .table-card { overflow: auto; border-radius: 14px !important; box-shadow: var(--bt-shadow-soft) !important; }
     .disputes-table { width: 100%; }
-    .clickable-row { cursor: pointer; &:hover { background: #f8fafc; } }
+    .clickable-row { cursor: pointer; &:hover { background: #F7F8FA; } }
     .selected-row { background: #fef9f0 !important; }
 
     .mission-cell { display: flex; flex-direction: column; gap: 2px; }
@@ -541,25 +549,25 @@ interface MissionDossier {
     .s-pending_evidence { background: #fef3c7; color: #d97706; }
     .s-arbitration      { background: #fce7f3; color: #be185d; }
     .s-resolved         { background: #d1fae5; color: #059669; }
-    .s-appealed         { background: #e0e7ff; color: #4f46e5; }
+    .s-appealed         { background: #EEF3FF; color: #1849D6; }
     .s-closed           { background: #e5e7eb; color: #6b7280; }
 
     .decision-badge { padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
     .d-client_wins      { background: #d1fae5; color: #059669; }
     .d-provider_wins    { background: #dbeafe; color: #2563eb; }
-    .d-split            { background: #e0e7ff; color: #4f46e5; }
+    .d-split            { background: #EEF3FF; color: #1849D6; }
     .d-partial_client   { background: #fef9c3; color: #ca8a04; }
     .d-partial_provider { background: #cffafe; color: #0891b2; }
     .no-decision { color: #94a3b8; font-size: 12px; }
 
     .actions-cell { white-space: nowrap; width: 56px; }
     .btn-more { color: #64748b; }
-    .btn-close-btn { background: #f1f5f9; border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; mat-icon { font-size: 18px; width: 18px; height: 18px; color: #6b7280; } &:hover { background: #e2e8f0; } }
+    .btn-close-btn { background: #f1f5f9; border: none; border-radius: 12px; width: 32px; height: 32px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; mat-icon { font-size: 18px; width: 18px; height: 18px; color: #6b7280; } &:hover { background: #e2e8f0; } }
 
     /* Detail panel */
-    .detail-panel { width: 340px; flex-shrink: 0; background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 4px 16px rgba(0,0,0,0.08); overflow: hidden; max-height: 90vh; overflow-y: auto; }
-    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; h3 { margin: 0; font-size: 15px; font-weight: 700; color: #1a1a2e; } }
-    .btn-close { background: none; border: none; cursor: pointer; border-radius: 8px; padding: 4px; mat-icon { color: #94a3b8; } &:hover { background: #f1f5f9; } }
+    .detail-panel { width: 340px; flex-shrink: 0; background: #fff; border-radius: 14px; border: 1px solid #E6E8EE; box-shadow: var(--bt-shadow-soft); overflow: hidden; max-height: 90vh; overflow-y: auto; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid #f1f5f9; background: #F7F8FA; h3 { margin: 0; font-size: 15px; font-weight: 700; color: #1a1a2e; } }
+    .btn-close { background: none; border: none; cursor: pointer; border-radius: 12px; padding: 4px; mat-icon { color: #94a3b8; } &:hover { background: #f1f5f9; } }
     .panel-body { padding: 16px; }
     .panel-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 
@@ -570,31 +578,31 @@ interface MissionDossier {
     .info-val { font-size: 13px; color: #1a1a2e; font-weight: 500; }
     .info-sub { font-size: 11px; color: #6b7280; }
 
-    .description-box { background: #f8fafc; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .description-box { background: #F7F8FA; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
     .desc-text { margin: 4px 0 0; font-size: 13px; color: #374151; }
 
-    .decision-box { background: #f0fdf4; border-radius: 8px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #059669; }
+    .decision-box { background: #f0fdf4; border-radius: 12px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #059669; }
     .amounts { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
-    .amount-chip { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; &.client { background: #d1fae5; color: #059669; } &.provider { background: #dbeafe; color: #2563eb; } }
+    .amount-chip { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 12px; &.client { background: #d1fae5; color: #059669; } &.provider { background: #dbeafe; color: #2563eb; } }
 
     /* Messages */
     .messages-section { margin-bottom: 8px; }
     .message-list { display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto; margin-bottom: 8px; }
     .message-item { display: flex; gap: 8px; }
-    .msg-avatar { width: 28px; height: 28px; border-radius: 50%; background: #e0e7ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
-    .msg-body { display: flex; flex-direction: column; background: #f8fafc; border-radius: 8px; padding: 6px 10px; flex: 1; }
-    .msg-sender { font-size: 11px; font-weight: 600; color: #4f46e5; }
+    .msg-avatar { width: 28px; height: 28px; border-radius: 50%; background: #EEF3FF; color: #1849D6; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .msg-body { display: flex; flex-direction: column; background: #F7F8FA; border-radius: 12px; padding: 6px 10px; flex: 1; }
+    .msg-sender { font-size: 11px; font-weight: 600; color: #1849D6; }
     .msg-text { font-size: 12px; color: #374151; }
     .msg-time { font-size: 10px; color: #94a3b8; align-self: flex-end; }
     .no-messages { font-size: 12px; color: #94a3b8; text-align: center; padding: 8px; }
     .add-message { display: flex; gap: 6px; }
-    .msg-input { flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 10px; font-size: 13px; outline: none; &:focus { border-color: #be185d; } }
-    .btn-send { background: #be185d; border: none; border-radius: 8px; width: 34px; height: 34px; cursor: pointer; display: flex; align-items: center; justify-content: center; mat-icon { color: #fff; font-size: 18px; width: 18px; height: 18px; } &:disabled { opacity: 0.4; cursor: not-allowed; } }
+    .msg-input { flex: 1; border: 1px solid #E6E8EE; border-radius: 12px; padding: 7px 10px; font-size: 13px; outline: none; &:focus { border-color: #be185d; } }
+    .btn-send { background: #be185d; border: none; border-radius: 12px; width: 34px; height: 34px; cursor: pointer; display: flex; align-items: center; justify-content: center; mat-icon { color: #fff; font-size: 18px; width: 18px; height: 18px; } &:disabled { opacity: 0.4; cursor: not-allowed; } }
 
     /* Panel actions */
     .panel-actions { margin-top: 8px; }
-    .action-resolve-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: #fef3c7; color: #d97706; border: none; border-radius: 10px; padding: 10px; cursor: pointer; font-weight: 600; font-size: 13px; text-decoration: none; box-sizing: border-box; margin-bottom: 8px; mat-icon { font-size: 18px; width: 18px; height: 18px; } &:hover { background: #fde68a; } }
-    .action-close-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: #f1f5f9; color: #6b7280; border: none; border-radius: 10px; padding: 10px; cursor: pointer; font-weight: 600; font-size: 13px; mat-icon { font-size: 18px; width: 18px; height: 18px; } &:hover { background: #e2e8f0; } }
+    .action-resolve-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: #fef3c7; color: #d97706; border: none; border-radius: 14px; padding: 10px; cursor: pointer; font-weight: 600; font-size: 13px; text-decoration: none; box-sizing: border-box; margin-bottom: 8px; mat-icon { font-size: 18px; width: 18px; height: 18px; } &:hover { background: #fde68a; } }
+    .action-close-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: #f1f5f9; color: #6b7280; border: none; border-radius: 14px; padding: 10px; cursor: pointer; font-weight: 600; font-size: 13px; mat-icon { font-size: 18px; width: 18px; height: 18px; } &:hover { background: #e2e8f0; } }
 
     /* Modal */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
@@ -604,17 +612,87 @@ interface MissionDossier {
     .modal-body { padding: 20px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px; border-top: 1px solid #f1f5f9; }
     .form-group { margin-bottom: 14px; label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 5px; } }
-    .form-textarea { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 13px; resize: vertical; outline: none; &:focus { border-color: #be185d; } }
-    .form-input { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 13px; outline: none; &:focus { border-color: #be185d; } }
+    .form-textarea { width: 100%; border: 1px solid #E6E8EE; border-radius: 12px; padding: 8px; font-size: 13px; resize: vertical; outline: none; &:focus { border-color: #be185d; } }
+    .form-input { width: 100%; border: 1px solid #E6E8EE; border-radius: 12px; padding: 8px; font-size: 13px; outline: none; &:focus { border-color: #be185d; } }
     .amounts-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-    .btn-cancel-modal { background: #f1f5f9; color: #374151; border: none; border-radius: 10px; padding: 9px 18px; cursor: pointer; font-weight: 500; &:hover { background: #e2e8f0; } }
-    .btn-confirm { background: #be185d; color: #fff; border: none; border-radius: 10px; padding: 9px 18px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; mat-icon { font-size: 18px; width: 18px; height: 18px; } &:disabled { opacity: 0.5; cursor: not-allowed; } &:hover:not(:disabled) { background: #9d174d; } }
+    .btn-cancel-modal { background: #f1f5f9; color: #374151; border: none; border-radius: 14px; padding: 9px 18px; cursor: pointer; font-weight: 500; &:hover { background: #e2e8f0; } }
+    .btn-confirm { background: #be185d; color: #fff; border: none; border-radius: 14px; padding: 9px 18px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; mat-icon { font-size: 18px; width: 18px; height: 18px; } &:disabled { opacity: 0.5; cursor: not-allowed; } &:hover:not(:disabled) { background: #9d174d; } }
 
     @media (max-width: 900px) {
       .kpi-row { grid-template-columns: repeat(3,1fr); }
       .main-content { flex-direction: column; }
       .detail-panel { width: 100%; max-height: none; }
       .amounts-row { grid-template-columns: 1fr; }
+    }
+
+    /* ===== Design system BlockTask ===== */
+    .disputes-container { padding: 0; max-width: 1280px; gap: 20px; }
+    .btn-refresh {
+      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--bt-border-strong); background: #fff; color: var(--bt-ink); font: inherit; font-size: 13.5px; font-weight: 600;
+      box-shadow: var(--bt-shadow-xs); cursor: pointer;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &:hover { background: var(--bt-surface-sunken); }
+    }
+    .search-wrap { border-radius: 10px !important; border-color: var(--bt-border-strong) !important; }
+    .filter-select { border-radius: 10px; border-color: var(--bt-border-strong); height: 36px; }
+    .selected-row { background: var(--bt-blue-soft) !important; }
+    .mission-budget { color: var(--bt-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .avatar-sm { background: var(--bt-navy-900) !important; color: #fff !important; }
+
+    .reason-badge { background: var(--bt-surface-sunken); color: var(--bt-text); border: 1px solid var(--bt-border); border-radius: 6px; font-weight: 500; }
+    .status-badge, .decision-badge { border-radius: 6px; font-weight: 600; padding: 2px 8px; }
+    .s-open { background: var(--bt-danger-soft); color: var(--bt-danger-strong); }
+    .s-under_review, .s-pending_evidence, .s-arbitration, .s-appealed { background: var(--bt-warning-soft); color: var(--bt-warning-strong); }
+    .s-resolved { background: var(--bt-success-soft); color: var(--bt-success-strong); }
+    .s-closed { background: var(--bt-surface-sunken); color: var(--bt-muted); }
+    .d-client_wins, .d-provider_wins, .d-split, .d-partial_client, .d-partial_provider { background: var(--bt-navy-900); color: #fff; }
+
+    .detail-panel { border-radius: 14px; border-color: var(--bt-border); box-shadow: var(--bt-shadow-xs); width: 360px; }
+    .panel-header { background: #fff; border-bottom-color: var(--bt-border); h3 { font-weight: 600; color: var(--bt-ink); } }
+    .info-row mat-icon { color: var(--bt-subtle); }
+    .info-label { color: var(--bt-subtle); font-size: 11.5px; }
+    .info-val { color: var(--bt-ink); }
+    .description-box { background: #FAFBFC; border: 1px solid var(--bt-border); border-radius: 10px; }
+    .decision-box { background: var(--bt-success-soft); border: 1px solid var(--bt-success-border); border-left-width: 1px; border-radius: 10px; }
+    .amount-chip { border-radius: 6px; &.client, &.provider { background: #fff; border: 1px solid var(--bt-border); color: var(--bt-ink); } }
+
+    .msg-avatar { background: var(--bt-navy-900); color: #fff; }
+    .msg-sender { color: var(--bt-ink); }
+    .msg-body { background: #FAFBFC; border: 1px solid var(--bt-border); border-radius: 10px; }
+    .msg-input { border-radius: 10px; border-color: var(--bt-border-strong); &:focus { border-color: var(--bt-blue); box-shadow: var(--bt-ring); } }
+    .btn-send { background: var(--bt-navy-900); border-radius: 10px; }
+
+    .action-resolve-btn {
+      background: var(--bt-navy-900); color: #fff; border-radius: 10px; height: 38px; padding: 0 12px;
+      &:hover { background: var(--bt-navy-800); }
+    }
+    .panel-actions a.action-resolve-btn + .action-resolve-btn,
+    .panel-actions .action-resolve-btn:not(:first-child) {
+      background: #fff; color: var(--bt-ink); border: 1px solid var(--bt-border-strong);
+      &:hover { background: var(--bt-surface-sunken); }
+    }
+    .action-close-btn { border-radius: 10px; height: 38px; background: #fff; border: 1px solid var(--bt-border-strong); color: var(--bt-ink); }
+
+    .modal-overlay { background: rgba(7, 19, 48, 0.42); backdrop-filter: blur(2px); }
+    .modal-box { border-radius: 16px; box-shadow: 0 24px 64px rgba(16, 24, 40, 0.24); }
+    .modal-header { background: #fff; color: var(--bt-ink); border-bottom: 1px solid var(--bt-border);
+      h3 { font-weight: 650; mat-icon { color: var(--bt-navy-900); } }
+      .btn-close mat-icon { color: var(--bt-subtle); }
+      .btn-close:hover { background: var(--bt-surface-sunken); } }
+    .modal-footer { border-top-color: var(--bt-border); background: #FAFBFC; }
+    .form-group label { color: var(--bt-ink); font-size: 13px; }
+    .form-textarea, .form-input { border-radius: 10px; border-color: var(--bt-border-strong); padding: 8px 10px; font: inherit; font-size: 13.5px;
+      &:focus { border-color: var(--bt-blue); box-shadow: var(--bt-ring); } }
+    .btn-cancel-modal { background: #fff; border: 1px solid var(--bt-border-strong); border-radius: 10px; font-weight: 600; }
+    .btn-confirm { background: var(--bt-navy-900); border-radius: 10px; &:hover:not(:disabled) { background: var(--bt-navy-800); } }
+
+    .split-summary {
+      display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; margin-top: 4px; border-radius: 10px;
+      background: var(--bt-blue-soft); border: 1px solid var(--bt-blue-border); color: var(--bt-blue-strong); font-size: 13px;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
+      strong { font-variant-numeric: tabular-nums; }
+      &.is-over { background: var(--bt-danger-soft); border-color: var(--bt-danger-border); color: var(--bt-danger-strong); }
     }
   `]
 })
@@ -695,12 +773,12 @@ export class AdminDisputesComponent implements OnInit, AfterViewInit {
   buildStats(): void {
     const all = this.dataSource.data;
     this.statCards = [
-      { label: 'Total', value: all.length, icon: 'balance', color: '#6C5CE7', bg: '#ede9fe' },
-      { label: 'Ouverts', value: all.filter(d => d.status === 'open').length, icon: 'error', color: '#dc2626', bg: '#fee2e2' },
-      { label: 'En examen', value: all.filter(d => d.status === 'under_review').length, icon: 'search', color: '#2563eb', bg: '#dbeafe' },
-      { label: 'Arbitrage', value: all.filter(d => d.status === 'arbitration').length, icon: 'gavel', color: '#be185d', bg: '#fce7f3' },
-      { label: 'Résolus', value: all.filter(d => d.status === 'resolved').length, icon: 'check_circle', color: '#059669', bg: '#d1fae5' },
-      { label: 'Fermés', value: all.filter(d => d.status === 'closed').length, icon: 'lock', color: '#6b7280', bg: '#e5e7eb' },
+      { label: 'Total', value: all.length, icon: 'balance', color: '#1849D6', bg: '#EEF3FF' },
+      { label: 'Ouverts', value: all.filter(d => d.status === 'open').length, icon: 'error_outline', color: '#B42318', bg: '#FEF3F2' },
+      { label: 'En examen', value: all.filter(d => d.status === 'under_review').length, icon: 'manage_search', color: '#B54708', bg: '#FFFAEB' },
+      { label: 'Arbitrage', value: all.filter(d => d.status === 'arbitration').length, icon: 'gavel', color: '#B54708', bg: '#FFFAEB' },
+      { label: 'Résolus', value: all.filter(d => d.status === 'resolved').length, icon: 'task_alt', color: '#067647', bg: '#ECFDF3' },
+      { label: 'Fermés', value: all.filter(d => d.status === 'closed').length, icon: 'lock', color: '#5B6475', bg: '#F2F4F7' },
     ];
   }
 
@@ -801,6 +879,11 @@ export class AdminDisputesComponent implements OnInit, AfterViewInit {
   }
 
   closeResolveModal(): void { this.resolveModalOpen = false; this.resolveTarget = null; }
+
+  allocatedTotal(): number {
+    const v = this.resolveForm?.value || {};
+    return Number(v.client_refund_amount || 0) + Number(v.provider_payment_amount || 0);
+  }
 
   submitResolve(): void {
     if (!this.resolveForm?.valid || !this.resolveTarget) return;

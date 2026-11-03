@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '../src/context/AuthContext';
 import { getMyMissions } from '../src/api/missions';
@@ -13,10 +13,21 @@ import {
 import type { MapUser } from '../src/api/map';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../src/components/widgets';
+import { PageHeader } from '../src/components/widgets';
 import { BlockTaskMap } from '../src/components/BlockTaskMap';
 import { Loader } from '../src/components/ui';
-import { colors, spacing, STATUS_META } from '../src/constants/theme';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  InfoBanner,
+  ListRow,
+  MissionThumb,
+  Panel,
+  SectionHeader,
+  StatStrip,
+  StatusPill,
+} from '../src/components/premium';
+import { colors, radius, shadowSoft, spacing, STATUS_META } from '../src/constants/theme';
 import type { Mission } from '../src/types';
 
 const TRACKABLE = ['accepted', 'in_progress', 'submitted'];
@@ -46,7 +57,7 @@ export default function TrackingScreen() {
         getMyMissions('enterprise'),
         getMyMissions('enterprise', 'received'),
       ]);
-      all = [...ordered, ...received];
+      all = [...new Map([...ordered, ...received].map((m) => [m.id, m])).values()];
     } else {
       all = await getMyMissions(activeRole);
     }
@@ -150,21 +161,21 @@ export default function TrackingScreen() {
     <AppLayout refreshing={refreshing} onRefresh={refresh}>
       <PageHeader
         title="Suivi en temps réel"
-        subtitle={
-          isEnterprise
-            ? 'Carte de tous les agents actifs (GPS live / connu / estimé)'
-            : 'Suivez la position en direct de vos missions'
-        }
+        subtitle={isEnterprise
+          ? 'Position de vos agents et missions en cours'
+          : 'Suivez en direct le prestataire de chacune de vos missions en cours'}
       />
 
       {isEnterprise && (
         <>
-          <View style={styles.statsRow}>
-            <Text style={styles.stat}>{mapUsers.length} agent(s)</Text>
-            <Text style={styles.stat}>{liveCount} live</Text>
-            <Text style={styles.stat}>{availableCount} dispo.</Text>
-          </View>
-          <View style={styles.mapBox}>
+          <StatStrip
+            items={[
+              { icon: 'people', value: mapUsers.length, label: 'Agents' },
+              { icon: 'radio', value: liveCount, label: 'En direct' },
+              { icon: 'checkmark-circle', value: availableCount, label: 'Disponibles' },
+            ]}
+          />
+          <View style={[styles.mapBox, shadowSoft]}>
             {loading ? <Loader /> : <BlockTaskMap center={mapCenter} users={mapUsers} />}
           </View>
         </>
@@ -172,51 +183,72 @@ export default function TrackingScreen() {
 
       {isEnterprise && liveAgents.length > 0 && (
         <>
-          <Text style={styles.section}>Agents en mission ({liveAgents.length})</Text>
-          {liveAgents.map((loc) => (
-            <SoftCard key={loc.id}>
-              <Text style={styles.title}>{loc.user_name || 'Agent'}</Text>
-              <Text style={styles.meta}>{loc.mission_title || 'Mission active'}</Text>
-              <Pressable style={styles.btn} onPress={() => router.push(`/tracking/${loc.mission}`)}>
-                <Text style={styles.btnText}>Voir détail mission</Text>
-              </Pressable>
-            </SoftCard>
-          ))}
+          <SectionHeader title={`Agents en mission · ${liveAgents.length}`} />
+          <Panel style={{ paddingVertical: 4 }}>
+            {liveAgents.map((loc, i) => (
+              <ListRow
+                key={loc.id}
+                leading={<Avatar name={loc.user_name || 'Agent'} />}
+                title={loc.user_name || 'Agent'}
+                meta={loc.mission_title || 'Mission active'}
+                pill={<StatusPill label="En direct" tone="success" />}
+                last={i === liveAgents.length - 1}
+                onPress={() => router.push(`/tracking/${loc.mission}`)}
+              />
+            ))}
+          </Panel>
         </>
       )}
+
+      {!isEnterprise && !loading && missions.length > 0 ? (
+        <InfoBanner
+          icon="navigate"
+          text="La position s'affiche dès que le prestataire démarre la mission et partage son GPS."
+        />
+      ) : null}
 
       {loading && !isEnterprise ? (
         <Loader />
       ) : missions.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyText}>
-            {isEnterprise
+        <Panel>
+          <PremiumEmpty
+            icon="navigate"
+            title={isEnterprise && mapUsers.length > 0 ? 'Aucune mission active' : 'Rien à suivre pour le moment'}
+            text={isEnterprise
               ? mapUsers.length === 0
                 ? 'Aucun employé actif à afficher.'
-                : 'Aucune mission active — la carte montre vos agents.'
-              : 'Aucune mission active à suivre pour l\'instant.'}
-          </Text>
-        </View>
+                : 'La carte ci-dessus montre la dernière position de vos agents.'
+              : 'Le suivi devient disponible dès qu’un prestataire accepte votre mission.'}
+            actionLabel={isEnterprise ? undefined : 'Voir mes missions'}
+            onAction={isEnterprise ? undefined : () => router.push('/(tabs)/missions')}
+          />
+        </Panel>
       ) : (
         <>
-          <Text style={styles.section}>Missions suivables ({missions.length})</Text>
-          {missions.map((m) => {
-            const meta = STATUS_META[m.status] || { label: m.status, bg: '#f3f4f6', fg: '#6b7280' };
-            return (
-              <SoftCard key={m.id}>
-                <View style={styles.row}>
-                  <Text style={styles.title} numberOfLines={1}>{m.title}</Text>
-                  <View style={[styles.badge, { backgroundColor: meta.bg }]}>
-                    <Text style={[styles.badgeText, { color: meta.fg }]}>{meta.label}</Text>
-                  </View>
-                </View>
-                {m.delivery_address ? <Text style={styles.meta} numberOfLines={1}>{m.delivery_address}</Text> : null}
-                <Pressable style={styles.btn} onPress={() => router.push(`/tracking/${m.id}`)}>
-                  <Text style={styles.btnText}>Voir sur la carte</Text>
-                </Pressable>
-              </SoftCard>
-            );
-          })}
+          <SectionHeader title={`Missions suivables · ${missions.length}`} />
+          <Panel style={{ paddingVertical: 4 }}>
+            {missions.map((m, i) => {
+              const meta = STATUS_META[m.status] || { label: m.status, bg: colors.surfaceAlt, fg: colors.textMuted };
+              const who = m.provider ? `${m.provider.first_name} ${m.provider.last_name}`.trim() : null;
+              return (
+                <ListRow
+                  key={m.id}
+                  leading={<MissionThumb category={m.category?.name || m.category_name} title={m.title} size={48} />}
+                  title={m.title}
+                  subtitle={who}
+                  meta={m.delivery_address || m.pickup_address || null}
+                  pill={(
+                    <View style={[styles.badge, { backgroundColor: meta.bg }]}>
+                      <Text style={[styles.badgeText, { color: meta.fg }]} numberOfLines={1}>{meta.label}</Text>
+                    </View>
+                  )}
+                  value="Suivre"
+                  last={i === missions.length - 1}
+                  onPress={() => router.push(`/tracking/${m.id}`)}
+                />
+              );
+            })}
+          </Panel>
         </>
       )}
     </AppLayout>
@@ -224,27 +256,13 @@ export default function TrackingScreen() {
 }
 
 const styles = StyleSheet.create({
-  statsRow: { flexDirection: 'row', gap: 12, marginBottom: spacing.sm },
-  stat: {
+  mapBox: {
+    height: 300,
+    marginBottom: spacing.md,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.text,
   },
-  mapBox: { height: 300, marginBottom: spacing.md, borderRadius: 16, overflow: 'hidden' },
-  section: { fontWeight: '700', fontSize: 15, color: colors.text, marginBottom: spacing.sm },
-  empty: { alignItems: 'center', paddingVertical: spacing.xl },
-  emptyText: { color: colors.textMuted, textAlign: 'center' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  meta: { fontSize: 13, color: colors.textMuted, marginTop: 6 },
-  btn: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 11, alignItems: 'center', marginTop: spacing.md },
-  btnText: { color: '#fff', fontWeight: '700' },
+  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  badgeText: { fontSize: 10.5, fontWeight: '800' },
 });

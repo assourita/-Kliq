@@ -176,12 +176,12 @@ interface RatingData {
       
       .rated-user-info {
         display: flex; align-items: center; gap: 12px;
-        padding: 16px; background: #f9fafb; border-radius: 12px;
+        padding: 16px; background: #F7F8FA; border-radius: 18px;
         margin-bottom: 24px;
         
         .avatar {
           width: 50px; height: 50px; border-radius: 50%;
-          background: linear-gradient(135deg, #6C5CE7, #a29bfe);
+          background: linear-gradient(135deg, #2F6BFF, #7FA6FF);
           display: flex; align-items: center; justify-content: center;
           color: #fff; font-size: 20px; font-weight: 600;
         }
@@ -232,7 +232,7 @@ interface RatingData {
       
       .blockchain-info {
         display: flex; align-items: center; gap: 8px;
-        background: #e0f2fe; padding: 12px; border-radius: 8px;
+        background: #e0f2fe; padding: 12px; border-radius: 12px;
         margin-top: 16px; font-size: 13px; color: #0369a1;
         mat-icon { font-size: 18px; }
       }

@@ -131,7 +131,7 @@ class BlockchainService:
             raise ConnectionError(f'RPC non joignable: {provider_url}')
         chain_id = w3.eth.chain_id
         return w3, chain_id
-
+    
     def _connect(self):
         """Établit la connexion à la blockchain (avec fallbacks RPC)."""
         if not WEB3_AVAILABLE or Web3 is None:
@@ -170,7 +170,7 @@ class BlockchainService:
         if self.is_connected():
             return True
         return self._connect()
-
+    
     def _load_contracts(self):
         """Charge les smart contracts depuis les ABIs compilés"""
         blockchain_cfg = getattr(settings, 'BLOCKCHAIN_CONFIG', {})
@@ -782,7 +782,7 @@ class EscrowService:
                     refund.status = 'failed'
                     refund.reason = f'{reason} — échec MM: {exc}'
                     refund.save(update_fields=['status', 'reason'])
-                    return None
+                    return {'failed': True, 'error': str(exc)}
 
                 PaymentRefund.objects.create(
                     payment=payment,
@@ -822,7 +822,66 @@ class EscrowService:
             }
         except Exception as e:
             logger.error(f'Erreur remboursement client: {e}')
-            return None
+            return {'failed': True, 'error': str(e)}
+
+    def settle_deposit_with_penalty(self, mission, penalty_rate: Decimal) -> dict:
+        """Restitue la caution bloquée en retenant ``penalty_rate`` (0 à 1).
+
+        La part retenue est tracée par une caution « confisquée » distincte.
+        Fonctionne pour la caution prestataire comme pour la caution entreprise.
+        """
+        from django.utils import timezone
+
+        rate = max(Decimal('0'), min(Decimal('1'), Decimal(penalty_rate)))
+        is_enterprise = bool(mission.assigned_enterprise_id)
+        model = EnterpriseDeposit if is_enterprise else ProviderDeposit
+        deposit = model.objects.filter(locked_for_mission=mission, status='locked').first()
+        if not deposit:
+            return {'ok': False, 'returned': Decimal('0'), 'penalty': Decimal('0')}
+
+        total = deposit.amount
+        penalty = (total * rate).quantize(Decimal('1'))
+        returned = total - penalty
+
+        holder = deposit.enterprise if is_enterprise else deposit.provider.provider_profile
+        holder.deposit_locked = max(Decimal('0'), holder.deposit_locked - total)
+        holder.deposit_balance += returned
+        holder.save(update_fields=['deposit_locked', 'deposit_balance'])
+
+        now = timezone.now()
+        if returned > 0:
+            deposit.amount = returned
+            deposit.status = 'released'
+            deposit.released_at = now
+            deposit.save()
+        else:
+            deposit.status = 'forfeited'
+            deposit.released_at = now
+            deposit.save()
+
+        if penalty > 0 and returned > 0:
+            owner = {'enterprise': deposit.enterprise} if is_enterprise else {'provider': deposit.provider}
+            model.objects.create(
+                **owner,
+                amount=penalty,
+                currency=deposit.currency,
+                status='forfeited',
+                locked_for_mission=mission,
+                released_at=now,
+            )
+
+        from apps.notifications.services import create_notification
+        recipient = deposit.enterprise.user if is_enterprise else deposit.provider
+        if penalty > 0:
+            message = (
+                f'Caution restituée : {returned} {deposit.currency}. '
+                f'Pénalité retenue : {penalty} {deposit.currency} '
+                f'(mission « {mission.title} » non démarrée avant l\'échéance).'
+            )
+        else:
+            message = f'Votre caution de {returned} {deposit.currency} a été restituée.'
+        create_notification(recipient, 'deposit_released', 'Caution restituée', message, mission=mission)
+        return {'ok': True, 'returned': returned, 'penalty': penalty}
     
     def calculate_dynamic_deposit(self, provider) -> Decimal:
         """Caution dynamique en FCFA (marché Mali)."""

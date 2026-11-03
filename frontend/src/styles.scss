@@ -5,6 +5,12 @@
 /* Import responsive utilities */
 @import './styles/responsive';
 @import './styles/dashboard';
+@import './styles/premium';
+@import './styles/auth';
+@import './styles/legacy';
+
+/* Leaflet crée ses tuiles hors encapsulation Angular : sa feuille doit être globale */
+@import 'leaflet/dist/leaflet.css';
 
 /* Material Icons — self-hosted (évite les ???? quand Google Fonts est lent/bloqué) */
 @font-face {
@@ -48,8 +54,42 @@ mat-icon.material-icons,
   color: #f59e0b;
 }
 
-$blocktask-primary: mat.define-palette(mat.$green-palette, 600);
-$blocktask-accent: mat.define-palette(mat.$teal-palette, A200);
+/* Palette BlockTask — bleu électrique (actions) sur base bleu nuit */
+$bt-blue-palette: (
+  50: #F5F8FF,
+  100: #E8EFFF,
+  200: #D6E2FF,
+  300: #B7CCFF,
+  400: #7FA6FF,
+  500: #2F6BFF,
+  600: #1F57E6,
+  700: #1849D6,
+  800: #163FB0,
+  900: #0B1B3F,
+  A100: #EEF3FF,
+  A200: #7FA6FF,
+  A400: #4A7DFF,
+  A700: #1849D6,
+  contrast: (
+    50: rgba(black, 0.87),
+    100: rgba(black, 0.87),
+    200: rgba(black, 0.87),
+    300: rgba(black, 0.87),
+    400: white,
+    500: white,
+    600: white,
+    700: white,
+    800: white,
+    900: white,
+    A100: rgba(black, 0.87),
+    A200: white,
+    A400: white,
+    A700: white,
+  )
+);
+
+$blocktask-primary: mat.define-palette($bt-blue-palette, 500, 300, 700);
+$blocktask-accent: mat.define-palette($bt-blue-palette, A200, A100, A400);
 $blocktask-warn: mat.define-palette(mat.$red-palette);
 
 $blocktask-theme: mat.define-light-theme((
@@ -57,6 +97,9 @@ $blocktask-theme: mat.define-light-theme((
     primary: $blocktask-primary,
     accent: $blocktask-accent,
     warn: $blocktask-warn,
+  ),
+  typography: mat.define-typography-config(
+    $font-family: "'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   ),
 ));
 
@@ -66,56 +109,116 @@ $blocktask-theme: mat.define-light-theme((
 
 :root {
   /*
-   * BlockTask identity
-   * Garden Grid → esthétique générale (vert naturel, surfaces claires)
-   * Linear → dashboards (densité, bordures subtiles)
-   * Stripe → finance / escrow (clair, confiance)
-   * Airbnb → cartes missions (photo, hiérarchie)
-   * Uber → suivi temps réel (carte, statut)
+   * Design system BlockTask
+   * Bleu nuit  → identité, surfaces fortes, console admin
+   * Bleu électrique → actions, liens, sélection
+   * Vert / orange / rouge → uniquement pour les états (succès, attente, erreur/litige)
    */
-  --bt-brand: #16a34a;
-  --bt-brand-soft: #dcfce7;
-  --bt-accent: #0f766e;
-  --bt-finance: #635bff;
-  --bt-ink: #111827;
-  --bt-muted: #6b7280;
+
+  /* Identité */
+  --bt-navy-950: #071330;
+  --bt-navy-900: #0B1B3F;
+  --bt-navy-800: #13254D;
+  --bt-navy-700: #1D3466;
+  --bt-blue: #2F6BFF;
+  --bt-blue-hover: #1F57E6;
+  --bt-blue-strong: #1849D6;
+  --bt-blue-soft: #EEF3FF;
+  --bt-blue-border: #D6E2FF;
+
+  /* États */
+  --bt-success: #12B76A;
+  --bt-success-strong: #067647;
+  --bt-success-soft: #ECFDF3;
+  --bt-success-border: #ABEFC6;
+  --bt-warning: #F79009;
+  --bt-warning-strong: #B54708;
+  --bt-warning-soft: #FFFAEB;
+  --bt-warning-border: #FEDF89;
+  --bt-danger: #F04438;
+  --bt-danger-strong: #B42318;
+  --bt-danger-soft: #FEF3F2;
+  --bt-danger-border: #FECDCA;
+
+  /* Neutres */
+  --bt-bg: #F7F8FA;
   --bt-surface: #ffffff;
-  --bt-surface-muted: #f8fafc;
-  --bt-border: #e5e7eb;
+  --bt-surface-muted: #F7F8FA;
+  --bt-surface-sunken: #F2F4F7;
+  --bt-border: #E6E8EE;
+  --bt-border-strong: #D5D9E2;
+  --bt-ink: #101828;
+  --bt-text: #1D2433;
+  --bt-muted: #5B6475;
+  --bt-subtle: #8A93A5;
 
-  /* Primary — Garden Grid green */
-  --primary-50: #f0fdf4;
-  --primary-100: #dcfce7;
-  --primary-200: #bbf7d0;
-  --primary-300: #86efac;
-  --primary-400: #4ade80;
-  --primary-500: #22c55e;
-  --primary-600: #16a34a;
-  --primary-700: #15803d;
-  --primary-800: #166534;
-  --primary-900: #14532d;
+  /* Alias historiques (utilisés par les pages existantes) */
+  --bt-brand: var(--bt-blue);
+  --bt-brand-soft: var(--bt-blue-soft);
+  --bt-accent: var(--bt-blue);
+  --bt-finance: var(--bt-navy-900);
 
-  /* Secondary — teal accent (suivi / Uber-like status) */
-  --secondary-500: #0d9488;
-  --secondary-600: #0f766e;
+  /* Surfaces fortes : bleu nuit (héros de tableau de bord, en-têtes de détail) */
+  --bt-gradient: linear-gradient(135deg, #13254D 0%, #0B1B3F 100%);
+  --bt-surface-strong: linear-gradient(135deg, #13254D 0%, #0B1B3F 100%);
+  --bt-gradient-soft: linear-gradient(135deg, #F5F8FF 0%, #EEF3FF 100%);
+
+  /* Ombres neutres et discrètes */
+  --bt-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --bt-shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --bt-shadow-card: 0 4px 12px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.05);
+  --bt-shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --bt-shadow-hero: 0 10px 30px rgba(11, 27, 63, 0.22);
+  --bt-ring: 0 0 0 4px rgba(47, 107, 255, 0.14);
+
+  /* Rayons */
+  --bt-radius-xs: 6px;
+  --bt-radius-sm: 8px;
+  --bt-radius-md: 10px;
+  --bt-radius-lg: 14px;
+  --bt-radius-xl: 18px;
+
+  /* Mouvement */
+  --bt-ease: cubic-bezier(0.2, 0, 0, 1);
+  --bt-fast: 120ms;
+  --bt-base: 180ms;
+
+  /* Mise en page */
+  --bt-sidebar-w: 256px;
+  --bt-topbar-h: 60px;
+
+  /* Primary — bleu électrique */
+  --primary-50: #F5F8FF;
+  --primary-100: #EEF3FF;
+  --primary-200: #D6E2FF;
+  --primary-300: #B7CCFF;
+  --primary-400: #7FA6FF;
+  --primary-500: #2F6BFF;
+  --primary-600: #2F6BFF;
+  --primary-700: #1849D6;
+  --primary-800: #163FB0;
+  --primary-900: #0B1B3F;
+
+  --secondary-500: #7FA6FF;
+  --secondary-600: #4A7DFF;
 
   /* Status Colors */
-  --success-500: #22c55e;
-  --warning-500: #f59e0b;
-  --error-500: #ef4444;
-  --info-500: #3b82f6;
+  --success-500: #12B76A;
+  --warning-500: #F79009;
+  --error-500: #F04438;
+  --info-500: #2F6BFF;
 
-  /* Neutral Colors — Linear-inspired */
-  --gray-50: #f9fafb;
-  --gray-100: #f3f4f6;
-  --gray-200: #e5e7eb;
-  --gray-300: #d1d5db;
-  --gray-400: #9ca3af;
-  --gray-500: #6b7280;
-  --gray-600: #4b5563;
-  --gray-700: #374151;
-  --gray-800: #1f2937;
-  --gray-900: #111827;
+  /* Neutral Colors */
+  --gray-50: #F9FAFB;
+  --gray-100: #F2F4F7;
+  --gray-200: #E6E8EE;
+  --gray-300: #D5D9E2;
+  --gray-400: #98A2B3;
+  --gray-500: #667085;
+  --gray-600: #475467;
+  --gray-700: #344054;
+  --gray-800: #1D2433;
+  --gray-900: #101828;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -131,22 +234,22 @@ $blocktask-theme: mat.define-light-theme((
   --space-20: 5rem;
 
   /* Border Radius */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
   --radius-full: 9999px;
 
-  /* Shadows — Stripe soft depth */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  /* Shadows */
+  --shadow-sm: var(--bt-shadow-xs);
+  --shadow-md: var(--bt-shadow-soft);
+  --shadow-lg: var(--bt-shadow-card);
+  --shadow-xl: var(--bt-shadow-pop);
 
-  /* Typography — polices système (accents FR fiables hors Google Fonts) */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Typography */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, Monaco, Consolas, monospace;
 }
 
 /* Reset & Base */
@@ -170,7 +273,7 @@ body {
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--gray-800);
-  background-color: var(--gray-50);
+  background-color: var(--bt-surface-muted);
   overflow-x: hidden;
   min-width: 0;
 }
@@ -495,7 +598,7 @@ a:hover {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: #3CB371;
+  background: #12B76A;
   color: #fff;
   display: flex;
   align-items: center;
@@ -513,7 +616,7 @@ a:hover {
 
 .user-dropdown-menu .menu-role {
   font-size: 12px;
-  color: #3CB371;
+  color: #12B76A;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -1129,12 +1232,12 @@ a:hover {
 }
 
 .mat-calendar-body-selected {
-  background-color: #6C5CE7 !important;
+  background-color: #2F6BFF !important;
   color: white !important;
 }
 
 .mat-calendar-body-today:not(.mat-calendar-body-selected) {
-  border-color: #6C5CE7 !important;
+  border-color: #2F6BFF !important;
 }
 
 .mat-calendar-body-cell-content:hover:not(.mat-calendar-body-selected) {
@@ -1270,4 +1373,308 @@ a:hover {
     min-width: 0;
     overflow-x: hidden;
   }
+}
+
+/* Google Places autocomplete (création mission) au-dessus des overlays Material */
+.pac-container {
+  z-index: 1100 !important;
+  font-family: inherit;
+}
+
+/* ========================================
+   DESIGN SYSTEM BLOCKTASK — composants globaux
+   Bleu nuit + bleu électrique, bordures fines, ombres neutres
+   ======================================== */
+
+body {
+  font-family: var(--font-sans);
+  color: var(--bt-text);
+  background-color: var(--bt-bg);
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-sans);
+  color: var(--bt-ink);
+  letter-spacing: -0.022em;
+  font-weight: 650;
+}
+
+/* Chiffres financiers alignés */
+.bt-num,
+.bt-amount {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Cartes Material : bordure fine, ombre quasi invisible */
+.mat-mdc-card {
+  border-radius: var(--bt-radius-lg) !important;
+  border: 1px solid var(--bt-border);
+  box-shadow: var(--bt-shadow-xs) !important;
+  background: var(--bt-surface);
+}
+
+.mat-mdc-card.mat-mdc-card-outlined,
+.mat-mdc-card[appearance='outlined'] {
+  box-shadow: none !important;
+}
+
+/* Boutons */
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button,
+.mat-mdc-outlined-button,
+.mat-mdc-button {
+  border-radius: var(--bt-radius-md) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.005em !important;
+  transition: background var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease), border-color var(--bt-fast) var(--bt-ease) !important;
+}
+
+.mat-mdc-unelevated-button.mat-primary:not(:disabled),
+.mat-mdc-raised-button.mat-primary:not(:disabled),
+.btn-primary {
+  --mdc-protected-button-container-color: var(--bt-blue);
+  --mdc-filled-button-container-color: var(--bt-blue);
+  --mdc-protected-button-label-text-color: #fff;
+  --mdc-filled-button-label-text-color: #fff;
+  background: var(--bt-blue) !important;
+  color: #fff !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.08) !important;
+  border: none;
+}
+
+.mat-mdc-unelevated-button.mat-primary:not(:disabled):hover,
+.mat-mdc-raised-button.mat-primary:not(:disabled):hover,
+.btn-primary:hover {
+  background: var(--bt-blue-hover) !important;
+}
+
+.mat-mdc-raised-button.mat-accent:not(:disabled),
+.mat-mdc-unelevated-button.mat-accent:not(:disabled) {
+  background: var(--bt-navy-900) !important;
+  color: #fff !important;
+  box-shadow: var(--bt-shadow-xs) !important;
+}
+
+.mat-mdc-raised-button.mat-warn:not(:disabled),
+.mat-mdc-unelevated-button.mat-warn:not(:disabled) {
+  background: var(--bt-danger) !important;
+  color: #fff !important;
+  box-shadow: var(--bt-shadow-xs) !important;
+}
+
+.mat-mdc-outlined-button:not(:disabled) {
+  border-color: var(--bt-border-strong) !important;
+  background: #fff;
+  color: var(--bt-text) !important;
+}
+
+.mat-mdc-outlined-button:not(:disabled):hover {
+  background: var(--bt-surface-sunken);
+}
+
+.mat-mdc-outlined-button.mat-primary:not(:disabled) {
+  color: var(--bt-blue-strong) !important;
+}
+
+.mat-mdc-outlined-button.mat-warn:not(:disabled) {
+  color: var(--bt-danger-strong) !important;
+  border-color: var(--bt-danger-border) !important;
+}
+
+.mat-mdc-button.mat-primary:not(:disabled) {
+  color: var(--bt-blue-strong) !important;
+}
+
+.mat-mdc-button-base:focus-visible,
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--bt-ring) !important;
+}
+
+.btn {
+  border-radius: var(--bt-radius-md);
+  font-weight: 600;
+}
+
+/* Champs de formulaire */
+.mat-mdc-form-field-appearance-outline .mdc-notched-outline__leading,
+.mat-mdc-form-field-appearance-outline .mdc-notched-outline__notch,
+.mat-mdc-form-field-appearance-outline .mdc-notched-outline__trailing {
+  border-color: var(--bt-border-strong) !important;
+}
+
+.mat-mdc-form-field-appearance-outline .mdc-notched-outline__leading {
+  border-radius: 10px 0 0 10px !important;
+  width: 10px !important;
+}
+
+.mat-mdc-form-field-appearance-outline .mdc-notched-outline__trailing {
+  border-radius: 0 10px 10px 0 !important;
+}
+
+.mat-mdc-form-field:hover:not(.mat-focused) .mdc-notched-outline__leading,
+.mat-mdc-form-field:hover:not(.mat-focused) .mdc-notched-outline__notch,
+.mat-mdc-form-field:hover:not(.mat-focused) .mdc-notched-outline__trailing {
+  border-color: var(--bt-subtle) !important;
+}
+
+.mat-mdc-form-field.mat-focused .mdc-notched-outline__leading,
+.mat-mdc-form-field.mat-focused .mdc-notched-outline__notch,
+.mat-mdc-form-field.mat-focused .mdc-notched-outline__trailing {
+  border-color: var(--bt-blue) !important;
+  border-width: 1.5px !important;
+}
+
+.mat-mdc-form-field.mat-form-field-invalid .mdc-notched-outline__leading,
+.mat-mdc-form-field.mat-form-field-invalid .mdc-notched-outline__notch,
+.mat-mdc-form-field.mat-form-field-invalid .mdc-notched-outline__trailing {
+  border-color: var(--bt-danger) !important;
+}
+
+.mat-mdc-form-field-error {
+  color: var(--bt-danger-strong) !important;
+  font-size: 12px;
+}
+
+.form-control {
+  border-radius: var(--bt-radius-md);
+  border-color: var(--bt-border-strong);
+}
+
+.form-control:focus {
+  border-color: var(--bt-blue);
+  box-shadow: var(--bt-ring);
+}
+
+/* Onglets : soulignement fin façon Linear */
+.mat-mdc-tab-group .mdc-tab-indicator__content--underline {
+  border-color: var(--bt-ink) !important;
+  border-top-width: 2px !important;
+}
+
+.mat-mdc-tab .mdc-tab__text-label {
+  font-weight: 600;
+  color: var(--bt-muted);
+}
+
+.mat-mdc-tab.mdc-tab--active .mdc-tab__text-label {
+  color: var(--bt-ink) !important;
+}
+
+.mat-mdc-tab-header {
+  border-bottom: 1px solid var(--bt-border);
+}
+
+/* Puces / chips */
+.mat-mdc-chip.mat-mdc-standard-chip {
+  border-radius: 999px !important;
+}
+
+.mat-mdc-chip.mat-mdc-chip-selected.mat-primary,
+.mat-mdc-chip.mat-mdc-chip-highlighted.mat-primary {
+  background: var(--bt-navy-900) !important;
+}
+
+/* Badges d'état */
+.badge {
+  border-radius: 999px;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  font-size: 12px;
+}
+
+.badge-success { background-color: var(--bt-success-soft); color: var(--bt-success-strong); }
+.badge-warning { background-color: var(--bt-warning-soft); color: var(--bt-warning-strong); }
+.badge-danger { background-color: var(--bt-danger-soft); color: var(--bt-danger-strong); }
+.badge-info { background-color: var(--bt-blue-soft); color: var(--bt-blue-strong); }
+
+/* Cartes génériques */
+.card {
+  border-radius: var(--bt-radius-lg);
+  box-shadow: var(--bt-shadow-xs);
+  border: 1px solid var(--bt-border);
+}
+
+/* Menus déroulants et dialogues */
+.mat-mdc-menu-panel {
+  border-radius: 12px !important;
+  border: 1px solid var(--bt-border);
+  box-shadow: var(--bt-shadow-pop) !important;
+}
+
+.mat-mdc-menu-item {
+  min-height: 38px !important;
+  font-size: 13.5px !important;
+}
+
+.mat-mdc-select-panel {
+  border-radius: 12px !important;
+  box-shadow: var(--bt-shadow-pop) !important;
+}
+
+.mat-mdc-dialog-container .mdc-dialog__surface {
+  border-radius: 16px !important;
+  box-shadow: 0 24px 64px rgba(16, 24, 40, 0.18) !important;
+}
+
+.cdk-overlay-dark-backdrop {
+  background: rgba(7, 19, 48, 0.42) !important;
+  backdrop-filter: blur(2px);
+}
+
+.user-dropdown-menu .menu-user-info,
+.notif-dropdown .notif-header {
+  background: var(--bt-surface-muted) !important;
+}
+
+.user-dropdown-menu .menu-avatar {
+  background: var(--bt-navy-900) !important;
+}
+
+.user-dropdown-menu .mat-mdc-menu-item:hover {
+  background: var(--bt-surface-sunken) !important;
+}
+
+.user-dropdown-menu .mat-mdc-menu-item mat-icon {
+  color: var(--bt-muted) !important;
+}
+
+/* Progression */
+.mat-mdc-progress-bar .mdc-linear-progress__bar-inner {
+  border-color: var(--bt-blue) !important;
+}
+
+.mat-mdc-progress-bar .mdc-linear-progress__buffer-bar {
+  background: var(--bt-border) !important;
+}
+
+/* Cases à cocher, radios, interrupteurs */
+.mat-mdc-checkbox .mdc-checkbox__native-control:enabled:checked ~ .mdc-checkbox__background {
+  background-color: var(--bt-blue) !important;
+  border-color: var(--bt-blue) !important;
+}
+
+.mat-mdc-slide-toggle.mat-checked .mdc-switch__track::after,
+.mat-mdc-slide-toggle .mdc-switch--selected .mdc-switch__track::after {
+  background: var(--bt-blue) !important;
+}
+
+/* Barres de défilement discrètes */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #CDD2DB transparent;
+}
+
+::selection {
+  background: #D6E2FF;
+}
+
+:focus-visible {
+  outline-color: var(--bt-blue);
 }

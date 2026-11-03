@@ -160,54 +160,24 @@ def claim_mission_timeout(request, mission_id):
         if mission.deposit_deadline > timezone.now():
             return Response({'error': 'Le délai n\'est pas encore dépassé'}, status=400)
         
-        # Marquer la mission comme expirée
-        mission.status = Mission.Status.EXPIRED
-        mission.save(update_fields=['status', 'updated_at'])
-        
-        # Créer l'historique
-        MissionStatusHistory.objects.create(
-            mission=mission,
-            old_status=Mission.Status.ACCEPTED,
-            new_status=Mission.Status.EXPIRED,
-            changed_by=request.user,
-            reason=f'Échéance de dépôt dépassée - Signalé par l\'employé {employee.get_full_name()}'
-        )
-        
-        # Notifier le client et l'entreprise
-        from apps.notifications.services import create_notification
-        
-        # Notifier le client
-        create_notification(
-            mission.client,
-            'mission_expired',
-            'Mission expirée',
-            f'La mission « {mission.title} » a expirée suite au non-paiement de la caution. Vous pouvez annuler et obtenir un remboursement.',
-            mission=mission,
-            action_url=f'/client/missions/{mission.id}/cancel/'
-        )
-        
-        # Notifier l'entreprise
-        if mission.assigned_enterprise:
-            create_notification(
-                mission.assigned_enterprise.user,
-                'mission_expired',
-                'Mission expirée',
-                f'La mission « {mission.title} » a expirée. Le délai de dépôt de caution est dépassé.',
-                mission=mission,
-                action_url=f'/enterprise/missions/{mission.id}'
-            )
-        
+        # Même règle que la tâche planifiée : la mission est rouverte à d'autres prestataires
+        from apps.missions.services import reopen_after_deposit_timeout
+        reopened = reopen_after_deposit_timeout(mission, changed_by=request.user)
+        if not reopened:
+            return Response({'error': 'La mission ne peut pas être rouverte dans son état actuel'}, status=400)
+
+        mission.refresh_from_db()
         return Response({
             'success': True,
-            'message': 'Échéance signalée avec succès. La mission est maintenant marquée comme expirée.',
+            'message': 'Échéance signalée : la mission a été rouverte à d\'autres prestataires.',
             'mission_status': mission.status,
             'next_steps': {
-                'client': 'Peut annuler la mission et obtenir un remboursement',
-                'enterprise': 'Doit contacter le client pour renégocier',
-                'employee': 'En attente d\'une nouvelle assignation'
-            }
+                'client': 'Les fonds restent en escrow ; un autre prestataire peut être choisi',
+                'enterprise': 'La mission n\'est plus assignée à votre entreprise',
+                'employee': 'Disponible pour une nouvelle assignation',
+            },
         })
-        
+
     except Mission.DoesNotExist:
         return Response({'error': 'Mission non trouvée'}, status=404)
 

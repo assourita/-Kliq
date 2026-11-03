@@ -15,6 +15,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { lastValueFrom } from 'rxjs';
 import { MissionService, Mission } from '../../../../core/services/mission.service';
+import { MissionThumbComponent } from '../../../../shared/components/premium/premium.components';
 import { EnterpriseService, EnterpriseEmployee, EnterpriseTeam } from '../../../../core/services/enterprise.service';
 import { ProofService } from '../../../../core/services/proof.service';
 import { BlockchainService } from '../../../../core/services/blockchain.service';
@@ -22,11 +23,16 @@ import { Web3Service } from '../../../../core/services/web3.service';
 import { PaymentMethodFlowService } from '../../../../core/services/payment-method-flow.service';
 import { ChatComponent } from '../../../../shared/components/chat/chat.component';
 import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking/gps-tracking.component';
+import { EscrowFlowComponent } from '../../../../shared/components/escrow-flow/escrow-flow.component';
+import { MissionMediaComponent } from '../../../../shared/components/mission-media/mission-media.component';
 
 @Component({
   selector: 'app-provider-mission-detail',
   standalone: true,
   imports: [
+    MissionThumbComponent,
+    EscrowFlowComponent,
+    MissionMediaComponent,
     CommonModule, RouterModule, FormsModule,
     MatCardModule, MatButtonModule, MatIconModule,
     MatChipsModule, MatProgressBarModule, MatSnackBarModule,
@@ -52,6 +58,9 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
         <!-- Hero -->
         <div class="hero" [class]="'hero-' + mission.status">
           <div class="hero-main">
+            <span class="hero-thumb">
+              <bt-mission-thumb [category]="mission.category?.name" [title]="mission.title" [size]="64"></bt-mission-thumb>
+            </span>
             <div class="hero-badges">
               <span class="category-badge" *ngIf="mission.category">
                 <mat-icon>{{ mission.category.icon || 'category' }}</mat-icon>
@@ -114,6 +123,54 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
           </div>
         </div>
 
+        <div class="escrow-main">
+          <bt-escrow-flow
+            [status]="mission.status"
+            [amount]="mission.final_price ?? mission.budget"
+            [currency]="mission.currency"
+            perspective="provider"
+            [depositAmount]="mission.required_deposit || mission.deposit_amount"
+            [depositPaid]="!!mission.deposit_paid"
+            [txHash]="mission.escrow_tx_hash"
+            [blockchainStatus]="mission.blockchain_status"
+          ></bt-escrow-flow>
+        </div>
+
+        <div class="bt-panel cancel-request" *ngIf="mission.cancel_request_status === 'pending'">
+          <div class="cancel-request__head">
+            <mat-icon>gavel</mat-icon>
+            <div>
+              <strong>Le client demande l'annulation</strong>
+              <p>
+                L'échéance est dépassée. Répondez avant le {{ mission.cancel_request_due_at | date:'dd/MM/yyyy HH:mm' }} :
+                sans réponse, un litige est ouvert automatiquement.
+              </p>
+              <p class="cancel-request__reason" *ngIf="mission.cancel_request_reason">« {{ mission.cancel_request_reason }} »</p>
+            </div>
+          </div>
+          <ul class="cancel-request__terms">
+            <li><b>Accepter :</b> la mission est annulée, le client est remboursé et votre caution vous est restituée moins 20 %.</li>
+            <li><b>Refuser :</b> un litige est ouvert ; le paiement reste gelé jusqu'à la décision du médiateur.</li>
+          </ul>
+          <div class="cancel-request__actions">
+            <button type="button" class="bt-btn" [disabled]="cancelResponding" (click)="respondCancel(false)">
+              <mat-icon>block</mat-icon> Refuser et ouvrir un litige
+            </button>
+            <button type="button" class="bt-btn bt-btn--primary" [disabled]="cancelResponding" (click)="respondCancel(true)">
+              <mat-icon>check</mat-icon> Accepter l'annulation
+            </button>
+          </div>
+        </div>
+
+        <div class="bt-banner is-alert late-banner"
+          *ngIf="mission.status === 'in_progress' && mission.late_notified_at && mission.cancel_request_status !== 'pending'">
+          <span class="bt-banner__icon"><mat-icon>schedule</mat-icon></span>
+          <div>
+            <strong>Mission en retard</strong>
+            <span>L'échéance est dépassée. Terminez la mission ou demandez au client de la prolonger.</span>
+          </div>
+        </div>
+
         <div class="layout">
           <!-- Main column -->
           <div class="main-col">
@@ -164,29 +221,7 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
             </mat-card>
 
             <!-- Photos fournies par le client -->
-            <mat-card class="section-card" *ngIf="mission.media?.length">
-              <mat-card-header>
-                <mat-card-title><mat-icon>photo_library</mat-icon> Photos / documents du client</mat-card-title>
-              </mat-card-header>
-              <mat-card-content>
-                <div class="media-grid">
-                  <a
-                    class="media-item"
-                    *ngFor="let m of mission.media"
-                    [href]="m.url"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    <img *ngIf="isImageMedia(m)" [src]="m.url" [alt]="m.label || m.file_name">
-                    <div class="media-doc" *ngIf="!isImageMedia(m)">
-                      <mat-icon>description</mat-icon>
-                      <span>{{ m.file_name }}</span>
-                    </div>
-                    <span class="media-caption">{{ m.label || m.field_name }}</span>
-                  </a>
-                </div>
-              </mat-card-content>
-            </mat-card>
+            <bt-mission-media [mission]="mission" title="Photos / documents du client"></bt-mission-media>
 
             <!-- Requirements -->
             <mat-card class="section-card" *ngIf="hasRequirements()">
@@ -502,26 +537,15 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
               </mat-card-content>
             </mat-card>
 
-            <!-- Escrow / Blockchain -->
-            <mat-card class="side-card escrow-card">
-              <mat-card-header>
-                <mat-card-title><mat-icon>account_balance_wallet</mat-icon> Sécurisation</mat-card-title>
-              </mat-card-header>
+            <!-- Ancrage blockchain -->
+            <mat-card class="side-card escrow-card" *ngIf="mission.escrow_tx_hash">
               <mat-card-content>
-                <div class="escrow-row">
-                  <span>Escrow</span>
-                  <strong class="ok" *ngIf="mission.status !== 'draft'">Fonds bloqués</strong>
-                </div>
-                <div class="escrow-row" *ngIf="mission.required_deposit">
-                  <span>Caution prestataire</span>
-                  <strong [class.ok]="mission.deposit_paid">{{ mission.deposit_paid ? 'Déposée' : (mission.required_deposit | number:'1.0-0') + ' XOF' }}</strong>
-                </div>
                 <div class="escrow-row" *ngIf="mission.blockchain_status">
                   <span>Blockchain</span>
                   <strong>{{ blockchainLabel(mission.blockchain_status) }}</strong>
                 </div>
-                <a *ngIf="mission.escrow_tx_hash" class="tx-link" [href]="explorerUrl(mission.escrow_tx_hash)" target="_blank" rel="noopener">
-                  <mat-icon>open_in_new</mat-icon> Voir transaction
+                <a class="tx-link" [href]="explorerUrl(mission.escrow_tx_hash)" target="_blank" rel="noopener">
+                  <mat-icon>open_in_new</mat-icon> Voir la transaction
                 </a>
               </mat-card-content>
             </mat-card>
@@ -552,6 +576,15 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     </ng-template>
   `,
   styles: [`
+    .cancel-request { margin-bottom: 16px; border-color: var(--bt-warning-border); background: var(--bt-warning-soft); }
+    .cancel-request__head { display: flex; gap: 12px; align-items: flex-start;
+      > mat-icon { color: var(--bt-warning-strong); flex-shrink: 0; }
+      strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 4px 0 0; font-size: 13px; color: var(--bt-text); line-height: 1.5; } }
+    .cancel-request__reason { font-style: italic; }
+    .cancel-request__terms { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--bt-text); line-height: 1.6; }
+    .cancel-request__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .late-banner { margin-bottom: 16px; }
     .page {
       padding: 24px;
       max-width: 1200px;
@@ -566,33 +599,40 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     .loading-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 400px; gap: 16px; color: #6b7280; }
 
     .hero {
-      background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #f8fafc 100%);
-      border: 1px solid #d1fae5;
-      border-radius: 16px;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background: var(--bt-surface-strong);
+      border-radius: 28px;
       padding: 28px 32px;
       margin-bottom: 20px;
+      color: #fff;
+      box-shadow: var(--bt-shadow-card);
     }
-    .hero-funded { border-color: #bfdbfe; background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); }
-    .hero-in_progress { border-color: #fde68a; background: linear-gradient(135deg, #fffbeb 0%, #f0fdf4 100%); }
-    .hero-submitted, .hero-completed { border-color: #a7f3d0; }
+    .hero::before {
+      content: ''; position: absolute; z-index: -1; pointer-events: none;
+      width: 320px; height: 320px; top: -140px; right: -80px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.09);
+    }
+    .hero-thumb { display: inline-flex; padding: 3px; border-radius: 22px; background: rgba(255, 255, 255, 0.25); margin-bottom: 12px; }
 
     .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .category-badge, .status-badge, .priority-badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
     }
-    .category-badge { background: white; color: #374151; border: 1px solid #e5e7eb; }
+    .category-badge { background: rgba(255, 255, 255, 0.18); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
     .category-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .status-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .status-funded { background: #dbeafe; color: #1e40af; }
-    .status-accepted { background: #ede9fe; color: #5b21b6; }
+    .status-accepted { background: #E8EFFF; color: #5b21b6; }
     .status-in_progress { background: #fef3c7; color: #92400e; }
     .status-submitted { background: #cffafe; color: #155e75; }
     .status-completed { background: #d1fae5; color: #065f46; }
     .priority-badge { background: #fee2e2; color: #991b1b; }
 
-    .hero h1 { font-size: 28px; font-weight: 700; color: #111827; margin: 0 0 8px; line-height: 1.2; }
-    .hero-desc { color: #4b5563; font-size: 15px; line-height: 1.6; margin: 0; max-width: 720px; }
+    .hero h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: #fff; margin: 0 0 8px; line-height: 1.2; }
+    .hero-desc { color: rgba(255, 255, 255, 0.85); font-size: 15px; line-height: 1.6; margin: 0; max-width: 720px; }
 
     .hero-stats {
       display: grid;
@@ -601,21 +641,21 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
       margin-top: 24px;
     }
     .stat-card {
-      background: white;
-      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
       padding: 14px 16px;
-      border: 1px solid #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.18);
     }
-    .stat-card.highlight { border-color: #3CB371; background: #f0fdf4; }
-    .stat-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; margin-bottom: 4px; }
-    .stat-value { display: block; font-size: 20px; font-weight: 700; color: #111827; }
-    .stat-card.highlight .stat-value { color: #059669; }
-    .stat-hint { font-size: 11px; color: #9ca3af; }
+    .stat-card.highlight { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.35); }
+    .stat-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.8); margin-bottom: 4px; }
+    .stat-value { display: block; font-size: 20px; font-weight: 800; color: #fff; }
+    .stat-card.highlight .stat-value { color: #fff; }
+    .stat-hint { font-size: 11px; color: rgba(255, 255, 255, 0.75); }
 
     .timeline-card {
       background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      border: 1px solid #E6E8EE;
+      border-radius: 18px;
       padding: 20px 24px;
       margin-bottom: 24px;
       overflow-x: auto;
@@ -632,7 +672,7 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
       background: #e5e7eb;
       z-index: 0;
     }
-    .step.done:not(:last-child)::after { background: #3CB371; }
+    .step.done:not(:last-child)::after { background: #2F6BFF; }
     .step-dot {
       width: 28px; height: 28px; border-radius: 50%;
       background: #e5e7eb; color: #6b7280;
@@ -640,7 +680,7 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
       font-size: 12px; font-weight: 700; z-index: 1; position: relative;
     }
     .step-dot mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .step.done .step-dot, .step.active .step-dot { background: #3CB371; color: white; }
+    .step.done .step-dot, .step.active .step-dot { background: #2F6BFF; color: white; }
     .step-label { font-size: 11px; color: #6b7280; margin-top: 8px; text-align: center; max-width: 80px; }
     .step.active .step-label { color: #059669; font-weight: 600; }
 
@@ -653,21 +693,21 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     }
     .section-card {
       margin-bottom: 20px;
-      border-radius: 12px;
+      border-radius: 18px;
       max-width: 100%;
       min-width: 0;
       overflow: hidden;
     }
     .section-card mat-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-    .section-card mat-card-title mat-icon { color: #3CB371; }
+    .section-card mat-card-title mat-icon { color: #2F6BFF; }
 
-    .route { background: #f9fafb; border-radius: 12px; padding: 16px; }
+    .route { background: #F7F8FA; border-radius: 18px; padding: 16px; }
     .route-point { display: flex; gap: 12px; }
     .route-icon {
       width: 36px; height: 36px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .pickup .route-icon { background: #ede9fe; color: #6C5CE7; }
+    .pickup .route-icon { background: #E8EFFF; color: #2F6BFF; }
     .delivery .route-icon { background: #d1fae5; color: #059669; }
     .route-point strong { font-size: 13px; color: #374151; }
     .route-point p { margin: 4px 0 0; font-size: 14px; color: #6b7280; }
@@ -682,26 +722,11 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     .detail-label { font-size: 13px; color: #6b7280; font-weight: 500; }
     .detail-value { font-size: 14px; color: #111827; white-space: pre-wrap; }
 
-    .media-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px;
-    }
-    .media-item {
-      display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit;
-    }
-    .media-item img {
-      width: 100%; height: 120px; object-fit: cover; border-radius: 10px; background: #f3f4f6;
-    }
-    .media-doc {
-      height: 120px; border-radius: 10px; background: #f3f4f6; display: flex;
-      flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      padding: 8px; text-align: center; font-size: 12px; color: #4b5563;
-    }
-    .media-caption { font-size: 12px; color: #6b7280; }
     .route-connector { width: 2px; height: 24px; background: #e5e7eb; margin: 4px 0 4px 17px; }
     .map-btn { margin-top: 12px; }
 
     .alert-card {
-      display: flex; gap: 12px; padding: 16px; border-radius: 12px; margin-bottom: 20px;
+      display: flex; gap: 12px; padding: 16px; border-radius: 18px; margin-bottom: 20px;
     }
     .alert-card.warn { background: #fef3c7; border: 1px solid #fde68a; color: #92400e; }
     .alert-card mat-icon { flex-shrink: 0; }
@@ -715,18 +740,18 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     }
     .uploaded-proofs li {
       display: flex; align-items: center; gap: 8px;
-      font-size: 13px; color: #166534; background: #f0fdf4;
-      border-radius: 8px; padding: 8px 12px;
+      font-size: 13px; color: #163FB0; background: #f0fdf4;
+      border-radius: 12px; padding: 8px 12px;
     }
-    .uploaded-proofs mat-icon { font-size: 18px; width: 18px; height: 18px; color: #16a34a; }
+    .uploaded-proofs mat-icon { font-size: 18px; width: 18px; height: 18px; color: #2F6BFF; }
 
     .history-list { display: flex; flex-direction: column; gap: 16px; }
     .history-item { display: flex; gap: 12px; }
-    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: #3CB371; margin-top: 6px; flex-shrink: 0; }
+    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: #2F6BFF; margin-top: 6px; flex-shrink: 0; }
     .history-item p { margin: 2px 0; font-size: 13px; color: #6b7280; }
     .history-item small { font-size: 12px; color: #9ca3af; }
 
-    .action-card { border-radius: 12px; position: sticky; top: 80px; }
+    .action-card { border-radius: 18px; position: sticky; top: 80px; }
     .action-list { display: flex; flex-direction: column; gap: 12px; }
     .full-width { width: 100%; }
     .action-hint { font-size: 13px; color: #6b7280; margin: 0; }
@@ -740,7 +765,7 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
       display: flex;
       gap: 12px;
       align-items: flex-start;
-      mat-icon { color: #16a34a; margin-top: 2px; }
+      mat-icon { color: #2F6BFF; margin-top: 2px; }
       .assignee-label {
         display: block;
         font-size: 11px;
@@ -754,7 +779,7 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     }
     .assignee-team {
       padding-top: 8px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid #E6E8EE;
       .assignee-label {
         display: block;
         font-size: 11px;
@@ -766,16 +791,16 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     }
     .applied-banner, .info-banner, .success-banner {
       display: flex; align-items: center; gap: 8px;
-      padding: 12px; border-radius: 8px; font-size: 13px;
+      padding: 12px; border-radius: 12px; font-size: 13px;
     }
     .applied-banner { background: #fef3c7; color: #92400e; }
     .info-banner { background: #e0f2fe; color: #0369a1; }
     .success-banner { background: #d1fae5; color: #065f46; }
 
-    .side-card { border-radius: 12px; margin-bottom: 16px; }
+    .side-card { border-radius: 18px; margin-bottom: 16px; }
     .avatar {
       width: 40px; height: 40px; border-radius: 50%;
-      background: #3CB371; color: white;
+      background: #2F6BFF; color: white;
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 14px;
     }
@@ -787,7 +812,7 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     .escrow-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
     .escrow-row span { color: #6b7280; }
     .escrow-row .ok { color: #059669; }
-    .tx-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; color: #3CB371; text-decoration: none; }
+    .tx-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; color: #2F6BFF; text-decoration: none; }
     .tx-link mat-icon { font-size: 14px; width: 14px; height: 14px; }
 
     .meta-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b7280; padding: 6px 0; }
@@ -811,12 +836,12 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
       height: 100%;
     }
 
-    .success-banner { display: flex; align-items: center; gap: 8px; padding: 12px; background: #ecfdf5; border-radius: 8px; color: #065f46; font-size: 14px; margin-bottom: 8px; }
-    .deposit-alert { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .success-banner { display: flex; align-items: center; gap: 8px; padding: 12px; background: #ecfdf5; border-radius: 12px; color: #065f46; font-size: 14px; margin-bottom: 8px; }
+    .deposit-alert { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     .deposit-alert mat-icon { color: #d97706; }
     .deposit-alert strong { display: block; color: #92400e; margin-bottom: 4px; }
     .deposit-alert p { margin: 0; color: #92400e; font-size: 13px; }
-    .employee-select { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 10px; font-size: 14px; }
+    .employee-select { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 12px; margin-bottom: 10px; font-size: 14px; }
 
     @media (max-width: 960px) {
       .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -831,7 +856,6 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
       .timeline-card { padding: 12px; margin-bottom: 16px; }
       .timeline { min-width: 320px; }
       .detail-row { grid-template-columns: 1fr; gap: 4px; }
-      .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .proof-actions { flex-direction: column; align-items: stretch; }
       .full-width, button.full-width { width: 100%; }
       .section-card { margin-bottom: 14px; }
@@ -851,7 +875,45 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
     @media (max-width: 420px) {
       .hero-stats { grid-template-columns: 1fr 1fr; }
       .category-badge, .status-badge { font-size: 11px; }
-      .media-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Design system BlockTask */
+    .page { padding: 0; }
+    .hero {
+      background:
+        radial-gradient(520px 220px at 100% 0%, rgba(47, 107, 255, 0.34), transparent 62%),
+        var(--bt-surface-strong);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--bt-shadow-hero);
+    }
+    .hero::before { display: none; }
+    .hero-thumb { padding: 2px; border-radius: 18px; background: rgba(255, 255, 255, 0.16); }
+    .category-badge, .status-badge, .priority-badge { padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+    .category-badge { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); }
+    .status-funded, .status-accepted, .status-in_progress { background: #EEF3FF; color: #1849D6; }
+    .status-submitted { background: #FFFAEB; color: #B54708; }
+    .status-completed { background: #ECFDF3; color: #067647; }
+    .priority-badge { background: #FEF3F2; color: #B42318; }
+    .hero h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.025em; }
+    .hero-desc { color: rgba(255, 255, 255, 0.74); font-size: 14px; }
+    .hero-stats { gap: 0; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+    .stat-card, .stat-card.highlight { background: transparent; border: none; border-left: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0; padding: 0 16px; }
+    .stat-card:first-child { border-left: none; padding-left: 0; }
+    .stat-label { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: rgba(255, 255, 255, 0.62); }
+    .stat-value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .stat-hint { color: rgba(255, 255, 255, 0.6); }
+    .timeline-card { border-color: var(--bt-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--bt-shadow-xs); }
+    .step:not(:last-child)::after { top: 12px; left: calc(50% + 14px); width: calc(100% - 28px); background: var(--bt-border); }
+    .step.done:not(:last-child)::after { background: var(--bt-success); }
+    .step-dot { width: 24px; height: 24px; background: #fff; border: 1.5px solid var(--bt-border-strong); color: var(--bt-subtle); font-size: 11px; }
+    .step.done .step-dot { background: var(--bt-success); border-color: var(--bt-success); color: #fff; }
+    .step.active .step-dot { background: #fff; border-color: var(--bt-blue); color: var(--bt-blue); box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.14); }
+    .escrow-main { margin-bottom: 16px; }
+
+    @media (max-width: 640px) {
+      .stat-card, .stat-card.highlight { padding: 8px 0; border-left: none; }
     }
   `]
 })
@@ -872,6 +934,7 @@ export class ProviderMissionDetailComponent implements OnInit {
   assignTeamMembers: { employee_id: string; first_name: string; last_name: string }[] = [];
 
   readonly timelineSteps: Array<{ key: string; label: string; done: boolean; active: boolean }> = [];
+  cancelResponding = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -901,6 +964,33 @@ export class ProviderMissionDetailComponent implements OnInit {
       if (!this.pageLoading && this.mission) {
         this.scrollToSection(params['section']);
       }
+    });
+  }
+
+  respondCancel(accept: boolean): void {
+    let message = '';
+    if (accept) {
+      if (!confirm('Accepter l\'annulation ? Le client est remboursé et 20 % de votre caution sont retenus.')) return;
+    } else {
+      const answer = prompt('Refuser l\'annulation ? Un litige sera ouvert.\n\nExpliquez votre position (optionnel) :', '');
+      if (answer === null) return;
+      message = answer.trim();
+    }
+    this.cancelResponding = true;
+    this.missionService.respondCancelRequest(this.missionId, accept, message).subscribe({
+      next: (res) => {
+        this.cancelResponding = false;
+        this.snackBar.open(
+          res.accepted ? 'Annulation acceptée' : 'Annulation refusée — litige ouvert',
+          'Fermer',
+          { duration: 4000 },
+        );
+        this.loadMission();
+      },
+      error: (e) => {
+        this.cancelResponding = false;
+        this.snackBar.open(e.error?.error || 'Réponse impossible', 'Fermer', { duration: 4000 });
+      },
     });
   }
 
@@ -1204,10 +1294,6 @@ export class ProviderMissionDetailComponent implements OnInit {
     return String(v);
   }
 
-  isImageMedia(m: { mime_type?: string; url?: string }): boolean {
-    if (m.mime_type?.startsWith('image/')) return true;
-    return /\.(jpe?g|png|gif|webp|bmp)$/i.test(m.url || '');
-  }
 
   showGpsTracking(): boolean {
     // Entreprise : toujours voir le suivi dès que la mission est en cours

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MissionService } from '../../../../core/services/mission.service';
+import { MissionThumbComponent } from '../../../../shared/components/premium/premium.components';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 
@@ -52,309 +53,275 @@ interface Mission {
     CommonModule, RouterModule, FormsModule,
     MatCardModule, MatButtonModule, MatIconModule,
     MatChipsModule, MatProgressSpinnerModule, MatSnackBarModule, MatDialogModule,
+    MissionThumbComponent,
   ],
   template: `
-    <div class="page">
-
-      <div class="page-hero">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>search</mat-icon> {{ enterpriseContext ? 'Missions disponibles' : 'Missions disponibles' }}</h1>
-          <p>{{ filteredMissions.length }} mission(s) ouverte(s){{ enterpriseContext ? ' — postulez pour votre entreprise' : '' }}</p>
+          <span class="bt-eyebrow">{{ enterpriseContext ? 'Marché des missions' : 'Travail' }}</span>
+          <h1>Missions disponibles</h1>
+          <p>
+            {{ filteredMissions.length }} mission(s) financée(s) en escrow{{ enterpriseContext ? ' — postulez pour votre entreprise' : '' }}.
+            Le paiement est déjà bloqué par le client.
+          </p>
         </div>
-        <button mat-stroked-button class="filter-btn" (click)="showFilters = !showFilters">
-          <mat-icon>tune</mat-icon> Filtres
-        </button>
-      </div>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="loadMissions()" [disabled]="loading">
+            <mat-icon>refresh</mat-icon> Actualiser
+          </button>
+        </div>
+      </header>
 
-      <div class="source-tabs" *ngIf="!enterpriseContext">
-        <button type="button" [class.active]="sourceFilter === 'all'" (click)="setSourceFilter('all')">Tous</button>
-        <button type="button" [class.active]="sourceFilter === 'enterprise'" (click)="setSourceFilter('enterprise')">
-          Publiées par entreprises
-        </button>
-        <button type="button" [class.active]="sourceFilter === 'client'" (click)="setSourceFilter('client')">
-          Publiées par clients
-        </button>
-      </div>
+      <!-- Barre de filtres -->
+      <div class="toolbar">
+        <div class="bt-search">
+          <mat-icon>search</mat-icon>
+          <input type="text" [(ngModel)]="query" (ngModelChange)="applyFilters()" placeholder="Titre, adresse, description…" aria-label="Rechercher une mission" />
+        </div>
 
-      <div class="filters-panel" *ngIf="showFilters">
-        <div class="filter-grid">
-          <div class="filter-field">
-            <label>Distance max</label>
+        <div class="bt-chips" *ngIf="!enterpriseContext" role="tablist" aria-label="Origine des missions" style="margin: 0">
+          <button type="button" role="tab" [class.is-active]="sourceFilter === 'all'" (click)="setSourceFilter('all')">Toutes</button>
+          <button type="button" role="tab" [class.is-active]="sourceFilter === 'enterprise'" (click)="setSourceFilter('enterprise')">Entreprises</button>
+          <button type="button" role="tab" [class.is-active]="sourceFilter === 'client'" (click)="setSourceFilter('client')">Particuliers</button>
+        </div>
+
+        <div class="selects">
+          <label class="select">
+            <span>Catégorie</span>
+            <select [(ngModel)]="categoryFilter" (change)="applyFilters()">
+              <option value="">Toutes</option>
+              <option *ngFor="let c of categoryOptions" [value]="c">{{ c }}</option>
+            </select>
+          </label>
+          <label class="select">
+            <span>Distance</span>
             <select [(ngModel)]="filters.maxDistance" (change)="applyFilters()">
               <option value="">Toutes</option>
-              <option value="5">5 km</option>
-              <option value="10">10 km</option>
-              <option value="20">20 km</option>
+              <option value="5">≤ 5 km</option>
+              <option value="10">≤ 10 km</option>
+              <option value="20">≤ 20 km</option>
             </select>
-          </div>
-          <div class="filter-field">
-            <label>Budget min (XOF)</label>
+          </label>
+          <label class="select">
+            <span>Budget</span>
             <select [(ngModel)]="filters.minBudget" (change)="applyFilters()">
               <option value="">Tous</option>
               <option value="5000">5 000+</option>
               <option value="10000">10 000+</option>
               <option value="50000">50 000+</option>
             </select>
-          </div>
-          <div class="filter-field">
-            <label>Trier par</label>
+          </label>
+          <label class="select">
+            <span>Trier</span>
             <select [(ngModel)]="filters.sortBy" (change)="applyFilters()">
-              <option value="budget">Budget</option>
-              <option value="deadline">Date limite</option>
-              <option value="distance">Distance</option>
+              <option value="budget">Budget le plus élevé</option>
+              <option value="deadline">Échéance la plus proche</option>
+              <option value="distance">Plus proche de moi</option>
             </select>
+          </label>
+          <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm" *ngIf="hasActiveFilters" (click)="resetFilters()">
+            Effacer
+          </button>
+        </div>
+      </div>
+
+      <!-- Chargement -->
+      <div class="feed" *ngIf="loading">
+        <div class="job skeleton" *ngFor="let i of [1, 2, 3]">
+          <div class="bt-skeleton" style="width: 56px; height: 56px; border-radius: 12px"></div>
+          <div style="flex: 1">
+            <div class="bt-skeleton" style="height: 14px; width: 50%"></div>
+            <div class="bt-skeleton" style="height: 11px; width: 80%; margin-top: 10px"></div>
+            <div class="bt-skeleton" style="height: 11px; width: 35%; margin-top: 8px"></div>
           </div>
         </div>
       </div>
 
-      <div class="loading" *ngIf="loading">
-        <mat-spinner diameter="44"></mat-spinner>
-        <p>Chargement des missions...</p>
+      <!-- Vide -->
+      <div class="bt-panel" *ngIf="!loading && filteredMissions.length === 0">
+        <div class="bt-empty">
+          <div class="bt-empty__icon"><mat-icon>travel_explore</mat-icon></div>
+          <strong>Aucune mission ne correspond</strong>
+          <p>Élargissez vos filtres ou revenez plus tard : de nouvelles missions sont publiées chaque jour.</p>
+          <button type="button" class="bt-btn" (click)="resetFilters()" style="margin-top: 8px">Réinitialiser les filtres</button>
+        </div>
       </div>
 
-      <div class="empty" *ngIf="!loading && filteredMissions.length === 0">
-        <mat-icon>search_off</mat-icon>
-        <h3>Aucune mission disponible</h3>
-        <p>Revenez plus tard ou modifiez vos filtres.</p>
-        <button mat-raised-button color="primary" (click)="resetFilters()">Réinitialiser</button>
-      </div>
+      <!-- Liste -->
+      <div class="feed" *ngIf="!loading && filteredMissions.length > 0">
+        <article class="job" *ngFor="let mission of filteredMissions" [class.is-applied]="mission.is_applied">
+          <bt-mission-thumb [category]="mission.category_name || mission.category?.name" [title]="mission.title" [size]="56"></bt-mission-thumb>
 
-      <div class="missions-grid" *ngIf="!loading && filteredMissions.length > 0">
-        <article class="mission-card" *ngFor="let mission of filteredMissions">
-
-          <div class="card-top">
-            <div class="badges">
-              <span class="cat-badge" *ngIf="mission.category_name || mission.category">
-                <mat-icon>{{ mission.category_icon || mission.category?.icon || 'work' }}</mat-icon>
-                {{ mission.category_name || mission.category?.name }}
+          <div class="job__main">
+            <div class="job__tags">
+              <span class="tag" *ngIf="mission.category_name || mission.category">{{ mission.category_name || mission.category?.name }}</span>
+              <span class="tag tag--navy" *ngIf="mission.is_enterprise_call || mission.client?.user_type === 'enterprise'">
+                <mat-icon>apartment</mat-icon> Entreprise
               </span>
-              <span class="call-badge" *ngIf="mission.is_enterprise_call || mission.client?.user_type === 'enterprise'">
-                <mat-icon>business</mat-icon> Mission entreprise
+              <span class="tag" *ngIf="mission.distance_km || mission.distance">
+                <mat-icon>near_me</mat-icon> {{ (mission.distance_km || mission.distance) | number:'1.1-1' }} km
               </span>
-              <span class="dist-badge" *ngIf="mission.distance_km || mission.distance">
-                <mat-icon>place</mat-icon> {{ (mission.distance_km || mission.distance) | number:'1.1-1' }} km
-              </span>
-              <span class="applied-badge" *ngIf="mission.is_applied">
-                <mat-icon>check_circle</mat-icon> Candidature envoyée
-              </span>
+              <span class="bt-badge bt-badge--success" *ngIf="mission.is_applied">Candidature envoyée</span>
             </div>
-            <div class="price-block">
-              <span class="price">{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency }}</small></span>
-              <span class="deposit" *ngIf="mission.deposit_amount">
-                <mat-icon>security</mat-icon> Caution {{ mission.deposit_amount | number:'1.0-0' }}
+
+            <h2 class="job__title">
+              <a [routerLink]="missionDetailLink(mission.id)">{{ mission.title }}</a>
+            </h2>
+            <p class="job__desc" *ngIf="mission.description">{{ mission.description }}</p>
+
+            <div class="job__meta">
+              <span *ngIf="mission.pickup_address || mission.delivery_address">
+                <mat-icon>route</mat-icon>
+                {{ mission.pickup_address || '—' }}<ng-container *ngIf="mission.delivery_address"> → {{ mission.delivery_address }}</ng-container>
               </span>
+              <span *ngIf="mission.deadline"><mat-icon>schedule</mat-icon> {{ mission.deadline | date:'d MMM, HH:mm' }}</span>
+              <span *ngIf="mission.expected_duration"><mat-icon>timer</mat-icon> {{ mission.expected_duration }} min</span>
+              <span *ngIf="mission.client || mission.client_display_name"><mat-icon>person_outline</mat-icon> {{ clientLabel(mission) }}</span>
             </div>
-          </div>
 
-          <h2 class="title">{{ mission.title }}</h2>
-          <p class="desc" *ngIf="mission.description">{{ mission.description }}</p>
-
-          <div class="route">
-            <div class="route-point">
-              <span class="dot start"></span>
-              <div>
-                <span class="route-label">Départ</span>
-                <span class="route-addr">{{ mission.pickup_address || 'Adresse non renseignée' }}</span>
-              </div>
-            </div>
-            <div class="route-line"></div>
-            <div class="route-point">
-              <span class="dot end"></span>
-              <div>
-                <span class="route-label">Arrivée</span>
-                <span class="route-addr">{{ mission.delivery_address || '—' }}</span>
-              </div>
+            <div class="apply-panel" *ngIf="messageForMissionId === mission.id">
+              <label for="msg-{{ mission.id }}">Message au client (optionnel)</label>
+              <textarea id="msg-{{ mission.id }}" [(ngModel)]="applyMessage" rows="3" placeholder="Présentez-vous brièvement…"></textarea>
             </div>
           </div>
 
-          <div class="meta-row">
-            <span><mat-icon>schedule</mat-icon> {{ mission.deadline | date:'dd/MM/yy HH:mm' }}</span>
-            <span *ngIf="mission.expected_duration"><mat-icon>timer</mat-icon> {{ mission.expected_duration }} min</span>
-          </div>
-
-          <div class="client-row" *ngIf="mission.client || mission.client_display_name">
-            <div class="client-avatar">
-              <img *ngIf="mission.client?.profile_picture" [src]="mission.client?.profile_picture" alt="" />
-              <span *ngIf="!mission.client?.profile_picture">
-                <ng-container *ngIf="mission.client">{{ mission.client.first_name[0] }}{{ mission.client.last_name[0] }}</ng-container>
-                <ng-container *ngIf="!mission.client">E</ng-container>
-              </span>
+          <aside class="job__side">
+            <div class="job__price">
+              <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency || 'XOF' }}</small></strong>
+              <span><mat-icon>lock</mat-icon> Bloqué en escrow</span>
             </div>
-            <span>{{ clientLabel(mission) }}</span>
-          </div>
+            <div class="job__deposit" *ngIf="mission.deposit_amount">
+              <mat-icon>shield</mat-icon>
+              <span>Caution {{ mission.deposit_amount | number:'1.0-0' }} {{ mission.currency || 'XOF' }}<small>à déposer après acceptation</small></span>
+            </div>
 
-          <!-- Message optionnel -->
-          <div class="apply-panel" *ngIf="messageForMissionId === mission.id">
-            <label>Votre message au client (optionnel)</label>
-            <textarea [(ngModel)]="applyMessage" rows="3"
-              placeholder="Présentez-vous brièvement..."></textarea>
-          </div>
-
-          <div class="card-actions">
-            <button mat-stroked-button type="button" [routerLink]="missionDetailLink(mission.id)">
-              <mat-icon>visibility</mat-icon> Détails
-            </button>
-            <button mat-stroked-button type="button" class="msg-btn"
-                    *ngIf="!mission.is_applied && mission.can_apply !== false"
-                    (click)="toggleMessage(mission)"
-                    [class.active]="messageForMissionId === mission.id">
-              <mat-icon>edit</mat-icon>
-            </button>
-            <button mat-raised-button type="button" color="primary" class="apply-btn"
-                    *ngIf="mission.can_apply !== false && !mission.is_applied"
-                    (click)="applyToMission(mission)"
-                    [disabled]="submittingId === mission.id">
-              <mat-spinner *ngIf="submittingId === mission.id" diameter="20"></mat-spinner>
-              <ng-container *ngIf="submittingId !== mission.id">
-                <mat-icon>send</mat-icon> Postuler
+            <div class="job__actions">
+              <ng-container *ngIf="mission.can_apply !== false && !mission.is_applied">
+                <button type="button" class="bt-btn bt-btn--primary" (click)="applyToMission(mission)" [disabled]="submittingId === mission.id">
+                  <mat-spinner *ngIf="submittingId === mission.id" diameter="16"></mat-spinner>
+                  {{ submittingId === mission.id ? 'Envoi…' : 'Postuler' }}
+                </button>
+                <button type="button" class="bt-btn" (click)="toggleMessage(mission)" [class.is-on]="messageForMissionId === mission.id"
+                        [attr.aria-label]="'Ajouter un message'" title="Ajouter un message">
+                  <mat-icon>edit_note</mat-icon>
+                </button>
               </ng-container>
-            </button>
-            <a mat-raised-button class="applied-btn" *ngIf="mission.is_applied"
-               [routerLink]="['/provider/missions']" [queryParams]="{ tab: 'pending' }">
-              <mat-icon>check_circle</mat-icon> Déjà postulé — voir suivi
-            </a>
-            <button mat-raised-button type="button" class="unavailable-btn" disabled
-                    *ngIf="!mission.is_applied && mission.can_apply === false">
-              <mat-icon>block</mat-icon> Indisponible
-            </button>
-          </div>
+              <a class="bt-btn" *ngIf="mission.is_applied" [routerLink]="['/provider/missions']" [queryParams]="{ tab: 'pending' }">
+                Suivre ma candidature
+              </a>
+              <button type="button" class="bt-btn" disabled *ngIf="!mission.is_applied && mission.can_apply === false">
+                Indisponible
+              </button>
+              <a class="bt-btn bt-btn--ghost" [routerLink]="missionDetailLink(mission.id)">Détails</a>
+            </div>
+          </aside>
         </article>
       </div>
 
-      <div class="pagination" *ngIf="!loading && totalPages > 1">
-        <button mat-icon-button [disabled]="currentPage === 1" (click)="changePage(currentPage - 1)">
-          <mat-icon>chevron_left</mat-icon>
+      <nav class="pager" *ngIf="!loading && totalPages > 1" aria-label="Pagination">
+        <button type="button" class="bt-btn bt-btn--sm" [disabled]="currentPage === 1" (click)="changePage(currentPage - 1)">
+          <mat-icon>chevron_left</mat-icon> Précédent
         </button>
-        <span>Page {{ currentPage }} / {{ totalPages }}</span>
-        <button mat-icon-button [disabled]="currentPage === totalPages" (click)="changePage(currentPage + 1)">
-          <mat-icon>chevron_right</mat-icon>
+        <span>Page {{ currentPage }} sur {{ totalPages }}</span>
+        <button type="button" class="bt-btn bt-btn--sm" [disabled]="currentPage === totalPages" (click)="changePage(currentPage + 1)">
+          Suivant <mat-icon>chevron_right</mat-icon>
         </button>
-      </div>
+      </nav>
     </div>
   `,
   styles: [`
-    .page { max-width: 1200px; margin: 0 auto; }
+    :host { display: block; }
 
-    .page-hero {
-      display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;
-      background: linear-gradient(135deg, #3CB371 0%, #2ea361 55%, #249653 100%);
-      color: #fff; border-radius: 16px; padding: 24px 28px; margin-bottom: 20px;
-      box-shadow: 0 4px 16px rgba(60, 179, 113, 0.25);
-      h1 { margin: 0 0 6px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
-      p { margin: 0; opacity: 0.92; font-size: 14px; }
-      .filter-btn { color: #fff; border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.12); }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 10px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
     }
-
-    .filters-panel {
-      background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-    }
-    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    .filter-field label { display: block; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; margin-bottom: 4px; }
-    .filter-field select { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
-
-    .loading, .empty { text-align: center; padding: 48px 24px; color: #6b7280; }
-    .empty mat-icon { font-size: 56px; width: 56px; height: 56px; color: #d1d5db; }
-    .empty h3 { margin: 12px 0 8px; color: #374151; }
-
-    .missions-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px;
+    .toolbar .bt-search { flex: 1 1 220px; max-width: none; }
+    .selects { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .select {
+      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px 0 10px;
+      border-radius: 10px; border: 1px solid var(--bt-border-strong); background: #fff; font-size: 13px;
+      span { color: var(--bt-muted); }
+      select { border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--bt-ink); padding: 0 4px; cursor: pointer; }
+      select:focus { outline: none; }
+      &:focus-within { border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
     }
 
-    .mission-card {
-      background: #fff; border-radius: 16px; padding: 0; overflow: hidden;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
-      border: 1px solid #eef0f2;
-      transition: box-shadow 0.2s, transform 0.2s;
-      &:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
+    .feed { display: flex; flex-direction: column; gap: 10px; }
+
+    .job {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) 240px; gap: 16px;
+      padding: 16px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
+      transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease);
+      &:hover { border-color: var(--bt-border-strong); box-shadow: var(--bt-shadow-card); }
+      &.is-applied { background: #FCFDFC; }
+      &.skeleton { grid-template-columns: auto 1fr; }
     }
 
-    .card-top {
-      background: linear-gradient(135deg, #f0faf4 0%, #e8f5e9 100%);
-      padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    }
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-    .cat-badge, .dist-badge {
-      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
-      padding: 4px 10px; border-radius: 20px;
-      mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    }
-    .cat-badge { background: #dbeafe; color: #1e40af; }
-    .dist-badge { background: #f3f4f6; color: #6b7280; }
-    .call-badge {
-      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
-      padding: 4px 10px; border-radius: 20px; background: #ede9fe; color: #5b21b6;
-      mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    }
-    .applied-badge {
-      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
-      padding: 4px 10px; border-radius: 20px; background: #d1fae5; color: #065f46;
-      mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    .job__main { min-width: 0; }
+    .job__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 6px;
+      background: var(--bt-surface-sunken); border: 1px solid var(--bt-border); font-size: 12px; font-weight: 500; color: var(--bt-text);
+      mat-icon { font-size: 13px; width: 13px; height: 13px; color: var(--bt-subtle); }
+      &--navy { background: var(--bt-navy-900); border-color: var(--bt-navy-900); color: #fff; mat-icon { color: #B7CCFF; } }
     }
 
-    .source-tabs {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
-      button {
-        border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-        border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-        &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
+    .job__title { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }
+    .job__title a { color: var(--bt-ink); text-decoration: none; }
+    .job__title a:hover { color: var(--bt-blue-strong); }
+    .job__desc {
+      margin: 4px 0 0; font-size: 13.5px; color: var(--bt-muted); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .job__meta {
+      display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12.5px; color: var(--bt-muted);
+      span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+      mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--bt-subtle); }
+    }
+
+    .job__side { display: flex; flex-direction: column; gap: 10px; padding-left: 16px; border-left: 1px solid var(--bt-border); }
+    .job__price strong { display: block; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+    .job__price strong small { font-size: 12px; font-weight: 500; color: var(--bt-subtle); }
+    .job__price span { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--bt-success-strong);
+      mat-icon { font-size: 13px; width: 13px; height: 13px; } }
+
+    .job__deposit {
+      display: flex; gap: 8px; padding: 8px 10px; border-radius: 10px;
+      background: var(--bt-warning-soft); border: 1px solid var(--bt-warning-border); color: var(--bt-warning-strong);
+      mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+      span { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+      small { display: block; font-weight: 400; font-size: 11.5px; opacity: 0.9; }
+    }
+
+    .job__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .job__actions .bt-btn--primary { flex: 1; }
+    .job__actions .is-on { background: var(--bt-blue-soft); border-color: var(--bt-blue-border); color: var(--bt-blue-strong); }
+
+    .apply-panel {
+      margin-top: 12px; padding: 12px; border-radius: 10px; background: #FAFBFC; border: 1px solid var(--bt-border);
+      label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 500; color: var(--bt-muted); }
+      textarea {
+        width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--bt-border-strong);
+        font: inherit; font-size: 13.5px; resize: vertical;
+        &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
       }
     }
 
-    .price-block { text-align: right; }
-    .price { font-size: 22px; font-weight: 800; color: #00b894; display: block; small { font-size: 13px; font-weight: 600; } }
-    .deposit {
-      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #92400e;
-      background: #fef3c7; padding: 3px 8px; border-radius: 10px; margin-top: 4px;
-      mat-icon { font-size: 12px; width: 12px; height: 12px; }
-    }
+    .pager { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 13px; color: var(--bt-muted); }
 
-    .title { margin: 16px 20px 8px; font-size: 17px; font-weight: 700; color: #1a1a2e; line-height: 1.3; }
-    .desc { margin: 0 20px 12px; font-size: 13px; color: #6b7280; line-height: 1.5;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    @media (max-width: 900px) {
+      .job { grid-template-columns: auto minmax(0, 1fr); }
+      .job__side { grid-column: 1 / -1; padding-left: 0; border-left: none; padding-top: 12px; border-top: 1px solid var(--bt-border);
+        flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .job__actions { margin-top: 0; flex: 1 1 100%; }
     }
-
-    .route { margin: 0 20px 12px; padding: 12px; background: #f8fafc; border-radius: 10px; }
-    .route-point { display: flex; gap: 10px; align-items: flex-start; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex-shrink: 0;
-      &.start { background: #3b82f6; } &.end { background: #00b894; }
+    @media (max-width: 640px) {
+      .selects { width: 100%; }
+      .select { flex: 1 1 calc(50% - 8px); }
+      .select select { flex: 1; min-width: 0; }
     }
-    .route-line { width: 2px; height: 12px; background: #e5e7eb; margin: 2px 0 2px 4px; }
-    .route-label { font-size: 10px; text-transform: uppercase; color: #9ca3af; font-weight: 700; display: block; }
-    .route-addr { font-size: 13px; color: #374151; font-weight: 500; }
-
-    .meta-row {
-      display: flex; flex-wrap: wrap; gap: 16px; margin: 0 20px 12px; font-size: 13px; color: #6b7280;
-      span { display: flex; align-items: center; gap: 4px; mat-icon { font-size: 16px; width: 16px; height: 16px; } }
-    }
-
-    .client-row {
-      display: flex; align-items: center; gap: 10px; margin: 0 20px 16px; padding-top: 12px;
-      border-top: 1px solid #f3f4f6; font-size: 14px; font-weight: 500; color: #374151;
-    }
-    .client-avatar {
-      width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: #3CB371;
-      display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700;
-      img { width: 100%; height: 100%; object-fit: cover; }
-    }
-
-    .apply-panel {
-      margin: 0 16px 12px; padding: 14px; background: #f0faf4; border-radius: 10px; border: 1px solid #a7f3d0;
-      label { font-size: 12px; font-weight: 600; color: #047857; display: block; margin-bottom: 6px; }
-      textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px;
-        font-family: inherit; font-size: 14px; resize: vertical; }
-    }
-
-    .card-actions {
-      display: flex; gap: 10px; padding: 0 16px 16px; align-items: center;
-      .apply-btn { flex: 1; min-height: 42px; }
-      .applied-btn { flex: 1; background: #d1fae5 !important; color: #065f46 !important; opacity: 1 !important;
-        cursor: pointer; text-decoration: none; }
-      .unavailable-btn { flex: 1; opacity: 0.7; }
-      .msg-btn { flex-shrink: 0; &.active { background: #f0faf4; color: #3CB371; } }
-    }
-
-    .pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 28px; }
   `]
 })
 export class AvailableMissionsComponent implements OnInit {
@@ -367,6 +334,13 @@ export class AvailableMissionsComponent implements OnInit {
   submittingId: string | null = null;
 
   filters = { maxDistance: '', minBudget: '', sortBy: 'budget' };
+  query = '';
+  categoryFilter = '';
+  categoryOptions: string[] = [];
+
+  get hasActiveFilters(): boolean {
+    return !!(this.query || this.categoryFilter || this.filters.maxDistance || this.filters.minBudget);
+  }
   sourceFilter: 'all' | 'enterprise' | 'client' = 'all';
   currentPage = 1;
   totalPages = 1;
@@ -444,7 +418,19 @@ export class AvailableMissionsComponent implements OnInit {
   }
 
   applyFilters(): void {
+    this.categoryOptions = Array.from(
+      new Set(this.missions.map((m) => m.category_name || m.category?.name).filter((c): c is string => !!c)),
+    ).sort((a, b) => a.localeCompare(b, 'fr'));
     let filtered = [...this.missions];
+    const q = this.normalize(this.query.trim());
+    if (q) {
+      filtered = filtered.filter((m) =>
+        this.normalize(`${m.title} ${m.description || ''} ${m.pickup_address || ''} ${m.delivery_address || ''}`).includes(q),
+      );
+    }
+    if (this.categoryFilter) {
+      filtered = filtered.filter((m) => (m.category_name || m.category?.name) === this.categoryFilter);
+    }
     if (this.filters.maxDistance) {
       filtered = filtered.filter(m => (m.distance || 999) <= parseInt(this.filters.maxDistance, 10));
     }
@@ -464,7 +450,13 @@ export class AvailableMissionsComponent implements OnInit {
 
   resetFilters(): void {
     this.filters = { maxDistance: '', minBudget: '', sortBy: 'budget' };
+    this.query = '';
+    this.categoryFilter = '';
     this.applyFilters();
+  }
+
+  private normalize(value: string): string {
+    return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
 
   changePage(page: number): void {

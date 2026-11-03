@@ -307,12 +307,13 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     .status-accepted { background: #d1fae5; color: #065f46; }
     .status-rejected, .status-cancelled, .status-expired { background: #f1f5f9; color: #64748b; }
 
+    .hero h1, .hero h2, .hero h3 { color: #fff; }
     .hero {
       border-radius: 20px; padding: 28px 32px; margin-bottom: 20px; color: #fff;
-      background: linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%);
-      box-shadow: 0 8px 32px rgba(5, 150, 105, 0.25);
+      background: var(--bt-surface-strong);
+      box-shadow: var(--bt-shadow-card);
     }
-    .hero-accepted { background: linear-gradient(135deg, #6C5CE7 0%, #5b4cdb 100%); box-shadow: 0 8px 32px rgba(108,92,231,0.25); }
+    .hero-accepted { background: linear-gradient(135deg, #2F6BFF 0%, #5b4cdb 100%); box-shadow: 0 8px 32px rgba(47, 107, 255,0.25); }
     .hero-pending { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); box-shadow: 0 8px 32px rgba(217,119,6,0.25); }
     .hero-top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .category-pill, .enterprise-pill {
@@ -323,7 +324,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     .hero-desc { margin: 0 0 20px; opacity: 0.92; font-size: 15px; line-height: 1.5; max-width: 720px; }
     .hero-stats { display: flex; flex-wrap: wrap; gap: 12px; }
     .stat {
-      background: rgba(255,255,255,0.15); border-radius: 12px; padding: 12px 16px; min-width: 140px;
+      background: rgba(255,255,255,0.15); border-radius: 18px; padding: 12px 16px; min-width: 140px;
       backdrop-filter: blur(4px);
     }
     .stat.highlight { background: rgba(255,255,255,0.25); }
@@ -332,7 +333,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
 
     .timeline-card {
       background: #fff; border-radius: 16px; padding: 20px 24px; margin-bottom: 20px;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1px solid #e5e7eb;
+      box-shadow: var(--bt-shadow-soft); border: 1px solid #E6E8EE;
     }
     .timeline { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .tl-step { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; min-width: 72px; text-align: center; }
@@ -341,7 +342,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
       display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
     }
     .tl-step.done .tl-dot { background: #059669; color: #fff; }
-    .tl-step.active .tl-dot { background: #6C5CE7; color: #fff; box-shadow: 0 0 0 4px rgba(108,92,231,0.2); }
+    .tl-step.active .tl-dot { background: #2F6BFF; color: #fff; box-shadow: 0 0 0 4px rgba(47, 107, 255,0.2); }
     .tl-label { font-size: 11px; color: #6b7280; font-weight: 500; line-height: 1.3; }
     .tl-step.done .tl-label, .tl-step.active .tl-label { color: #111827; font-weight: 600; }
 
@@ -350,10 +351,10 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     .side-col { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 80px; }
     .section { border-radius: 14px; }
     .side-card { border-radius: 14px; }
-    .quote { font-style: italic; color: #475569; margin: 0; padding: 14px; background: #f8fafc; border-radius: 10px; border-left: 4px solid #3CB371; }
+    .quote { font-style: italic; color: #475569; margin: 0; padding: 14px; background: #F7F8FA; border-radius: 14px; border-left: 4px solid #2F6BFF; }
     .desc { color: #374151; line-height: 1.6; margin: 0; }
     .client-row { display: flex; gap: 16px; align-items: flex-start; }
-    .avatar { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #3CB371, #059669); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+    .avatar { width: 56px; height: 56px; border-radius: 50%; background: #2F6BFF; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
     .avatar.sm { width: 44px; height: 44px; font-size: 14px; }
     .client-row h3 { margin: 0 0 4px; }
     .bio { color: #64748b; margin-top: 8px; font-size: 13px; }
@@ -369,9 +370,9 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     .applicant-main { display: flex; gap: 12px; flex: 1; }
     .sub, .msg { font-size: 13px; color: #64748b; margin: 4px 0 0; }
     .steps { display: flex; flex-direction: column; gap: 10px; }
-    .step { display: flex; align-items: center; gap: 10px; color: #94a3b8; font-size: 14px; padding: 8px 12px; border-radius: 8px; }
+    .step { display: flex; align-items: center; gap: 10px; color: #94a3b8; font-size: 14px; padding: 8px 12px; border-radius: 12px; }
     .step.done { color: #059669; background: #ecfdf5; }
-    .step.active { color: #0f172a; font-weight: 600; background: #f5f3ff; }
+    .step.active { color: #0f172a; font-weight: 600; background: #F5F8FF; }
     .wf-hint { font-size: 13px; color: #64748b; margin: 12px 0 0; }
     .wf-hint.balance { display: flex; align-items: center; gap: 6px; color: #059669; font-weight: 600; }
     .info-text { display: flex; align-items: flex-start; gap: 8px; color: #475569; margin: 0; font-size: 14px; line-height: 1.5; }
@@ -381,9 +382,9 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     .mode-toggle {
       display: flex; gap: 8px; margin-bottom: 12px;
       button {
-        border: 1px solid #e2e8f0; background: #fff; border-radius: 999px;
+        border: 1px solid #E6E8EE; background: #fff; border-radius: 999px;
         padding: 6px 14px; font-weight: 600; cursor: pointer; color: #64748b;
-        &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
+        &.active { background: #ecfdf5; border-color: #D6E2FF; color: #163FB0; }
       }
     }
     .success-msg { display: flex; align-items: center; gap: 8px; color: #059669; font-weight: 600; }
@@ -623,7 +624,7 @@ export class SolicitationDetailComponent implements OnInit {
   formatBudget(): string {
     if (!this.preview) return '';
     const m = this.preview.mission;
-    return `${formatXOF(Number(m.budget || m.final_price))} ${m.currency || 'XOF'}`;
+    return formatXOF(Number(m.budget || m.final_price));
   }
 
   statusLabel(status: string): string {

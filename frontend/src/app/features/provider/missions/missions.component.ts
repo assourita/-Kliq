@@ -1,3 +1,4 @@
+import { MissionThumbComponent } from '../../../shared/components/premium/premium.components';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -49,6 +50,7 @@ interface Mission {
     CommonModule, RouterModule,
     MatButtonModule, MatIconModule,
     MatProgressBarModule, MatSnackBarModule,
+    MissionThumbComponent,
   ],
   template: `
     <div class="dash-page">
@@ -114,6 +116,7 @@ interface Mission {
           >
             <div class="dash-row__main">
               <div class="dash-row__title">
+                <bt-mission-thumb [category]="$any(mission).category?.name || $any(mission).category_name" [title]="mission.title" [size]="48"></bt-mission-thumb>
                 <h3>{{ mission.title }}</h3>
                 <span class="dash-status" [ngClass]="statusClass(mission.status)">
                   {{ getStatusLabel(mission.status) }}
@@ -189,6 +192,7 @@ interface Mission {
           <div class="dash-row" *ngFor="let mission of completedMissions">
             <div class="dash-row__main">
               <div class="dash-row__title">
+                <bt-mission-thumb [category]="$any(mission).category?.name || $any(mission).category_name" [title]="mission.title" [size]="48"></bt-mission-thumb>
                 <h3>{{ mission.title }}</h3>
                 <span class="dash-status" [ngClass]="statusClass(mission.status)">
                   {{ mission.status === 'completed' ? 'Terminée' : getStatusLabel(mission.status) }}
@@ -244,7 +248,7 @@ interface Mission {
     .pm-tabs {
       display: flex;
       gap: 0;
-      border-bottom: 1px solid var(--bt-border, #e5e7eb);
+      border-bottom: 1px solid var(--bt-border, #E6E8EE);
     }
 
     .pm-tab {
@@ -264,7 +268,7 @@ interface Mission {
 
       &.active {
         color: var(--bt-ink, #111827);
-        border-bottom-color: var(--bt-brand, #16a34a);
+        border-bottom-color: var(--bt-brand, #2F6BFF);
       }
 
       &:hover { color: var(--bt-ink, #111827); }
@@ -283,7 +287,7 @@ interface Mission {
 
     .pm-tab.active .pm-count {
       background: var(--bt-brand-soft, #dcfce7);
-      color: var(--primary-700, #15803d);
+      color: var(--primary-700, #1849D6);
     }
 
     .pm-deadline {
@@ -318,7 +322,7 @@ interface Mission {
     }
 
     .pm-row--highlight {
-      box-shadow: inset 3px 0 0 var(--bt-brand, #16a34a);
+      box-shadow: inset 3px 0 0 var(--bt-brand, #2F6BFF);
       background: #f0fdf4;
     }
 

@@ -12,6 +12,8 @@ from apps.users.enterprise_helpers import enterprise_profile_defaults
 from .africa_config import get_market_config, get_operators_for_country
 from .models import PlatformSettings, LandingSlide
 from .serializers import PlatformSettingsSerializer
+from .media import media_absolute_url
+from .mojibake import clean_text
 
 User = get_user_model()
 
@@ -31,6 +33,34 @@ def health_check(request):
         return Response({'status': 'ok', 'service': 'blocktask-backend'})
     except Exception as exc:
         return Response({'status': 'error', 'detail': str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+def media_proxy(request, path: str):
+    """
+    Stream media from default storage (R2/local). Used when public R2 domain
+    is not configured and presigned URLs return 403.
+    """
+    from mimetypes import guess_type
+
+    from django.core.files.storage import default_storage
+    from django.http import FileResponse, Http404
+
+    clean = (path or '').lstrip('/').replace('\\', '/')
+    if not clean or '..' in clean.split('/'):
+        raise Http404()
+    try:
+        if not default_storage.exists(clean):
+            raise Http404()
+        handle = default_storage.open(clean, 'rb')
+    except Http404:
+        raise
+    except Exception as exc:
+        raise Http404() from exc
+    content_type = guess_type(clean)[0] or 'application/octet-stream'
+    response = FileResponse(handle, content_type=content_type)
+    response['Cache-Control'] = 'public, max-age=86400'
+    response['Access-Control-Allow-Origin'] = '*'
+    return response
 
 
 @api_view(['GET'])
@@ -86,13 +116,10 @@ def _annotate_providers(qs):
 def _serialize_provider(user, request):
     return {
         'id': str(user.id),
-        'first_name': user.first_name,
-        'last_name': user.last_name,
-        'city': user.city,
-        'profile_picture': (
-            request.build_absolute_uri(user.profile_picture.url)
-            if user.profile_picture else None
-        ),
+        'first_name': clean_text(user.first_name),
+        'last_name': clean_text(user.last_name),
+        'city': clean_text(user.city),
+        'profile_picture': media_absolute_url(user.profile_picture, request),
         'skills': user.provider_profile.skills or [],
         'level': user.provider_profile.level,
         'reputation_score': user.provider_profile.reputation_score,
@@ -112,17 +139,14 @@ def _serialize_enterprise(profile, request):
     city = (profile.city or defaults['city'] or profile.user.city or '').strip()
     return {
         'id': str(profile.user_id),
-        'company_name': company_name,
-        'city': city,
+        'company_name': clean_text(company_name) if company_name else company_name,
+        'city': clean_text(city) if city else city,
         'website': profile.website or '',
         'total_employees': profile.total_employees or 0,
         'total_missions_posted': profile.total_missions_posted or 0,
         'reputation_score': profile.reputation_score,
         'is_verified': profile.is_verified,
-        'logo': (
-            request.build_absolute_uri(profile.user.profile_picture.url)
-            if profile.user.profile_picture else None
-        ),
+        'logo': media_absolute_url(profile.user.profile_picture, request),
     }
 
 
@@ -255,7 +279,7 @@ def landing_data(request):
                 'id': slide.id,
                 'title': slide.title,
                 'query': slide.search_query or slide.title,
-                'image_url': request.build_absolute_uri(slide.image.url) if slide.image else None,
+                'image_url': media_absolute_url(slide.image, request),
                 'order': slide.order,
             }
             for slide in LandingSlide.objects.filter(is_active=True).order_by('order', 'title')
@@ -325,3 +349,33 @@ def map_update_location(request):
         'latitude': latitude,
         'longitude': longitude,
     })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def places_autocomplete(request):
+    """Suggestions d'adresses (Google Places) — mobile / fallback sans clé JS."""
+    from apps.common.geocoding import places_autocomplete as google_autocomplete
+
+    q = (request.query_params.get('q') or request.query_params.get('input') or '').strip()
+    if len(q) < 2:
+        return Response({'predictions': []})
+    session = (request.query_params.get('session_token') or '').strip() or None
+    predictions = google_autocomplete(q, session_token=session)
+    return Response({'predictions': predictions})
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def place_details(request):
+    """Détails d'un lieu (coords + adresse formatée)."""
+    from apps.common.geocoding import place_details as google_place_details
+
+    place_id = (request.query_params.get('place_id') or '').strip()
+    if not place_id:
+        return Response({'detail': 'place_id requis.'}, status=status.HTTP_400_BAD_REQUEST)
+    session = (request.query_params.get('session_token') or '').strip() or None
+    details = google_place_details(place_id, session_token=session)
+    if not details:
+        return Response({'detail': 'Lieu introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+    return Response(details)

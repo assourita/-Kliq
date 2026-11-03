@@ -1,20 +1,39 @@
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { colors, radius, shadow, spacing } from '../constants/theme';
+import { colors, radius, shadowSoft, spacing, STAT_TINTs } from '../constants/theme';
 
-/** Bannière verte de bienvenue (dashboard). */
-export function WelcomeBanner({ name, subtitle }: { name: string; subtitle?: string }) {
+function greetingPrefix() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Bonjour';
+  if (h < 18) return 'Bon après-midi';
+  return 'Bonsoir';
+}
+
+/** Accueil type maquette : salutation claire, pas de bandeau vert. */
+export function WelcomeBanner({
+  name,
+  subtitle,
+  right,
+}: {
+  name: string;
+  subtitle?: string;
+  right?: ReactNode;
+}) {
   return (
-    <View style={styles.banner}>
-      <Text style={styles.bannerTitle}>Bonjour {name}</Text>
-      <Text style={styles.bannerSubtitle}>
-        {subtitle ?? 'Bienvenue sur votre tableau de bord BlockTask'}
-      </Text>
+    <View style={styles.greetRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.bannerTitle}>
+          {greetingPrefix()}, {name || 'là'} 👋
+        </Text>
+        <Text style={styles.bannerSubtitle}>
+          {subtitle ?? 'Bienvenue sur votre tableau de bord BlockTask'}
+        </Text>
+      </View>
+      {right}
     </View>
   );
 }
 
-/** En-tête de page (titre + sous-titre), comme le web. */
 export function PageHeader({
   title,
   subtitle,
@@ -39,24 +58,34 @@ export interface StatItem {
   value: string | number;
   label: string;
   tint?: string;
+  softBg?: string;
 }
 
-/** Grille de cartes statistiques (2 par ligne) avec accent de couleur sobre. */
+/** Grille métriques pastel (maquette Linear). */
 export function StatGrid({ items }: { items: StatItem[] }) {
+  const palette = [STAT_TINTs.blue, STAT_TINTs.orange, STAT_TINTs.pink, STAT_TINTs.green];
   return (
     <View style={styles.statGrid}>
-      {items.map((it, i) => (
-        <View key={i} style={[styles.statCard, shadow]}>
-          <View style={[styles.statAccent, { backgroundColor: it.tint ?? colors.primary }]} />
-          <Text style={[styles.statValue, it.tint ? { color: it.tint } : null]}>{it.value}</Text>
-          <Text style={styles.statLabel}>{it.label}</Text>
-        </View>
-      ))}
+      {items.map((it, i) => {
+        const tone = palette[i % palette.length];
+        const bg = it.softBg ?? tone.bg;
+        const fg = it.tint ?? tone.fg;
+        return (
+          <View key={i} style={[styles.statCard, shadowSoft]}>
+            <View style={[styles.statAccent, { backgroundColor: bg }]}>
+              <View style={[styles.statDot, { backgroundColor: fg }]} />
+            </View>
+            <Text style={[styles.statValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>
+              {it.value}
+            </Text>
+            <Text style={styles.statLabel}>{it.label}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
 
-/** Barre d'onglets simples (filtres missions). */
 export function TabBar({
   tabs,
   value,
@@ -87,12 +116,20 @@ export function TabBar({
   );
 }
 
-/** Bloc carte générique avec ombre (web-like). */
 export function SoftCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.softCard, shadow, style]}>{children}</View>;
+  return <View style={[styles.softCard, shadowSoft, style]}>{children}</View>;
 }
 
-/** Stepper horizontal de progression de mission (cliquable comme le web). */
+/** Barre de progression fine (cartes missions / projets). */
+export function ProgressBar({ progress, color = colors.primary }: { progress: number; color?: string }) {
+  const pct = Math.max(0, Math.min(100, progress));
+  return (
+    <View style={styles.progressTrack}>
+      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: color }]} />
+    </View>
+  );
+}
+
 export function ProgressStepper({
   steps,
   current,
@@ -100,7 +137,7 @@ export function ProgressStepper({
   canPressStep,
 }: {
   steps: string[];
-  current: number; // index 0-based de l'étape active
+  current: number;
   onStepPress?: (index: number) => void;
   canPressStep?: (index: number) => boolean;
 }) {
@@ -131,7 +168,7 @@ export function ProgressStepper({
             <Text
               style={[
                 styles.stepLabel,
-                active && { color: colors.accent, fontWeight: '700' },
+                active && { color: colors.primary, fontWeight: '700' },
                 pressable && !active && { color: colors.text },
               ]}
               numberOfLines={1}
@@ -161,75 +198,96 @@ export function ProgressStepper({
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
+  greetRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     marginBottom: spacing.md,
+    gap: spacing.sm,
   },
-  bannerTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  bannerSubtitle: { color: '#eafff3', fontSize: 14, marginTop: 6 },
+  bannerTitle: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
+  bannerSubtitle: { color: colors.textMuted, fontSize: 13.5, marginTop: 4, lineHeight: 19 },
   pageHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.sm,
     marginBottom: spacing.md,
+    marginTop: 2,
   },
-  pageTitle: { fontSize: 22, fontWeight: '800', color: colors.text },
-  pageSubtitle: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  pageTitle: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
+  pageSubtitle: { fontSize: 13.5, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: spacing.md },
   statCard: {
     width: '47.6%',
     flexGrow: 1,
+    borderRadius: 20,
+    padding: 14,
+    minHeight: 104,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  statAccent: { width: 28, height: 4, borderRadius: 2, marginBottom: spacing.sm },
-  statValue: { fontSize: 24, fontWeight: '800', color: colors.text },
-  statLabel: { color: colors.textMuted, fontSize: 12.5, marginTop: 2 },
+  statAccent: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  statDot: { width: 10, height: 10, borderRadius: 5 },
+  statValue: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  statLabel: { color: colors.textMuted, fontSize: 12, marginTop: 3, fontWeight: '600' },
   tabBarScroll: { marginBottom: spacing.md, flexGrow: 0 },
-  tabBar: { flexDirection: 'row', gap: spacing.xs, paddingBottom: 2 },
+  tabBar: { flexDirection: 'row', gap: 8, paddingBottom: 2 },
   tab: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#ECEAF5',
   },
   tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tabText: { color: colors.textMuted, fontWeight: '600', fontSize: 13 },
+  tabText: { color: colors.textMuted, fontWeight: '700', fontSize: 12.5 },
   tabTextActive: { color: '#fff' },
   softCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: 22,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: spacing.md,
   },
+  progressTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#ECEAF5',
+    overflow: 'hidden',
+    marginTop: 8,
+  },
+  progressFill: { height: '100%', borderRadius: 3 },
   stepper: { flexDirection: 'row', justifyContent: 'space-between' },
   stepWrap: { flex: 1, alignItems: 'center' },
   stepRow: { flexDirection: 'row', alignItems: 'center', width: '100%', justifyContent: 'center' },
-  stepLine: { flex: 1, height: 2, backgroundColor: colors.border },
-  stepLineDone: { backgroundColor: colors.accent },
+  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#ECEAF5' },
+  stepLineDone: { backgroundColor: colors.primary },
   stepCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: '#E4E0FA',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepCircleDone: { backgroundColor: colors.accent, borderColor: colors.accent },
-  stepCircleActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  stepCircleDone: { backgroundColor: colors.primary, borderColor: colors.primary },
+  stepCircleActive: {
+    backgroundColor: colors.primary,
+    borderColor: '#DDD6FE',
+    borderWidth: 4,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+  },
   stepCircleDisabled: { opacity: 0.55 },
-  stepNum: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
-  stepLabel: { fontSize: 10.5, color: colors.textMuted, marginTop: 4, textAlign: 'center' },
+  stepNum: { fontSize: 12, fontWeight: '800', color: colors.textMuted },
+  stepLabel: { fontSize: 10.5, color: colors.textMuted, marginTop: 5, textAlign: 'center', fontWeight: '600' },
 });

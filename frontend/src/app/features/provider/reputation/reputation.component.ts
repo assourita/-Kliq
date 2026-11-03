@@ -50,105 +50,162 @@ interface Penalty {
     MatProgressBarModule, MatProgressSpinnerModule, MatChipsModule, MatDividerModule,
   ],
   template: `
-    <div class="page-container">
-      <div class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>verified</mat-icon> Réputation</h1>
-          <p>Votre score de confiance sur BlockTask</p>
+          <span class="bt-eyebrow">Revenus & confiance</span>
+          <h1>Réputation</h1>
+          <p>Votre indice de confiance, calculé à partir de vos missions réelles.</p>
         </div>
-        <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
+
+      <div class="bt-skeleton" *ngIf="loading" style="height: 180px; border-radius: 16px"></div>
+
+      <div class="bt-panel" *ngIf="!loading && !score">
+        <div class="bt-empty">
+          <div class="bt-empty__icon"><mat-icon>workspace_premium</mat-icon></div>
+          <strong>Pas encore de score</strong>
+          <p>Votre réputation se construit dès votre première mission terminée.</p>
+          <a class="bt-btn bt-btn--primary" routerLink="/provider/missions/available" style="margin-top: 8px">Trouver une mission</a>
+        </div>
       </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
-
       <ng-container *ngIf="!loading && score">
-        <div class="score-hero">
-          <div class="score-circle">
-            <span class="score-num">{{ score.overall_score | number:'1.0-1' }}</span>
-            <span class="score-max">/100</span>
-          </div>
-          <div class="score-info">
-            <span class="level-badge">{{ levelLabel(score.level) }}</span>
-            <mat-progress-bar mode="determinate" [value]="score.overall_score" color="primary"></mat-progress-bar>
-            <div class="score-stats">
-              <span><mat-icon>star</mat-icon> {{ score.average_rating | number:'1.1-1' }} ({{ score.rating_count }} avis)</span>
-              <span><mat-icon>check_circle</mat-icon> {{ score.success_rate | number:'1.0-0' }}% succès</span>
-              <span><mat-icon>schedule</mat-icon> {{ score.on_time_rate | number:'1.0-0' }}% à l'heure</span>
+        <section class="bt-hero rep-hero">
+          <div class="rep-hero__ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" class="track" />
+              <circle cx="60" cy="60" r="52" class="value" [attr.stroke-dasharray]="ringDash(score.overall_score)" />
+            </svg>
+            <div class="rep-hero__score">
+              <strong>{{ score.overall_score | number: '1.0-0' }}</strong>
+              <span>/ 100</span>
             </div>
+          </div>
+          <div class="rep-hero__body">
+            <span class="rep-level"><mat-icon>workspace_premium</mat-icon> Niveau {{ levelLabel(score.level) }}</span>
+            <h2>Indice de confiance</h2>
+            <p>Les clients voient ce score sur votre profil. Il évolue à chaque mission validée, avis reçu ou incident.</p>
+            <div class="rep-hero__facts">
+              <span><mat-icon>star</mat-icon> {{ score.average_rating | number: '1.1-1' }} / 5 · {{ score.rating_count }} avis</span>
+              <span><mat-icon>schedule</mat-icon> {{ score.on_time_rate | number: '1.0-0' }} % à l'heure</span>
+              <span><mat-icon>task_alt</mat-icon> {{ score.success_rate | number: '1.0-0' }} % de réussite</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="bt-kpis">
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>inventory_2</mat-icon> Missions</div>
+            <div class="bt-kpi__value">{{ score.total_missions }}</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>task_alt</mat-icon> Réussies</div>
+            <div class="bt-kpi__value">{{ score.successful_missions }}</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>star_outline</mat-icon> Note moyenne</div>
+            <div class="bt-kpi__value">{{ score.average_rating | number: '1.1-1' }}<small>/5</small></div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>gavel</mat-icon> Litiges</div>
+            <div class="bt-kpi__value">{{ score.dispute_count }}</div>
           </div>
         </div>
 
-        <div class="kpi-row">
-          <div class="kpi"><span class="val">{{ score.total_missions }}</span><span class="lbl">Missions</span></div>
-          <div class="kpi"><span class="val">{{ score.successful_missions }}</span><span class="lbl">Réussies</span></div>
-          <div class="kpi"><span class="val">{{ score.dispute_count }}</span><span class="lbl">Litiges</span></div>
+        <div class="grid">
+          <section class="bt-panel">
+            <h3 class="bt-panel__title">Historique du score</h3>
+            <ol class="bt-timeline" *ngIf="history.length; else noHistory">
+              <li *ngFor="let h of history" [class.is-done]="h.change_amount >= 0" [class.is-danger]="h.change_amount < 0">
+                <span class="bt-timeline__dot"><mat-icon>{{ h.change_amount >= 0 ? 'arrow_upward' : 'arrow_downward' }}</mat-icon></span>
+                <div class="hist">
+                  <div>
+                    <strong>{{ h.description }}</strong>
+                    <small>{{ h.created_at | date: 'd MMM y, HH:mm' }}<ng-container *ngIf="h.mission_title"> · {{ h.mission_title }}</ng-container></small>
+                  </div>
+                  <span class="delta" [class.is-up]="h.change_amount >= 0">{{ h.change_amount >= 0 ? '+' : '' }}{{ h.change_amount }}</span>
+                </div>
+              </li>
+            </ol>
+            <ng-template #noHistory><p class="muted">Aucun événement pour le moment.</p></ng-template>
+          </section>
+
+          <aside class="side">
+            <section class="bt-panel" *ngIf="penalties.length">
+              <h3 class="bt-panel__title">Pénalités</h3>
+              <div class="penalty" *ngFor="let p of penalties">
+                <span class="bt-badge bt-badge--danger is-plain">-{{ p.points_deducted }} pts</span>
+                <div>
+                  <strong>{{ p.penalty_type }}</strong>
+                  <p>{{ p.description }}</p>
+                  <small>{{ p.created_at | date: 'd MMM y' }}</small>
+                </div>
+              </div>
+            </section>
+
+            <section class="bt-panel">
+              <h3 class="bt-panel__title">Comment progresser</h3>
+              <ul class="tips">
+                <li><mat-icon>schedule</mat-icon> Respectez les créneaux et échéances annoncés.</li>
+                <li><mat-icon>add_a_photo</mat-icon> Ajoutez des preuves claires à chaque étape.</li>
+                <li><mat-icon>chat_bubble_outline</mat-icon> Prévenez le client en cas d'imprévu.</li>
+                <li><mat-icon>verified_user</mat-icon> Gardez votre identité et vos moyens de paiement à jour.</li>
+              </ul>
+            </section>
+          </aside>
         </div>
-
-        <mat-card *ngIf="penalties.length">
-          <mat-card-header><mat-card-title>Pénalités</mat-card-title></mat-card-header>
-          <mat-card-content>
-            <div class="hist-item penalty" *ngFor="let p of penalties">
-              <mat-icon>warning</mat-icon>
-              <div>
-                <strong>-{{ p.points_deducted }} pts — {{ p.penalty_type }}</strong>
-                <p>{{ p.description }}</p>
-                <span class="date">{{ p.created_at | date:'medium' }}</span>
-              </div>
-            </div>
-          </mat-card-content>
-        </mat-card>
-
-        <mat-card>
-          <mat-card-header><mat-card-title>Historique</mat-card-title></mat-card-header>
-          <mat-card-content>
-            <div class="hist-item" *ngFor="let h of history">
-              <mat-icon [class]="h.change_amount >= 0 ? 'up' : 'down'">{{ h.change_amount >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>
-              <div>
-                <strong>{{ h.description }}</strong>
-                <span class="change" [class.up]="h.change_amount >= 0" [class.down]="h.change_amount < 0">
-                  {{ h.change_amount >= 0 ? '+' : '' }}{{ h.change_amount }} pts
-                </span>
-                <span class="date">{{ h.created_at | date:'medium' }}</span>
-              </div>
-            </div>
-            <p class="empty" *ngIf="!history.length">Aucun historique</p>
-          </mat-card-content>
-        </mat-card>
       </ng-container>
     </div>
   `,
   styles: [`
-    .page-container { max-width: 800px; margin: 0 auto; }
-    .page-header { display: flex; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
-      h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 22px; }
-      p { margin: 0; color: #6b7280; font-size: 14px; }
+    :host { display: block; }
+
+    .rep-hero { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+    .rep-hero__ring { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+    .rep-hero__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .rep-hero__ring circle { fill: none; stroke-width: 10; }
+    .rep-hero__ring .track { stroke: rgba(255, 255, 255, 0.12); }
+    .rep-hero__ring .value { stroke: #7FA6FF; stroke-linecap: round; transition: stroke-dasharray 0.6s var(--bt-ease); }
+    .rep-hero__score { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .rep-hero__score strong { font-size: 34px; font-weight: 650; letter-spacing: -0.03em; color: #fff; line-height: 1; }
+    .rep-hero__score span { font-size: 12px; color: rgba(255, 255, 255, 0.6); margin-top: 2px; }
+
+    .rep-hero__body { flex: 1; min-width: 240px; }
+    .rep-hero__body h2 { margin: 8px 0 0; font-size: 20px; font-weight: 650; }
+    .rep-hero__body p { margin: 4px 0 0; font-size: 13.5px; color: rgba(255, 255, 255, 0.7); max-width: 52ch; }
+    .rep-level {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); font-size: 12px; font-weight: 600;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; color: #FEC84B; }
     }
-    .loading { display: flex; justify-content: center; padding: 40px; }
-    .score-hero {
-      background: linear-gradient(135deg, #1a1a2e, #0f3460); color: #fff; border-radius: 16px;
-      padding: 28px; display: flex; gap: 24px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
-    }
-    .score-circle { text-align: center; min-width: 100px; }
-    .score-num { font-size: 48px; font-weight: 800; color: #a29bfe; }
-    .score-max { font-size: 18px; opacity: 0.6; }
-    .score-info { flex: 1; }
-    .level-badge { background: rgba(0,184,148,0.3); border: 1px solid #00b894; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; }
-    .score-stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 13px; opacity: 0.9;
-      span { display: flex; align-items: center; gap: 4px; mat-icon { font-size: 16px; width: 16px; height: 16px; } }
-    }
-    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-    .kpi { background: #fff; border-radius: 12px; padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-      .val { font-size: 24px; font-weight: 700; display: block; } .lbl { font-size: 12px; color: #6b7280; }
-    }
-    .hist-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f3f4f6;
-      mat-icon { color: #6b7280; &.up { color: #00b894; } &.down { color: #e17055; } }
-      p { margin: 4px 0; font-size: 13px; color: #6b7280; }
-      .change { font-weight: 700; margin-left: 8px; &.up { color: #00b894; } &.down { color: #e17055; } }
-      .date { font-size: 11px; color: #9ca3af; display: block; margin-top: 4px; }
-      &.penalty mat-icon { color: #e17055; }
-    }
-    .empty { text-align: center; color: #9ca3af; padding: 24px; }
-    mat-card { margin-bottom: 16px; }
+    .rep-hero__facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: 13px; color: rgba(255, 255, 255, 0.85);
+      span { display: inline-flex; align-items: center; gap: 6px; }
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #7FA6FF; } }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+    .side { display: flex; flex-direction: column; gap: 16px; }
+
+    .hist { display: flex; justify-content: space-between; gap: 12px; }
+    .delta { font-size: 13px; font-weight: 650; color: var(--bt-danger-strong); font-variant-numeric: tabular-nums; white-space: nowrap;
+      &.is-up { color: var(--bt-success-strong); } }
+
+    .penalty { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--bt-border);
+      &:first-of-type { border-top: none; padding-top: 0; }
+      strong { display: block; font-size: 13.5px; color: var(--bt-ink); }
+      p { margin: 2px 0 0; font-size: 12.5px; color: var(--bt-muted); }
+      small { font-size: 11.5px; color: var(--bt-subtle); } }
+
+    .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
+      li { display: flex; gap: 10px; font-size: 13px; line-height: 1.45; color: var(--bt-text); }
+      mat-icon { font-size: 17px; width: 17px; height: 17px; color: var(--bt-blue); flex-shrink: 0; margin-top: 1px; } }
+
+    .muted { margin: 0; font-size: 13px; color: var(--bt-muted); }
+
+    @media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
   `]
 })
 export class ProviderReputationComponent implements OnInit {
@@ -191,6 +248,12 @@ export class ProviderReputationComponent implements OnInit {
     this.http.get<RepHistory[]>(`${this.apiUrl}/reputation/scores/${this.scoreId}/history/`, { headers: this.h() }).subscribe({
       next: (h) => { this.history = h; },
     });
+  }
+
+  ringDash(score: number): string {
+    const c = 2 * Math.PI * 52;
+    const pct = Math.max(0, Math.min(100, Number(score) || 0)) / 100;
+    return `${pct * c} ${c}`;
   }
 
   levelLabel(level: string): string {

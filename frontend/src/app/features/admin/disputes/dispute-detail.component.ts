@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { environment } from '../../../../environments/environment';
+import { statusMeta } from '../../../core/utils/category-visual';
 
 @Component({
   selector: 'app-admin-dispute-detail',
@@ -43,9 +44,9 @@ import { environment } from '../../../../environments/environment';
             <div class="kv"><span>Ouvert le</span><strong>{{ dispute?.created_at | date:'medium' }}</strong></div>
             <div class="kv" *ngIf="d.escrow?.status_before_dispute">
               <span>État mission avant litige</span>
-              <strong>{{ d.escrow.status_before_dispute }}</strong>
+              <strong>{{ missionStatusLabel(d.escrow.status_before_dispute) }}</strong>
             </div>
-            <div class="kv"><span>État mission actuel</span><strong>{{ d.escrow?.current_status || d.mission?.status }}</strong></div>
+            <div class="kv"><span>État mission actuel</span><strong>{{ missionStatusLabel(d.escrow?.current_status || d.mission?.status) }}</strong></div>
           </article>
 
           <article class="card party plaintiff">
@@ -186,38 +187,70 @@ import { environment } from '../../../../environments/environment';
     </ng-template>
   `,
   styles: [`
-    .page { max-width: 1200px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
-    .page-head { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-    .back { display: inline-flex; align-items: center; gap: 4px; border: none; background: transparent; color: #059669; cursor: pointer; font-weight: 600; }
-    .head-main { flex: 1; h1 { margin: 0 0 4px; font-size: 22px; } p { margin: 0; color: #6b7280; font-size: 14px; } }
-    .btn-primary { display: inline-flex; align-items: center; gap: 6px; background: #059669; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
-    .grid-top, .grid-mid, .grid-bot { display: grid; gap: 12px; }
+    .page { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .back {
+      display: inline-flex; align-items: center; gap: 4px; flex-basis: 100%; padding: 0; border: none; background: none;
+      color: var(--bt-muted); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
+      &:hover { color: var(--bt-ink); }
+    }
+    .head-main { flex: 1; min-width: 0;
+      h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.025em; color: var(--bt-ink); }
+      p { margin: 4px 0 0; color: var(--bt-muted); font-size: 14px; } }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: none; border-radius: 10px;
+      background: var(--bt-navy-900); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &:hover:not(:disabled) { background: var(--bt-navy-800); }
+      &:disabled { opacity: 0.5; cursor: not-allowed; }
+    }
+    .grid-top, .grid-mid, .grid-bot { display: grid; gap: 16px; }
     .grid-top { grid-template-columns: 1fr 1.2fr 1.2fr; }
     .grid-mid { grid-template-columns: 1.2fr 1fr 1fr; }
     .grid-bot { grid-template-columns: 1.4fr 1fr 1fr; }
     @media (max-width: 960px) { .grid-top, .grid-mid, .grid-bot { grid-template-columns: 1fr; } }
-    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.04);
-      h2 { margin: 0 0 12px; font-size: 15px; } }
-    .party.plaintiff { border-top: 3px solid #dc2626; }
-    .party.defendant { border-top: 3px solid #2563eb; }
-    .name { font-weight: 700; margin: 0 0 8px; }
-    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; margin: 10px 0 2px; }
-    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13px; span { color: #6b7280; } }
-    .mono { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
-    .muted { color: #9ca3af; font-size: 12px; }
-    .desc { margin-top: 10px; color: #374151; line-height: 1.45; }
-    .ev, .hist, .pay, .chat, .gps { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
-    .link { display: block; color: #059669; margin-bottom: 6px; }
-    .verdict { font-size: 18px; font-weight: 800; color: #059669; }
-    .loading { display: flex; flex-direction: column; align-items: center; padding: 80px; gap: 12px; color: #6b7280; }
-    .error { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 10px; }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-    .modal-box { background: #fff; border-radius: 14px; padding: 20px; width: min(520px, 100%); display: flex; flex-direction: column; gap: 10px;
-      select, textarea, input { width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; margin-top: 4px; margin-bottom: 8px; }
-      label { font-size: 13px; font-weight: 600; }
+    .card {
+      background: #fff; border: 1px solid var(--bt-border); border-radius: 14px; padding: 18px; box-shadow: var(--bt-shadow-xs); min-width: 0;
+      h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--bt-ink); }
     }
-    .amounts { display: grid; grid-template-columns: 1fr; gap: 6px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .party { position: relative; overflow: hidden; }
+    .party::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; }
+    .party.plaintiff::before { background: var(--bt-danger); }
+    .party.defendant::before { background: var(--bt-blue); }
+    .name { font-weight: 600; font-size: 15px; color: var(--bt-ink); margin: 0 0 8px; }
+    .label { font-size: 12px; font-weight: 500; color: var(--bt-subtle); margin: 12px 0 2px; }
+    .party p:not(.label):not(.name):not(.muted) { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--bt-text); white-space: pre-wrap; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--bt-border);
+      &:last-of-type { border-bottom: none; }
+      span { color: var(--bt-muted); } strong { color: var(--bt-ink); font-weight: 500; text-align: right; } }
+    .mono { font-family: var(--font-mono); font-size: 12px; word-break: break-all; }
+    .muted { color: var(--bt-subtle); font-size: 12px; }
+    .desc { margin-top: 12px; color: var(--bt-text); line-height: 1.5; font-size: 13.5px; }
+    .ev, .hist, .pay, .chat, .gps { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--bt-border); font-size: 13px;
+      strong { color: var(--bt-ink); font-weight: 600; } span { color: var(--bt-text); } em { font-style: normal; font-size: 12px; color: var(--bt-subtle); }
+      a { color: var(--bt-blue-strong); font-weight: 500; } }
+    .link { display: block; color: var(--bt-blue-strong); margin-bottom: 6px; font-size: 13.5px; }
+    .verdict { margin: 0 0 6px; font-size: 17px; font-weight: 650; color: var(--bt-ink); }
+    .loading { display: flex; flex-direction: column; align-items: center; padding: 80px; gap: 12px; color: var(--bt-muted); }
+    .error { background: var(--bt-danger-soft); border: 1px solid var(--bt-danger-border); color: var(--bt-danger-strong); padding: 12px 14px; border-radius: 10px; }
+    .modal { position: fixed; inset: 0; background: rgba(7, 19, 48, 0.42); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 1500; padding: 16px; }
+    .modal-box {
+      background: #fff; border-radius: 16px; padding: 22px; width: min(540px, 100%); display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 24px 64px rgba(16, 24, 40, 0.24);
+      h3 { margin: 0 0 6px; font-size: 17px; font-weight: 650; color: var(--bt-ink); }
+      select, textarea, input {
+        width: 100%; box-sizing: border-box; border: 1px solid var(--bt-border-strong); border-radius: 10px; padding: 9px 10px;
+        margin-top: 6px; margin-bottom: 8px; font: inherit; font-size: 13.5px; color: var(--bt-ink);
+        &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
+      }
+      label { font-size: 13px; font-weight: 600; color: var(--bt-ink); }
+    }
+    .amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;
+      > button:not(.btn-primary) { height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--bt-border-strong); background: #fff;
+        font: inherit; font-size: 13.5px; font-weight: 600; color: var(--bt-ink); cursor: pointer; } }
+    @media (max-width: 560px) { .amounts { grid-template-columns: 1fr; } }
   `]
 })
 export class AdminDisputeDetailComponent implements OnInit {
@@ -322,6 +355,10 @@ export class AdminDisputeDetailComponent implements OnInit {
       arbitration: 'Arbitrage', resolved: 'Résolu', appealed: 'En appel', closed: 'Fermé',
     };
     return l[s || ''] || s || '—';
+  }
+
+  missionStatusLabel(s?: string): string {
+    return s ? statusMeta(s).label : '—';
   }
 
   reasonLabel(r?: string): string {

@@ -32,26 +32,26 @@ type Tab = 'open' | 'mine';
     MatProgressSpinnerModule, MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="page bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>campaign</mat-icon> Appels à candidature</h1>
-          <p>
-            Postulez pour rejoindre une entreprise via un appel ouvert.
-            Les invitations ciblées restent dans Invitations.
-          </p>
+          <span class="bt-eyebrow">Entreprises</span>
+          <h1>Appels à candidature</h1>
+          <p>Postulez pour rejoindre l'équipe d'une entreprise. Les invitations qui vous sont adressées directement sont dans « Invitations ».</p>
         </div>
-        <a mat-stroked-button routerLink="/provider/invitations">
-          <mat-icon>mail_outline</mat-icon> Invitations
-        </a>
+        <div class="bt-page-head__actions">
+          <a class="bt-btn" routerLink="/provider/invitations"><mat-icon>mail_outline</mat-icon> Invitations</a>
+        </div>
       </header>
 
-      <div class="filters">
-        <button type="button" [class.active]="tab === 'open'" (click)="setTab('open')">Appels ouverts</button>
-        <button type="button" [class.active]="tab === 'mine'" (click)="setTab('mine')">Mes candidatures</button>
+      <div class="bt-chips">
+        <button type="button" [class.is-active]="tab === 'open'" (click)="setTab('open')">Appels ouverts</button>
+        <button type="button" [class.is-active]="tab === 'mine'" (click)="setTab('mine')">Mes candidatures</button>
       </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
+      <div class="list" *ngIf="loading">
+        <div class="call-card sk-card" *ngFor="let i of [1,2]"><div class="bt-skeleton"></div><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
+      </div>
 
       <div class="list" *ngIf="!loading && tab === 'open'">
         <article class="call-card" *ngFor="let call of calls">
@@ -103,7 +103,7 @@ type Tab = 'open' | 'mine';
               [(ngModel)]="messages[call.id]"
               placeholder="Message de candidature (optionnel)"
               rows="3"></textarea>
-            <button mat-raised-button class="accept-btn"
+            <button type="button" class="bt-btn bt-btn--primary apply-btn"
               (click)="apply(call)" [disabled]="actionId === call.id">
               <mat-icon>send</mat-icon>
               {{ actionId === call.id ? 'Envoi…' : 'Postuler' }}
@@ -143,24 +143,15 @@ type Tab = 'open' | 'mine';
     </div>
   `,
   styles: [`
-    .page { max-width: 820px; margin: 0 auto; padding: 24px; padding-bottom: 48px; }
-    .page-header {
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
-      h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 22px; color: #0f172a; }
-      p { margin: 0; color: #64748b; font-size: 14px; max-width: 520px; line-height: 1.45; }
-    }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-    .filters button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-      border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-      &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
-    }
-    .loading { display: flex; justify-content: center; padding: 40px; }
+    .page { max-width: 860px; padding-bottom: 48px; gap: 16px; }
+    .bt-chips { margin-bottom: 0; align-self: flex-start; }
+    .sk-card { padding: 18px; display: flex; flex-direction: column; gap: 8px;
+      .bt-skeleton { height: 10px; width: 40%; } .bt-skeleton:nth-child(2) { width: 65%; } .bt-skeleton:nth-child(3) { width: 30%; } }
     .list { display: flex; flex-direction: column; gap: 14px; }
 
     .call-card {
       background: #fff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
       border-radius: 14px;
       padding: 0;
       overflow: hidden;
@@ -169,73 +160,70 @@ type Tab = 'open' | 'mine';
     .card-head {
       display: flex; gap: 14px; align-items: flex-start;
       padding: 18px 18px 14px;
-      background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
-      border-bottom: 1px solid #f1f5f9;
+      background: linear-gradient(180deg, #F9FAFB 0%, #fff 100%);
+      border-bottom: 1px solid #F2F4F7;
     }
     .avatar, .avatar-img {
-      width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+      width: 46px; height: 46px; border-radius: 10px; flex-shrink: 0;
     }
     .avatar {
-      background: #16a34a; color: #fff; font-weight: 700; font-size: 15px;
+      background: var(--bt-navy-900); color: #fff; font-weight: 650; font-size: 14px;
       display: flex; align-items: center; justify-content: center; letter-spacing: 0.02em;
     }
-    .avatar-img { object-fit: cover; border: 1px solid #e2e8f0; }
+    .avatar-img { object-fit: cover; border: 1px solid #E6E8EE; }
     .head-text { flex: 1; min-width: 0; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .badge {
       font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
-      &.open, &.pending { background: #fef3c7; color: #92400e; }
-      &.accepted { background: #dcfce7; color: #166534; }
-      &.rejected, &.withdrawn { background: #fee2e2; color: #991b1b; }
-      &.muted { background: #eef2ff; color: #3730a3; }
-      &.applied { background: #e0f2fe; color: #075985; }
+      &.open { background: #ECFDF3; color: #067647; }
+      &.pending { background: #FFFAEB; color: #B54708; }
+      &.accepted { background: #ECFDF3; color: #067647; }
+      &.rejected, &.withdrawn { background: #FEF3F2; color: #B42318; }
+      &.muted { background: #EEF3FF; color: #1849D6; }
+      &.applied { background: #EEF3FF; color: #1849D6; }
     }
-    h3 { margin: 0 0 4px; font-size: 17px; color: #0f172a; line-height: 1.3; }
-    .ent { margin: 0; font-size: 13px; font-weight: 600; color: #334155; }
-    .pos { margin: 4px 0 0; font-size: 13px; color: #64748b; }
+    h3 { margin: 0 0 4px; font-size: 17px; color: #101828; line-height: 1.3; }
+    .ent { margin: 0; font-size: 13px; font-weight: 600; color: #344054; }
+    .pos { margin: 4px 0 0; font-size: 13px; color: #5B6475; }
 
     .card-body { padding: 14px 18px 8px; display: grid; gap: 10px; }
     .info-row {
-      display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569;
-      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #16a34a; }
+      display: flex; align-items: center; gap: 8px; font-size: 13px; color: #344054;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #2F6BFF; }
     }
     .desc {
-      margin: 0; font-size: 14px; color: #475569; line-height: 1.55; white-space: pre-wrap;
+      margin: 0; font-size: 14px; color: #344054; line-height: 1.55; white-space: pre-wrap;
     }
     .req-box {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;
-      strong { display: block; font-size: 12px; color: #334155; margin-bottom: 4px; }
-      p { margin: 0; font-size: 13px; color: #64748b; line-height: 1.45; white-space: pre-wrap; }
+      background: #F7F8FA; border: 1px solid #E6E8EE; border-radius: 14px; padding: 10px 12px;
+      strong { display: block; font-size: 12px; color: #344054; margin-bottom: 4px; }
+      p { margin: 0; font-size: 13px; color: #5B6475; line-height: 1.45; white-space: pre-wrap; }
     }
     .meta {
       margin: 0; display: flex; align-items: center; gap: 6px;
-      font-size: 12px; color: #94a3b8;
+      font-size: 12px; color: #8A93A5;
       mat-icon { font-size: 15px; width: 15px; height: 15px; }
     }
-    .message { margin: 8px 0 0; font-style: italic; color: #475569; font-size: 13px; }
+    .message { margin: 8px 0 0; font-style: italic; color: #344054; font-size: 13px; }
 
     .card-foot {
       padding: 12px 18px 18px; display: grid; gap: 10px;
-      border-top: 1px solid #f1f5f9; background: #fafafa;
+      border-top: 1px solid #F2F4F7; background: #F7F8FA;
     }
     .field {
-      border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font: inherit; width: 100%;
+      border: 1px solid var(--bt-border-strong); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13.5px; width: 100%;
       box-sizing: border-box; background: #fff; resize: vertical; min-height: 72px;
-      &:focus { outline: none; border-color: #86efac; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12); }
+      &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
     }
-    .accept-btn {
-      background: #16a34a !important; color: #fff !important; justify-self: start;
-      display: inline-flex !important; align-items: center; gap: 6px;
-    }
+    .apply-btn { justify-self: start; }
     .app-card { padding: 18px; }
 
-    .empty { text-align: center; padding: 48px 16px; color: #94a3b8;
+    .empty { text-align: center; padding: 48px 16px; color: #8A93A5;
       mat-icon { font-size: 40px; width: 40px; height: 40px; }
-      h3 { color: #334155; margin: 8px 0 4px; }
+      h3 { color: #344054; margin: 8px 0 4px; }
       p { margin: 0; font-size: 14px; }
     }
     @media (max-width: 640px) {
-      .page { padding: 16px; }
       .card-head { padding: 14px; }
       .card-body, .card-foot { padding-left: 14px; padding-right: 14px; }
     }

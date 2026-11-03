@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import {
@@ -11,8 +12,10 @@ import {
   submitDisputeDefense,
 } from '../../src/api/disputes';
 import { Input, PrimaryButton } from '../../src/components/buttons';
-import { Badge, Card, ChipGroup, FieldLabel, Loader } from '../../src/components/ui';
+import { ChipGroup, FieldLabel, Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
+import { ProgressStepper } from '../../src/components/widgets';
+import { Avatar, ListRow, Panel, SectionHeader, StatusPill, type Tone } from '../../src/components/premium';
 import { useAuth } from '../../src/context/AuthContext';
 import { formatXOF } from '../../src/constants/africa';
 import { colors, spacing } from '../../src/constants/theme';
@@ -68,7 +71,7 @@ export default function DisputeDetailScreen() {
 
   const pickEvidenceFile = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.All,
+      mediaTypes: ['images', 'videos'],
       quality: 0.85,
     });
     if (result.canceled || !result.assets?.[0]) return;
@@ -138,118 +141,159 @@ export default function DisputeDetailScreen() {
       ? DISPUTE_DECISION_LABELS[dispute.decision] || dispute.decision
       : null;
 
-  return (
-    <AppLayout showBack title="Détail litige" scroll={false}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>{dispute.mission_title}</Text>
-        <Badge label={DISPUTE_STATUS_LABELS[dispute.status] || dispute.status} tone={isResolved ? 'success' : 'warning'} />
+  const step = isResolved ? 2 : ['open', 'pending_evidence'].includes(dispute.status) ? 0 : 1;
+  const evidence = dispute.evidence ?? [];
+  const tone: Tone = isResolved ? 'success' : dispute.status === 'open' ? 'warning' : 'info';
+  const evidenceLabel = (t: string) => EVIDENCE_TYPES.find((x) => x.id === t)?.label || t;
 
-        <Card>
-          <FieldLabel>Motif (plainte)</FieldLabel>
-          <Text style={styles.value}>{reasonLabel(dispute.reason)}</Text>
-          <FieldLabel>Description du plaignant</FieldLabel>
+  return (
+    <AppLayout showBack title="Détail du litige" scroll={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <Panel>
+          <View style={styles.headRow}>
+            <Avatar icon="alert-circle" size={46} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Text style={styles.title} numberOfLines={2}>{dispute.mission_title}</Text>
+              <Text style={styles.sub}>{reasonLabel(dispute.reason)}</Text>
+            </View>
+            <StatusPill label={DISPUTE_STATUS_LABELS[dispute.status] || dispute.status} tone={tone} />
+          </View>
+          {dispute.mission_budget ? (
+            <View style={styles.amountRow}>
+              <Ionicons name="lock-closed" size={13} color={colors.textMuted} />
+              <Text style={styles.amountLabel}>Montant en escrow</Text>
+              <Text style={styles.amount}>{formatXOF(dispute.mission_budget)}</Text>
+            </View>
+          ) : null}
+          <View style={styles.stepper}>
+            <ProgressStepper steps={['Ouvert', 'En examen', 'Décision']} current={step} />
+          </View>
+        </Panel>
+
+        <SectionHeader title="Plainte" />
+        <Panel>
+          {dispute.plaintiff ? (
+            <Text style={styles.by}>Par {dispute.plaintiff.first_name} {dispute.plaintiff.last_name}</Text>
+          ) : null}
           <Text style={styles.value}>{dispute.description}</Text>
           {dispute.requested_resolution ? (
-            <>
-              <FieldLabel>Résolution souhaitée par le plaignant</FieldLabel>
+            <View style={styles.quote}>
+              <Text style={styles.quoteLabel}>Résolution souhaitée</Text>
               <Text style={styles.value}>{dispute.requested_resolution}</Text>
-            </>
+            </View>
           ) : null}
-          {dispute.mission_budget ? (
-            <Text style={styles.budget}>Montant : {formatXOF(dispute.mission_budget)}</Text>
-          ) : null}
-        </Card>
+        </Panel>
 
         {(dispute.defendant_response || canDefend) && (
-          <Card style={styles.defenseCard}>
-            <FieldLabel>Défense du défendeur</FieldLabel>
-            {dispute.defendant_response ? (
-              <Text style={styles.value}>{dispute.defendant_response}</Text>
-            ) : (
-              <Text style={styles.muted}>Aucune réponse pour le moment.</Text>
-            )}
-            {canDefend ? (
-              <>
-                <Input
-                  placeholder="Votre version des faits (obligatoire avant décision admin)…"
-                  multiline
-                  numberOfLines={5}
-                  style={{ minHeight: 100, textAlignVertical: 'top', marginTop: spacing.sm }}
-                  value={defenseText}
-                  onChangeText={setDefenseText}
-                />
-                <PrimaryButton
-                  label={dispute.defendant_response ? 'Mettre à jour ma défense' : 'Soumettre ma défense'}
-                  onPress={submitDefense}
-                  loading={savingDefense}
-                />
-              </>
-            ) : null}
-          </Card>
+          <>
+            <SectionHeader title="Défense" />
+            <Panel>
+              {dispute.defendant ? (
+                <Text style={styles.by}>{dispute.defendant.first_name} {dispute.defendant.last_name}</Text>
+              ) : null}
+              {dispute.defendant_response ? (
+                <Text style={styles.value}>{dispute.defendant_response}</Text>
+              ) : (
+                <Text style={styles.muted}>Aucune réponse pour le moment.</Text>
+              )}
+              {canDefend ? (
+                <>
+                  <FieldLabel>Votre version des faits</FieldLabel>
+                  <Input
+                    placeholder="Obligatoire avant la décision du médiateur (20 caractères minimum)…"
+                    multiline
+                    numberOfLines={5}
+                    style={{ minHeight: 100, textAlignVertical: 'top' }}
+                    value={defenseText}
+                    onChangeText={setDefenseText}
+                  />
+                  <PrimaryButton
+                    label={dispute.defendant_response ? 'Mettre à jour ma défense' : 'Soumettre ma défense'}
+                    onPress={submitDefense}
+                    loading={savingDefense}
+                  />
+                </>
+              ) : null}
+            </Panel>
+          </>
         )}
 
         {isResolved && (decisionLabel || dispute.decision_reason) ? (
-          <Card style={styles.decision}>
-            <FieldLabel>Verdict du médiateur</FieldLabel>
-            {decisionLabel ? <Text style={styles.verdict}>{decisionLabel}</Text> : null}
-            {dispute.decision_reason ? (
-              <>
-                <FieldLabel>Justification</FieldLabel>
-                <Text style={styles.value}>{dispute.decision_reason}</Text>
-              </>
-            ) : null}
-            {(Number(dispute.client_refund_amount) > 0 || Number(dispute.provider_payment_amount) > 0) && (
-              <View style={{ marginTop: spacing.sm }}>
-                {Number(dispute.client_refund_amount) > 0 ? (
-                  <Text style={styles.budget}>
-                    Remboursement client : {formatXOF(dispute.client_refund_amount!)}
-                  </Text>
-                ) : null}
-                {Number(dispute.provider_payment_amount) > 0 ? (
-                  <Text style={styles.budget}>
-                    Paiement prestataire : {formatXOF(dispute.provider_payment_amount!)}
-                  </Text>
-                ) : null}
+          <>
+            <SectionHeader title="Décision du médiateur" />
+            <View style={styles.verdictCard}>
+              <View style={styles.verdictHead}>
+                <Ionicons name="ribbon" size={18} color="#15803D" />
+                <Text style={styles.verdict}>{decisionLabel || 'Décision rendue'}</Text>
               </View>
-            )}
-          </Card>
+              {dispute.decision_reason ? <Text style={styles.value}>{dispute.decision_reason}</Text> : null}
+              {Number(dispute.client_refund_amount) > 0 ? (
+                <View style={styles.splitRow}>
+                  <Text style={styles.splitLabel}>Remboursement client</Text>
+                  <Text style={styles.splitValue}>{formatXOF(dispute.client_refund_amount!)}</Text>
+                </View>
+              ) : null}
+              {Number(dispute.provider_payment_amount) > 0 ? (
+                <View style={styles.splitRow}>
+                  <Text style={styles.splitLabel}>Paiement prestataire</Text>
+                  <Text style={styles.splitValue}>{formatXOF(dispute.provider_payment_amount!)}</Text>
+                </View>
+              ) : null}
+            </View>
+          </>
         ) : null}
 
-        <Text style={styles.section}>Preuves ({dispute.evidence?.length ?? 0})</Text>
-        {dispute.evidence && dispute.evidence.length > 0 ? (
-          dispute.evidence.map((e) => (
-            <Card key={e.id} style={styles.evItem}>
-              <Text style={styles.evTitle}>{e.title || e.evidence_type}</Text>
-              {e.description ? <Text style={styles.value}>{e.description}</Text> : null}
-              <Text style={styles.evMeta}>
-                {e.submitted_by ? `${e.submitted_by.first_name} • ` : ''}
-                {new Date(e.created_at).toLocaleDateString('fr-FR')}
-              </Text>
-            </Card>
-          ))
-        ) : (
-          <Text style={styles.muted}>Aucune preuve soumise.</Text>
-        )}
+        <SectionHeader title={`Preuves · ${evidence.length}`} />
+        <Panel style={{ paddingVertical: evidence.length ? 2 : 14 }}>
+          {evidence.length > 0 ? (
+            evidence.map((e, i) => (
+              <ListRow
+                key={e.id}
+                leading={<Avatar icon={e.evidence_type === 'photo' ? 'image' : 'document-text'} size={40} />}
+                title={e.title || evidenceLabel(e.evidence_type)}
+                subtitle={e.description || null}
+                meta={`${e.submitted_by ? `${e.submitted_by.first_name} · ` : ''}${new Date(e.created_at).toLocaleDateString('fr-FR')}`}
+                pill={<StatusPill label={evidenceLabel(e.evidence_type)} tone="violet" />}
+                last={i === evidence.length - 1}
+                chevron={false}
+              />
+            ))
+          ) : (
+            <Text style={styles.muted}>Aucune preuve pour le moment. Ajoutez des photos, documents ou captures d'échanges.</Text>
+          )}
+        </Panel>
 
         {!isResolved && (
-          <Card>
-            <FieldLabel>Ajouter une preuve</FieldLabel>
-            <ChipGroup options={EVIDENCE_TYPES} value={evType} onChange={setEvType} />
-            <Input placeholder="Titre" value={evTitle} onChangeText={setEvTitle} />
-            <Input
-              placeholder="Description (optionnel)"
-              multiline
-              numberOfLines={3}
-              style={{ minHeight: 70, textAlignVertical: 'top' }}
-              value={evDesc}
-              onChangeText={setEvDesc}
-            />
-            <PrimaryButton
-              label={evFile ? `Fichier : ${evFile.name}` : 'Joindre image / fichier'}
-              onPress={pickEvidenceFile}
-            />
-            <PrimaryButton label="Ajouter la preuve" onPress={submitEvidence} loading={saving} />
-          </Card>
+          <>
+            <SectionHeader title="Ajouter une preuve" />
+            <Panel>
+              <FieldLabel>Type</FieldLabel>
+              <ChipGroup options={EVIDENCE_TYPES} value={evType} onChange={setEvType} />
+              <FieldLabel>Titre *</FieldLabel>
+              <Input placeholder="Ex. Photo du colis abîmé" value={evTitle} onChangeText={setEvTitle} />
+              <FieldLabel>Description</FieldLabel>
+              <Input
+                placeholder="Optionnel"
+                multiline
+                numberOfLines={3}
+                style={{ minHeight: 70, textAlignVertical: 'top' }}
+                value={evDesc}
+                onChangeText={setEvDesc}
+              />
+              <Pressable style={({ pressed }) => [styles.attach, pressed && { opacity: 0.85 }]} onPress={pickEvidenceFile}>
+                <Ionicons name={evFile ? 'checkmark-circle' : 'attach'} size={18} color={colors.primary} />
+                <Text style={styles.attachText} numberOfLines={1}>
+                  {evFile ? evFile.name : 'Joindre une photo ou une vidéo'}
+                </Text>
+                {evFile ? (
+                  <Pressable onPress={() => setEvFile(null)} hitSlop={8}>
+                    <Ionicons name="close" size={16} color={colors.textMuted} />
+                  </Pressable>
+                ) : null}
+              </Pressable>
+              <PrimaryButton label="Ajouter la preuve" onPress={submitEvidence} loading={saving} />
+            </Panel>
+          </>
         )}
       </ScrollView>
     </AppLayout>
@@ -257,15 +301,52 @@ export default function DisputeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: spacing.sm },
-  value: { color: colors.text, lineHeight: 20 },
-  verdict: { color: colors.primary, fontWeight: '800', fontSize: 16, marginBottom: spacing.sm },
-  budget: { marginTop: spacing.sm, fontWeight: '700', color: colors.accent },
-  decision: { backgroundColor: '#ecfdf3', borderColor: colors.primary },
-  defenseCard: { borderColor: '#93c5fd', backgroundColor: '#eff6ff' },
-  section: { fontWeight: '700', fontSize: 16, color: colors.text, marginTop: spacing.sm, marginBottom: spacing.sm },
-  evItem: { paddingVertical: spacing.sm },
-  evTitle: { fontWeight: '700', color: colors.text },
-  evMeta: { color: colors.textMuted, fontSize: 11, marginTop: 6 },
-  muted: { color: colors.textMuted, fontStyle: 'italic', marginBottom: spacing.sm },
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  title: { fontSize: 16, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  sub: { fontSize: 12.5, color: colors.textMuted, fontWeight: '600' },
+  amountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F0EFF6',
+  },
+  amountLabel: { flex: 1, fontSize: 12.5, color: colors.textMuted, fontWeight: '600' },
+  amount: { fontSize: 15, fontWeight: '800', color: colors.text },
+  stepper: { marginTop: 16 },
+  by: { fontSize: 12, fontWeight: '800', color: colors.primary, marginBottom: 6 },
+  value: { color: colors.text, lineHeight: 20, fontSize: 13.5 },
+  quote: { marginTop: 12, backgroundColor: colors.surfaceAlt, borderRadius: 14, padding: 12 },
+  quoteLabel: { fontSize: 11.5, fontWeight: '800', color: colors.textMuted, marginBottom: 4 },
+  verdictCard: {
+    backgroundColor: '#F0FDF4',
+    borderRadius: 22,
+    padding: 14,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    gap: 8,
+  },
+  verdictHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  verdict: { color: '#15803D', fontWeight: '800', fontSize: 15, flex: 1 },
+  splitRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCFCE7' },
+  splitLabel: { fontSize: 12.5, color: colors.textMuted, fontWeight: '600' },
+  splitValue: { fontSize: 13.5, color: colors.text, fontWeight: '800' },
+  muted: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  attach: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#D9D4F7',
+    backgroundColor: colors.primarySoft,
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    marginTop: 4,
+  },
+  attachText: { flex: 1, color: colors.primary, fontWeight: '700', fontSize: 13.5 },
 });

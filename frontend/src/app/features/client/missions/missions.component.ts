@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
@@ -12,6 +11,9 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { MissionService } from '../../../core/services/mission.service';
+import { mediaUrl } from '../../../core/utils/media-url';
+import { MissionThumbComponent } from '../../../shared/components/premium/premium.components';
+import { statusMeta } from '../../../core/utils/category-visual';
 
 interface Mission {
   id: string;
@@ -38,900 +40,191 @@ interface Mission {
   standalone: true,
   imports: [
     CommonModule, RouterModule,
-    MatCardModule, MatButtonModule, MatIconModule,
+    MatButtonModule, MatIconModule,
     MatChipsModule, MatBadgeModule, MatProgressBarModule,
-    MatMenuModule, MatSnackBarModule
+    MatMenuModule, MatSnackBarModule,
+    MissionThumbComponent,
   ],
   template: `
-    <div class="missions-container">
-      <!-- Header - Airbnb Style -->
-      <div class="missions-header">
-        <div class="header-content">
+    <div class="bt-page cm">
+      <header class="bt-page-head">
+        <div>
+          <span class="bt-eyebrow">Missions</span>
           <h1>Mes missions</h1>
-          <p class="subtitle">Gérez et suivez toutes vos missions publiées</p>
+          <p>Suivez vos missions publiées, du paiement en escrow jusqu'à la validation du travail.</p>
         </div>
-        <button mat-raised-button class="create-btn" routerLink="create">
-          <mat-icon>add</mat-icon>
-          Créer une mission
+        <div class="bt-page-head__actions">
+          <a class="bt-btn bt-btn--primary" routerLink="create"><mat-icon>add</mat-icon> Publier une mission</a>
+        </div>
+      </header>
+
+      <section class="bt-kpis">
+        <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'active'" (click)="setFilter('active')">
+          <div class="bt-kpi__label"><mat-icon>bolt</mat-icon> En cours</div>
+          <div class="bt-kpi__value">{{ getStatValue('active') }}</div>
+          <div class="bt-kpi__hint">Prestataire au travail</div>
         </button>
+        <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'pending'" (click)="setFilter('pending')">
+          <div class="bt-kpi__label"><mat-icon>schedule</mat-icon> En attente</div>
+          <div class="bt-kpi__value">{{ getStatValue('pending') }}</div>
+          <div class="bt-kpi__hint">Paiement ou prestataire à trouver</div>
+        </button>
+        <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'completed'" (click)="setFilter('completed')">
+          <div class="bt-kpi__label"><mat-icon>check_circle</mat-icon> Terminées</div>
+          <div class="bt-kpi__value">{{ getStatValue('completed') }}</div>
+          <div class="bt-kpi__hint">Paiement libéré</div>
+        </button>
+        <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'all'" (click)="setFilter('all')">
+          <div class="bt-kpi__label"><mat-icon>work_outline</mat-icon> Total</div>
+          <div class="bt-kpi__value">{{ getStatValue('total') }}</div>
+          <div class="bt-kpi__hint">Toutes vos missions</div>
+        </button>
+      </section>
+
+      <div class="bt-chips cm-chips">
+        <button type="button" [class.is-active]="activeFilter === 'all'" (click)="setFilter('all')">Toutes · {{ getCount('all') }}</button>
+        <button type="button" [class.is-active]="activeFilter === 'active'" (click)="setFilter('active')">En cours · {{ getCount('active') }}</button>
+        <button type="button" [class.is-active]="activeFilter === 'pending'" (click)="setFilter('pending')">En attente · {{ getCount('pending') }}</button>
+        <button type="button" [class.is-active]="activeFilter === 'completed'" (click)="setFilter('completed')">Clôturées · {{ getCount('completed') }}</button>
       </div>
 
-      <!-- Stats Cards - Upwork Style -->
-      <div class="stats-grid">
-        <div class="stat-card stat-card--active">
-          <div class="stat-icon">
-            <mat-icon>pending_actions</mat-icon>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value">{{ getStatValue('active') }}</span>
-            <span class="stat-label">En cours</span>
-          </div>
-        </div>
-        <div class="stat-card stat-card--pending">
-          <div class="stat-icon">
-            <mat-icon>schedule</mat-icon>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value">{{ getStatValue('pending') }}</span>
-            <span class="stat-label">En attente</span>
-          </div>
-        </div>
-        <div class="stat-card stat-card--completed">
-          <div class="stat-icon">
-            <mat-icon>check_circle</mat-icon>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value">{{ getStatValue('completed') }}</span>
-            <span class="stat-label">Terminées</span>
-          </div>
-        </div>
-        <div class="stat-card stat-card--total">
-          <div class="stat-icon">
-            <mat-icon>analytics</mat-icon>
-          </div>
-          <div class="stat-info">
-            <span class="stat-value">{{ getStatValue('total') }}</span>
-            <span class="stat-label">Total</span>
-          </div>
+      <div class="bt-panel cm-list" *ngIf="loading">
+        <div class="cm-skel" *ngFor="let i of [1,2,3]">
+          <div class="bt-skeleton cm-skel__thumb"></div>
+          <div class="cm-skel__lines"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
         </div>
       </div>
 
-      <!-- Filters - Airbnb Style -->
-      <div class="filters-bar">
-        <div class="filter-chips">
-          <button 
-            class="filter-chip" 
-            [class.active]="activeFilter === 'all'"
-            (click)="setFilter('all')"
-          >
-            Toutes
-            <span class="count" *ngIf="getCount('all')">{{ getCount('all') }}</span>
-          </button>
-          <button 
-            class="filter-chip" 
-            [class.active]="activeFilter === 'active'"
-            (click)="setFilter('active')"
-          >
-            En cours
-            <span class="count" *ngIf="getCount('active')">{{ getCount('active') }}</span>
-          </button>
-          <button 
-            class="filter-chip" 
-            [class.active]="activeFilter === 'pending'"
-            (click)="setFilter('pending')"
-          >
-            En attente
-            <span class="count" *ngIf="getCount('pending')">{{ getCount('pending') }}</span>
-          </button>
-          <button 
-            class="filter-chip" 
-            [class.active]="activeFilter === 'completed'"
-            (click)="setFilter('completed')"
-          >
-            Terminées
-            <span class="count" *ngIf="getCount('completed')">{{ getCount('completed') }}</span>
-          </button>
+      <ng-container *ngIf="!loading">
+        <div class="bt-panel cm-list" *ngIf="!isFilteredMissionsEmpty(); else empty">
+          <article class="cm-row" *ngFor="let mission of filteredMissions" (click)="viewMission(mission)">
+            <div class="cm-alert" *ngIf="needsExpiryAttention(mission)" (click)="stopPropagation($event)">
+              <mat-icon>warning_amber</mat-icon>
+              <span>{{ getExpiryStripMessage(mission) }}</span>
+              <button type="button" class="bt-btn bt-btn--sm" (click)="viewMission(mission, $event)">{{ getExpiryButtonText(mission) }}</button>
+            </div>
+
+            <div class="cm-body">
+              <bt-mission-thumb [category]="getMissionCategory(mission)" [title]="mission.title" [size]="48"></bt-mission-thumb>
+
+              <div class="cm-main">
+                <div class="cm-title">
+                  <h3>{{ getMissionTitle(mission) }}</h3>
+                  <span class="bt-badge" [ngClass]="'bt-badge--' + statusTone(mission.status)">{{ getStatusLabel(mission.status) }}</span>
+                </div>
+                <div class="cm-meta">
+                  <span *ngIf="getMissionCategory(mission)">{{ getMissionCategory(mission) }}</span>
+                  <span *ngIf="hasDeadline(mission)" [class.is-late]="isDeadlineOverdue(mission)">
+                    <mat-icon>event</mat-icon> {{ mission.deadline | date:'d MMM y' }}<ng-container *ngIf="isDeadlineOverdue(mission)"> · échéance dépassée</ng-container>
+                  </span>
+                  <span *ngIf="hasPickupAddress(mission)"><mat-icon>place</mat-icon> {{ getPickupAddressTruncated(mission) }}</span>
+                  <span *ngIf="hasDeliveryAddress(mission)"><mat-icon>flag</mat-icon> {{ getDeliveryAddressTruncated(mission) }}</span>
+                  <span *ngIf="hasApplications(mission)" class="is-info"><mat-icon>group</mat-icon> {{ getApplicationsCount(mission) }} candidat{{ getApplicationsLabel(mission) }}</span>
+                </div>
+              </div>
+
+              <div class="cm-who">
+                <ng-container *ngIf="hasProvider(mission); else noProvider">
+                  <img *ngIf="getProviderPicture(mission); else initials" [src]="getProviderPicture(mission)" [alt]="getProviderAlt(mission)" class="cm-avatar"
+                    (error)="$any(mission).provider.profile_picture = null" />
+                  <ng-template #initials><span class="cm-avatar cm-avatar--txt">{{ getProviderName(mission).charAt(0) }}</span></ng-template>
+                  <span class="cm-who__txt"><strong>{{ getProviderName(mission) }}</strong><small>Prestataire</small></span>
+                </ng-container>
+                <ng-template #noProvider>
+                  <span class="cm-avatar cm-avatar--empty"><mat-icon>person_search</mat-icon></span>
+                  <span class="cm-who__txt"><strong class="is-muted">Pas encore assigné</strong><small>Recherche en cours</small></span>
+                </ng-template>
+              </div>
+
+              <div class="cm-amount">
+                <strong>{{ getMissionBudget(mission) | number:'1.0-0' }}</strong>
+                <small>{{ getMissionCurrency(mission) }}</small>
+              </div>
+
+              <div class="cm-actions" (click)="stopPropagation($event)">
+                <button type="button" class="bt-btn bt-btn--sm" (click)="viewMission(mission, $event)">Ouvrir</button>
+                <button type="button" class="cm-more" [matMenuTriggerFor]="menu" aria-label="Plus d'actions"><mat-icon>more_horiz</mat-icon></button>
+                <mat-menu #menu="matMenu" xPosition="before">
+                  <button mat-menu-item type="button" (click)="viewMission(mission, $event)"><mat-icon>visibility</mat-icon><span>Voir le détail</span></button>
+                  <button mat-menu-item *ngIf="isMissionSubmitted(mission)" (click)="validateMission(mission, $event)"><mat-icon>fact_check</mat-icon><span>Voir les preuves et valider</span></button>
+                  <button mat-menu-item *ngIf="canCancel(mission)" (click)="cancelMission(mission, $event)"><mat-icon>cancel</mat-icon><span>Annuler la mission</span></button>
+                </mat-menu>
+              </div>
+            </div>
+          </article>
         </div>
-      </div>
 
-      <!-- Loading -->
-      <mat-progress-bar mode="indeterminate" *ngIf="loading"></mat-progress-bar>
-
-      <!-- Missions List -->
-      <div class="missions-list" *ngIf="!loading">
-        <mat-card class="mission-card" *ngFor="let mission of filteredMissions" (click)="viewMission(mission)">
-          <!-- Status Badge -->
-          <div class="mission-status-badge" [class]="'status-' + mission.status">
-            <mat-icon>{{ getStatusIcon(mission.status) }}</mat-icon>
-            <span>{{ getStatusLabel(mission.status) }}</span>
-          </div>
-
-          <div class="expiry-strip" *ngIf="needsExpiryAttention(mission)" (click)="stopPropagation($event)">
-            <mat-icon>warning</mat-icon>
-            <span>{{ getExpiryStripMessage(mission) }}</span>
-            <button mat-stroked-button color="warn" type="button" (click)="viewMission(mission, $event)">
-              {{ getExpiryButtonText(mission) }}
-            </button>
-          </div>
-
-          <div class="mission-content">
-            <!-- Left: Main Info -->
-            <div class="mission-main">
-              <div class="mission-header-row">
-                <h3 class="mission-title">{{ getMissionTitle(mission) }}</h3>
-              </div>
-              
-              <p class="mission-description" *ngIf="hasDescription(mission)">
-                {{ getDescriptionTruncated(mission) }}
-              </p>
-              
-              <!-- Category Tag -->
-              <div class="mission-tags" *ngIf="getMissionCategory(mission)">
-                <span class="tag category">
-                  <mat-icon>folder</mat-icon>
-                  {{ getMissionCategory(mission) }}
-                </span>
-              </div>
-              
-              <!-- Location Route -->
-              <div class="mission-route" *ngIf="hasAnyAddress(mission)">
-                <div class="route-item" *ngIf="hasPickupAddress(mission)">
-                  <div class="route-dot pickup"></div>
-                  <mat-icon class="route-icon">location_on</mat-icon>
-                  <span class="route-label">Départ:</span>
-                  <span class="route-address">{{ getPickupAddressTruncated(mission) }}</span>
-                </div>
-                <div class="route-connector" *ngIf="hasBothAddresses(mission)"></div>
-                <div class="route-item" *ngIf="hasDeliveryAddress(mission)">
-                  <div class="route-dot delivery"></div>
-                  <mat-icon class="route-icon">flag</mat-icon>
-                  <span class="route-label">Arrivée:</span>
-                  <span class="route-address">{{ getDeliveryAddressTruncated(mission) }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right: Meta Info -->
-            <div class="mission-meta">
-              <div class="meta-box budget-box">
-                <mat-icon>payments</mat-icon>
-                <div class="meta-value">{{ getMissionBudget(mission) | number:'1.0-0' }}</div>
-                <div class="meta-unit">{{ getMissionCurrency(mission) }}</div>
-              </div>
-              
-              <div class="meta-row" *ngIf="hasDeadline(mission)" [class.overdue]="isDeadlineOverdue(mission)">
-                <mat-icon>event</mat-icon>
-                <span>{{ mission.deadline | date:'dd MMM yyyy HH:mm' }}</span>
-                <span class="overdue-tag" *ngIf="isDeadlineOverdue(mission)">Dépassée</span>
-              </div>
-              
-              <div class="meta-row candidates" *ngIf="hasApplications(mission)">
-                <mat-icon aria-hidden="false" [matBadge]="getApplicationsCount(mission)" matBadgeColor="accent" matBadgeSize="small">person</mat-icon>
-                <span>{{ getApplicationsCount(mission) }} candidat{{ getApplicationsLabel(mission) }}</span>
-              </div>
+        <ng-template #empty>
+          <div class="bt-panel">
+            <div class="bt-empty">
+              <div class="bt-empty__icon"><mat-icon>work_outline</mat-icon></div>
+              <strong>{{ activeFilter === 'all' ? 'Aucune mission pour le moment' : 'Aucune mission dans ce filtre' }}</strong>
+              <p>Publiez une mission : le paiement reste bloqué en escrow jusqu'à votre validation du travail.</p>
+              <a class="bt-btn bt-btn--primary" routerLink="create"><mat-icon>add</mat-icon> Publier une mission</a>
             </div>
           </div>
-
-          <!-- Footer -->
-          <div class="mission-footer">
-            <div class="provider-section">
-              <div class="provider-info" *ngIf="hasProvider(mission)">
-                <img 
-                  [src]="getProviderPicture(mission)" 
-                  [alt]="getProviderAlt(mission)"
-                  class="provider-avatar"
-                />
-                <div class="provider-details">
-                  <span class="provider-name">{{ getProviderName(mission) }}</span>
-                  <span class="provider-label">Prestataire assigné</span>
-                </div>
-              </div>
-              <div class="provider-info pending" *ngIf="hasNoProvider(mission)">
-                <div class="provider-avatar-placeholder">
-                  <mat-icon>hourglass_empty</mat-icon>
-                </div>
-                <div class="provider-details">
-                  <span class="provider-status">En attente</span>
-                  <span class="provider-label">Recherche de prestataire</span>
-                </div>
-              </div>
-            </div>
-            
-            <div class="mission-actions">
-              <button mat-stroked-button color="primary" type="button" (click)="viewMission(mission, $event)">
-                <mat-icon>visibility</mat-icon>
-                Voir
-              </button>
-              <button mat-icon-button type="button" [matMenuTriggerFor]="menu" (click)="stopPropagation($event)">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-            </div>
-            
-            <mat-menu #menu="matMenu">
-              <button mat-menu-item type="button" (click)="viewMission(mission, $event)">
-                <mat-icon>visibility</mat-icon>
-                <span>Voir détails</span>
-              </button>
-              <button mat-menu-item *ngIf="canCancel(mission)" (click)="cancelMission(mission, $event)">
-                <mat-icon>cancel</mat-icon>
-                <span>Annuler</span>
-              </button>
-              <button mat-menu-item *ngIf="isMissionSubmitted(mission)" (click)="validateMission(mission, $event)">
-                <mat-icon>photo_camera</mat-icon>
-                <span>Voir preuves / Valider</span>
-              </button>
-            </mat-menu>
-          </div>
-        </mat-card>
-
-        <!-- Empty State -->
-        <div class="empty-state" *ngIf="isFilteredMissionsEmpty()">
-          <mat-icon>assignment</mat-icon>
-          <h3>Aucune mission</h3>
-          <p>Vous n'avez pas encore créé de mission. Commencez dès maintenant !</p>
-          <button mat-raised-button color="primary" routerLink="create">
-            <mat-icon>add</mat-icon>
-            Créer une mission
-          </button>
-        </div>
-      </div>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .missions-container {
-      padding: 2rem;
-      max-width: 1400px;
-      margin: 0 auto;
-      font-family: system-ui, -apple-system, sans-serif;
+    .cm { gap: 16px; }
+    .cm-kpi { font: inherit; text-align: left; background: transparent; border: none; border-right: 1px solid var(--bt-border); cursor: pointer;
+      &:last-child { border-right: none; }
+      &:hover { background: #FAFBFC; }
+      &.is-on { box-shadow: inset 0 -2px 0 var(--bt-blue); } }
+    .cm-chips { margin-bottom: 0; align-self: flex-start; }
+
+    .cm-list { padding: 0; overflow: hidden; }
+    .cm-row { border-bottom: 1px solid var(--bt-border); cursor: pointer; transition: background var(--bt-fast) var(--bt-ease);
+      &:last-child { border-bottom: none; }
+      &:hover { background: #FAFBFC; } }
+    .cm-alert { display: flex; align-items: center; gap: 10px; padding: 8px 18px; background: var(--bt-warning-soft);
+      border-bottom: 1px solid var(--bt-warning-border); color: var(--bt-warning-strong); font-size: 12.5px; font-weight: 500;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      span { flex: 1; } }
+    .cm-body { display: grid; grid-template-columns: auto minmax(0, 1fr) 200px 110px auto; align-items: center; gap: 16px; padding: 14px 18px; }
+    .cm-main { min-width: 0; }
+    .cm-title { display: flex; align-items: center; gap: 10px; min-width: 0;
+      h3 { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--bt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .cm-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: var(--bt-muted);
+      span { display: inline-flex; align-items: center; gap: 4px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--bt-subtle); }
+      .is-late { color: var(--bt-danger-strong); mat-icon { color: var(--bt-danger-strong); } }
+      .is-info { color: var(--bt-blue-strong); font-weight: 600; mat-icon { color: var(--bt-blue); } } }
+    .cm-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cm-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .cm-avatar--txt { display: inline-flex; align-items: center; justify-content: center; background: var(--bt-navy-900); color: #fff; font-size: 12.5px; font-weight: 650; text-transform: uppercase; }
+    .cm-avatar--empty { display: inline-flex; align-items: center; justify-content: center; background: var(--bt-surface-sunken); border: 1px dashed var(--bt-border-strong); color: var(--bt-subtle);
+      mat-icon { font-size: 17px; width: 17px; height: 17px; } }
+    .cm-who__txt { min-width: 0;
+      strong { display: block; font-size: 13px; font-weight: 600; color: var(--bt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      strong.is-muted { color: var(--bt-muted); font-weight: 500; }
+      small { display: block; font-size: 12px; color: var(--bt-subtle); } }
+    .cm-amount { text-align: right;
+      strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      small { font-size: 11.5px; color: var(--bt-subtle); } }
+    .cm-actions { display: flex; align-items: center; gap: 4px; }
+    .cm-more { width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--bt-muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      &:hover { background: var(--bt-surface-sunken); color: var(--bt-ink); } }
+
+    .cm-skel { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--bt-border); &:last-child { border-bottom: none; } }
+    .cm-skel__thumb { width: 48px; height: 48px; border-radius: 12px; }
+    .cm-skel__lines { flex: 1; display: flex; flex-direction: column; gap: 6px; .bt-skeleton { height: 10px; width: 40%; } .bt-skeleton + .bt-skeleton { width: 60%; } }
+
+    @media (max-width: 1100px) {
+      .cm-body { grid-template-columns: auto minmax(0, 1fr) 110px auto; }
+      .cm-who { display: none; }
     }
-
-    /* Header - Airbnb Style */
-    .missions-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2rem;
-
-      .header-content {
-        h1 {
-          margin: 0;
-          font-size: 2.25rem;
-          font-weight: 800;
-          color: #111827;
-        }
-
-        .subtitle {
-          margin: 0.5rem 0 0;
-          color: #9ca3af;
-          font-size: 1rem;
-        }
-      }
-
-      .create-btn {
-        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-        color: #ffffff;
-        border: none;
-        border-radius: 0.75rem;
-        padding: 0.875rem 1.75rem;
-        font-weight: 600;
-        font-size: 0.875rem;
-        box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.3);
-        transition: all 0.2s ease;
-
-        &:hover {
-          box-shadow: 0 6px 8px -1px rgba(99, 102, 241, 0.4);
-          transform: translateY(-1px);
-        }
-
-        mat-icon {
-          margin-right: 0.5rem;
-        }
-      }
-    }
-
-    /* Stats Cards - Upwork Style */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1.5rem;
-      margin-bottom: 2rem;
-    }
-
-    .stat-card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 1rem;
-      padding: 1.5rem;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      transition: all 0.2s ease;
-
-      &:hover {
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        transform: translateY(-2px);
-      }
-
-      .stat-icon {
-        width: 3rem;
-        height: 3rem;
-        border-radius: 0.75rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        mat-icon {
-          font-size: 1.5rem;
-          width: 1.5rem;
-          height: 1.5rem;
-          color: white;
-        }
-      }
-
-      .stat-info {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-      }
-
-      .stat-value {
-        font-size: 1.875rem;
-        font-weight: 800;
-        color: #111827;
-      }
-
-      .stat-label {
-        font-size: 0.875rem;
-        color: #9ca3af;
-        font-weight: 500;
-      }
-
-      &--active .stat-icon {
-        background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
-      }
-
-      &--pending .stat-icon {
-        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-      }
-
-      &--completed .stat-icon {
-        background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
-      }
-
-      &--total .stat-icon {
-        background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
-      }
-    }
-
-    /* Filters - Airbnb Style */
-    .filters-bar {
-      margin-bottom: 2rem;
-    }
-
-    .filter-chips {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .filter-chip {
-      background: #f9fafb;
-      border: 2px solid #e5e7eb;
-      border-radius: 9999px;
-      padding: 0.625rem 1.25rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: #6b7280;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-
-      &:hover {
-        border-color: #6366f1;
-        background: #f3f4f6;
-      }
-
-      &.active {
-        background: #6366f1;
-        border-color: #6366f1;
-        color: #ffffff;
-        box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.3);
-      }
-
-      .count {
-        background: rgba(255, 255, 255, 0.2);
-        padding: 0.125rem 0.5rem;
-        border-radius: 9999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-      }
-    }
-
-    /* Missions List — 2 cartes par ligne */
-    .missions-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.25rem;
-      align-items: stretch;
-    }
-
-    .mission-card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 1rem;
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-      transition: all 0.2s ease;
-      cursor: pointer;
-      position: relative;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-
-      &:hover {
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        transform: translateY(-2px);
-        border-color: #16a34a;
-      }
-
-      ::ng-deep {
-        .mat-mdc-card-content {
-          padding: 0;
-        }
-      }
-    }
-
-    .mission-status-badge {
-      position: absolute;
-      top: 0.75rem;
-      right: 0.75rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.3rem 0.7rem;
-      border-radius: 9999px;
-      font-size: 0.7rem;
-      font-weight: 600;
-      z-index: 2;
-      max-width: calc(100% - 1.5rem);
-      pointer-events: none;
-
-      mat-icon {
-        font-size: 0.9rem;
-        width: 0.9rem;
-        height: 0.9rem;
-      }
-
-      &.status-published, &.status-funded, &.status-pending {
-        background: #e0f2fe;
-        color: #0284c7;
-      }
-
-      &.status-accepted, &.status-in_progress {
-        background: #e0e7ff;
-        color: #4f46e5;
-      }
-
-      &.status-completed {
-        background: #dcfce7;
-        color: #16a34a;
-      }
-
-      &.status-cancelled {
-        background: #fee2e2;
-        color: #dc2626;
-      }
-
-      &.status-submitted {
-        background: #fef3c7;
-        color: #d97706;
-      }
-
-      &.status-expired {
-        background: #f3f4f6;
-        color: #4b5563;
-      }
-
-      &.status-disputed {
-        background: #fce7f3;
-        color: #be185d;
-      }
-    }
-
-    .expiry-strip {
-      background: #fffbeb;
-      border-bottom: 1px solid #fde68a;
-      padding: 0.65rem 1rem;
-      padding-right: 7.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      position: relative;
-      z-index: 1;
-
-      mat-icon {
-        color: #d97706;
-        font-size: 1.15rem;
-        width: 1.15rem;
-        height: 1.15rem;
-        flex-shrink: 0;
-      }
-
-      span {
-        flex: 1;
-        font-size: 0.8125rem;
-        color: #b45309;
-        font-weight: 500;
-        min-width: 0;
-      }
-
-      button {
-        flex-shrink: 0;
-      }
-    }
-
-    .mission-content {
-      padding: 1rem 1.25rem;
-      padding-top: 2.75rem;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1rem;
-      align-items: start;
-      flex: 1;
-    }
-
-    .mission-main {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      min-width: 0;
-    }
-
-    .mission-header-row {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-    }
-
-    .mission-title {
-      margin: 0;
-      font-size: 1.125rem;
-      font-weight: 600;
-      color: #111827;
-    }
-
-    .mission-description {
-      margin: 0;
-      font-size: 0.875rem;
-      color: #6b7280;
-      line-height: 1.625;
-    }
-
-    .mission-tags {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-    }
-
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.25rem 0.75rem;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 500;
-
-      mat-icon {
-        font-size: 0.875rem;
-        width: 0.875rem;
-        height: 0.875rem;
-      }
-
-      &.category {
-        background: #e0e7ff;
-        color: #4f46e5;
-      }
-    }
-
-    .mission-route {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .route-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-
-      .route-dot {
-        width: 0.5rem;
-        height: 0.5rem;
-        border-radius: 9999px;
-
-        &.pickup {
-          background: #22c55e;
-        }
-
-        &.delivery {
-          background: #ef4444;
-        }
-      }
-
-      .route-icon {
-        font-size: 1rem;
-        width: 1rem;
-        height: 1rem;
-        color: #9ca3af;
-      }
-
-      .route-label {
-        font-size: 0.75rem;
-        color: #9ca3af;
-        font-weight: 500;
-        min-width: 3.5rem;
-      }
-
-      .route-address {
-        font-size: 0.875rem;
-        color: #6b7280;
-      }
-    }
-
-    .route-connector {
-      height: 1rem;
-      width: 2px;
-      background: #e5e7eb;
-      margin-left: 0.25rem;
-    }
-
-    .mission-meta {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.75rem;
-      min-width: 0;
-    }
-
-    .meta-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.75rem;
-      background: #f9fafb;
-      border-radius: 0.75rem;
-
-      mat-icon {
-        font-size: 1.25rem;
-        width: 1.25rem;
-        height: 1.25rem;
-        color: #4f46e5;
-      }
-
-      .meta-value {
-        font-size: 1.25rem;
-        font-weight: 800;
-        color: #111827;
-      }
-
-      .meta-unit {
-        font-size: 0.75rem;
-        color: #9ca3af;
-        font-weight: 500;
-      }
-    }
-
-    .meta-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.875rem;
-      color: #6b7280;
-
-      mat-icon {
-        font-size: 1rem;
-        width: 1rem;
-        height: 1rem;
-        color: #9ca3af;
-      }
-
-      &.overdue {
-        color: #dc2626;
-      }
-
-      .overdue-tag {
-        background: #fee2e2;
-        color: #dc2626;
-        padding: 0.125rem 0.5rem;
-        border-radius: 9999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-      }
-
-      &.candidates {
-        color: #0ea5e9;
-      }
-    }
-
-    .mission-footer {
-      padding: 1rem 1.25rem;
-      border-top: 1px solid #e5e7eb;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f9fafb;
-      margin-top: auto;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-
-    .provider-section {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .provider-info {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-
-      .provider-avatar {
-        width: 2.5rem;
-        height: 2.5rem;
-        border-radius: 9999px;
-        object-fit: cover;
-      }
-
-      .provider-details {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-
-        .provider-name {
-          font-size: 0.875rem;
-          font-weight: 600;
-          color: #111827;
-        }
-
-        .provider-label {
-          font-size: 0.75rem;
-          color: #9ca3af;
-        }
-      }
-
-      &.pending {
-        .provider-avatar-placeholder {
-          width: 2.5rem;
-          height: 2.5rem;
-          border-radius: 9999px;
-          background: #fef3c7;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          mat-icon {
-            font-size: 1.25rem;
-            width: 1.25rem;
-            height: 1.25rem;
-            color: #d97706;
-          }
-        }
-
-        .provider-status {
-          font-size: 0.875rem;
-          font-weight: 600;
-          color: #d97706;
-        }
-      }
-    }
-
-    .mission-actions {
-      display: flex;
-      gap: 0.5rem;
-
-      button {
-        mat-icon {
-          font-size: 1.25rem;
-          width: 1.25rem;
-          height: 1.25rem;
-        }
-      }
-    }
-
-    /* Empty State */
-    .empty-state {
-      text-align: center;
-      padding: 4rem 2rem;
-      background: #ffffff;
-      border-radius: 1rem;
-      border: 2px dashed #e5e7eb;
-
-      mat-icon {
-        font-size: 4rem;
-        width: 4rem;
-        height: 4rem;
-        color: #9ca3af;
-        margin-bottom: 1rem;
-      }
-
-      h3 {
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: #111827;
-        margin: 0 0 0.5rem;
-      }
-
-      p {
-        font-size: 1rem;
-        color: #6b7280;
-        margin: 0 0 1.5rem;
-      }
-
-      button {
-        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-        color: #ffffff;
-        border: none;
-        border-radius: 0.75rem;
-        padding: 0.875rem 1.75rem;
-        font-weight: 600;
-      }
-    }
-
-    /* Responsive */
-    @media (max-width: 1024px) {
-      .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .missions-list {
-        grid-template-columns: 1fr;
-      }
-
-      .mission-content {
-        grid-template-columns: 1fr;
-      }
-
-      .mission-meta {
-        flex-direction: row;
-        flex-wrap: wrap;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .missions-container {
-        padding: 1rem;
-      }
-
-      .missions-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1rem;
-
-        .create-btn {
-          width: 100%;
-        }
-      }
-
-      .stats-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .mission-footer {
-        flex-direction: column;
-        gap: 1rem;
-        align-items: flex-start;
-      }
+    @media (max-width: 640px) {
+      .cm-body { grid-template-columns: auto minmax(0, 1fr); }
+      .cm-amount { grid-column: 2; text-align: left; }
+      .cm-actions { grid-column: 1 / -1; justify-content: flex-end; }
+      .cm-kpi { border-right: none; }
     }
   `]
 })
-
 export class ClientMissionsComponent implements OnInit {
   private apiUrl = environment.apiUrl;
   missions: Mission[] = [];
@@ -939,10 +232,10 @@ export class ClientMissionsComponent implements OnInit {
   activeFilter = 'all';
 
   stats = [
-    { key: 'total', icon: 'assignment', label: 'Total', value: 0, color: '#6C5CE7', filter: 'all' },
-    { key: 'active', icon: 'pending_actions', label: 'En cours', value: 0, color: '#3b82f6', filter: 'active' },
-    { key: 'pending', icon: 'schedule', label: 'En attente', value: 0, color: '#f59e0b', filter: 'pending' },
-    { key: 'completed', icon: 'check_circle', label: 'Terminées', value: 0, color: '#00b894', filter: 'completed' }
+    { key: 'total', icon: 'assignment', label: 'Total', value: 0, color: '#2F6BFF', filter: 'all' },
+    { key: 'active', icon: 'pending_actions', label: 'En cours', value: 0, color: '#2F6BFF', filter: 'active' },
+    { key: 'pending', icon: 'schedule', label: 'En attente', value: 0, color: '#F79009', filter: 'pending' },
+    { key: 'completed', icon: 'check_circle', label: 'Terminées', value: 0, color: '#12B76A', filter: 'completed' }
   ];
 
   constructor(
@@ -1044,6 +337,10 @@ export class ClientMissionsComponent implements OnInit {
     return labels[status] || status;
   }
 
+  statusTone(status: string): string {
+    return statusMeta(status).tone;
+  }
+
   viewMission(mission: Mission, event?: Event): void {
     event?.stopPropagation();
     this.router.navigate(['/client/missions', mission.id]);
@@ -1100,8 +397,8 @@ export class ClientMissionsComponent implements OnInit {
   }
 
   // Helper methods for template bindings
-  getProviderPicture(mission: Mission): string {
-    return mission.provider?.profile_picture || 'assets/default-avatar.png';
+  getProviderPicture(mission: Mission): string | null {
+    return mediaUrl(mission.provider?.profile_picture || null);
   }
 
   getProviderAlt(mission: Mission): string {

@@ -26,6 +26,9 @@ export class SidebarService {
   }
 
   private readInitial(): boolean {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      return false;
+    }
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored !== null) {
@@ -34,6 +37,6 @@ export class SidebarService {
     } catch {
       /* ignore */
     }
-    return typeof window !== 'undefined' ? window.innerWidth > 768 : true;
+    return true;
   }
 }

@@ -1,12 +1,22 @@
 """Services métier missions (caution, expiration, remboursements)."""
 from datetime import timedelta
+from decimal import Decimal
 
+from django.db.models import Q
 from django.utils import timezone
 
-from .models import Mission, MissionApplication, MissionStatusHistory
+from .models import Mission, MissionApplication, MissionSolicitation, MissionStatusHistory
 
 DEPOSIT_GRACE_HOURS = 4
 CLIENT_DECISION_HOURS = 48
+# Mission financée sans prestataire : délai laissé au client pour prolonger avant remboursement
+NO_PROVIDER_DECISION_HOURS = 24
+# Mission en cours en retard : délai de réponse du prestataire à une demande d'annulation
+PROVIDER_CANCEL_RESPONSE_HOURS = 24
+# Part de la caution retenue quand la mission n'a pas été démarrée / menée à temps
+LATE_DEPOSIT_PENALTY_RATE = Decimal('0.20')
+# Au-delà, l'échec de remboursement est signalé aux administrateurs
+REFUND_ALERT_ATTEMPTS = 3
 COMPLETED_RETENTION_DAYS = 30
 
 # Litiges encore actifs : bloquent la purge des missions terminées
@@ -54,73 +64,130 @@ def start_mission_record(mission, user, reason='Mission démarrée') -> bool:
     return True
 
 
+def reopen_after_deposit_timeout(mission, *, changed_by=None) -> bool:
+    """Rouvre une mission acceptée dont la caution n'a pas été déposée à temps."""
+    now = timezone.now()
+    if (
+        mission.status != Mission.Status.ACCEPTED
+        or mission.deposit_paid
+        or not mission.deposit_deadline
+        or mission.deposit_deadline >= now
+    ):
+        return False
+
+    provider = provider_side_user(mission)
+    old_name = (
+        mission.assigned_enterprise.company_name
+        if mission.assigned_enterprise_id
+        else (provider.get_full_name() if provider else '')
+    )
+
+    if mission.provider_id:
+        MissionApplication.objects.filter(
+            mission=mission,
+            provider=mission.provider,
+            status=MissionApplication.Status.ACCEPTED,
+        ).update(
+            status=MissionApplication.Status.REJECTED,
+            responded_at=now,
+        )
+
+    mission.provider = None
+    mission.assigned_enterprise = None
+    mission.executing_employee = None
+    mission.assigned_team = None
+    mission.status = Mission.Status.FUNDED
+    mission.deposit_deadline = None
+    mission.deposit_amount = 0
+    mission.required_deposit = 0
+    mission.save(update_fields=[
+        'provider', 'assigned_enterprise', 'executing_employee', 'assigned_team',
+        'status', 'deposit_deadline', 'deposit_amount', 'required_deposit', 'updated_at',
+    ])
+
+    MissionStatusHistory.objects.create(
+        mission=mission,
+        old_status=Mission.Status.ACCEPTED,
+        new_status=Mission.Status.FUNDED,
+        changed_by=changed_by or mission.client,
+        reason=(
+            f'Caution non déposée dans les {DEPOSIT_GRACE_HOURS}h '
+            f'({old_name}). Mission rouverte.'
+        ),
+    )
+
+    from apps.notifications.services import create_notification, notify_mission_event
+    notify_mission_event(
+        mission,
+        'deposit_expired',
+        mission.client,
+        'Mission rouverte',
+        f'La mission « {mission.title} » est à nouveau disponible (caution non reçue à temps).',
+    )
+    if provider:
+        create_notification(
+            provider,
+            'deposit_expired',
+            'Délai de caution dépassé',
+            (
+                f'La caution n\'a pas été déposée à temps pour « {mission.title} ». '
+                f'La mission a été rouverte à d\'autres prestataires.'
+            ),
+            mission=mission,
+        )
+    return True
+
+
 def release_expired_deposit_deadlines() -> int:
     """Libère les missions dont le prestataire n'a pas déposé la caution à temps."""
-    now = timezone.now()
     expired = Mission.objects.filter(
         status=Mission.Status.ACCEPTED,
         deposit_paid=False,
-        deposit_deadline__lt=now,
-    ).select_related('provider', 'client')
+        deposit_deadline__lt=timezone.now(),
+    ).select_related('provider', 'client', 'assigned_enterprise__user')
+    return sum(1 for mission in expired if reopen_after_deposit_timeout(mission))
 
-    count = 0
-    for mission in expired:
-        provider = mission.provider
-        old_provider_name = provider.get_full_name() if provider else ''
 
-        if provider:
-            MissionApplication.objects.filter(
-                mission=mission,
-                provider=provider,
-                status=MissionApplication.Status.ACCEPTED,
-            ).update(
-                status=MissionApplication.Status.REJECTED,
-                responded_at=now,
-            )
+def provider_side_user(mission):
+    """Utilisateur qui exécute la mission : prestataire ou gérant de l'entreprise assignée."""
+    if mission.provider_id:
+        return mission.provider
+    if mission.assigned_enterprise_id:
+        return mission.assigned_enterprise.user
+    return None
 
-        mission.provider = None
-        mission.status = Mission.Status.FUNDED
-        mission.deposit_deadline = None
-        mission.deposit_amount = 0
-        mission.required_deposit = 0
-        mission.save(update_fields=[
-            'provider', 'status', 'deposit_deadline',
-            'deposit_amount', 'required_deposit', 'updated_at',
-        ])
 
-        MissionStatusHistory.objects.create(
+def mark_refund_failed(mission, error: str) -> None:
+    """Note un remboursement client en échec ; il sera relancé par ``retry_pending_refunds``."""
+    mission.refund_pending = True
+    mission.refund_attempts = (mission.refund_attempts or 0) + 1
+    mission.refund_last_error = (error or '')[:500]
+    mission.save(update_fields=['refund_pending', 'refund_attempts', 'refund_last_error', 'updated_at'])
+
+
+def _close_open_offers(mission, reason: str) -> None:
+    """Ferme candidatures et sollicitations encore ouvertes et prévient les concernés."""
+    from apps.notifications.services import create_notification
+
+    now = timezone.now()
+    applications = list(
+        MissionApplication.objects.filter(mission=mission, status=MissionApplication.Status.PENDING)
+        .select_related('provider')
+    )
+    for app in applications:
+        app.status = MissionApplication.Status.REJECTED
+        app.responded_at = now
+        app.save(update_fields=['status', 'responded_at'])
+        create_notification(
+            app.provider,
+            'application_rejected',
+            'Mission fermée',
+            f'La mission « {mission.title} » n\'est plus disponible : {reason}',
             mission=mission,
-            old_status=Mission.Status.ACCEPTED,
-            new_status=Mission.Status.FUNDED,
-            changed_by=mission.client,
-            reason=(
-                f'Caution non déposée dans les {DEPOSIT_GRACE_HOURS}h '
-                f'(prestataire: {old_provider_name}). Mission rouverte.'
-            ),
         )
-
-        from apps.notifications.services import create_notification, notify_mission_event
-        notify_mission_event(
-            mission,
-            'deposit_expired',
-            mission.client,
-            'Mission rouverte',
-            f'La mission « {mission.title} » est à nouveau disponible (caution non reçue à temps).',
-        )
-        if provider:
-            create_notification(
-                provider,
-                'deposit_expired',
-                'Délai de caution dépassé',
-                (
-                    f'Vous n\'avez pas déposé la caution à temps pour « {mission.title} ». '
-                    f'La mission a été réassignée.'
-                ),
-                mission=mission,
-            )
-        count += 1
-
-    return count
+    MissionSolicitation.objects.filter(
+        mission=mission, status=MissionSolicitation.Status.PENDING,
+    ).update(status=MissionSolicitation.Status.EXPIRED)
 
 
 def cancel_mission_with_refunds(
@@ -129,6 +196,7 @@ def cancel_mission_with_refunds(
     changed_by,
     reason: str,
     new_status: str = Mission.Status.CANCELLED,
+    deposit_penalty_rate: Decimal = Decimal('0'),
 ) -> dict:
     """
     Annule ou expire une mission en remboursant le client et, si applicable, la caution prestataire.
@@ -153,7 +221,7 @@ def cancel_mission_with_refunds(
         changed_by=changed_by,
         reason=reason,
         new_status=new_status,
-        forfeit_deposit=False,
+        deposit_penalty_rate=deposit_penalty_rate,
     )
 
 
@@ -184,7 +252,7 @@ def provider_cancel_in_progress(
         changed_by=changed_by,
         reason=reason or 'Annulation par le prestataire — mission abandonnée en cours d\'exécution',
         new_status=Mission.Status.CANCELLED,
-        forfeit_deposit=True,
+        deposit_penalty_rate=Decimal('1'),
     )
 
 
@@ -194,14 +262,17 @@ def _finalize_cancel_with_refunds(
     changed_by,
     reason: str,
     new_status: str,
-    forfeit_deposit: bool,
+    deposit_penalty_rate: Decimal = Decimal('0'),
 ) -> dict:
     from apps.escrow.services import escrow_service
+    from apps.payments.models import Payment
 
     old_status = mission.status
     client_refund = None
+    refund_failed = False
     deposit_refund = False
     deposit_forfeited = False
+    deposit_penalty = Decimal('0')
 
     if mission.status in (
         Mission.Status.FUNDED,
@@ -209,15 +280,22 @@ def _finalize_cancel_with_refunds(
         Mission.Status.IN_PROGRESS,
     ):
         client_refund = escrow_service.refund_client(mission, reason=reason)
+        refund_failed = bool((client_refund or {}).get('failed'))
+    elif mission.status in (Mission.Status.DRAFT, Mission.Status.PENDING):
+        Payment.objects.filter(
+            mission=mission, status__in=[Payment.Status.PENDING, Payment.Status.PROCESSING],
+        ).update(status=Payment.Status.CANCELLED)
 
-    if mission.provider and mission.deposit_paid:
-        if forfeit_deposit:
-            # Caution non restituée (pénalité)
-            deposit_forfeited = True
-            mission.deposit_paid = False
+    if mission.deposit_paid and (mission.provider_id or mission.assigned_enterprise_id):
+        rate = Decimal(deposit_penalty_rate or 0)
+        if rate > 0:
+            settled = escrow_service.settle_deposit_with_penalty(mission, rate)
+            deposit_penalty = settled.get('penalty', Decimal('0'))
+            deposit_forfeited = rate >= 1
+            deposit_refund = settled.get('returned', Decimal('0')) > 0
         else:
             deposit_refund = escrow_service.refund_provider_deposit(mission)
-            mission.deposit_paid = False
+        mission.deposit_paid = False
 
     if mission.provider and old_status in (Mission.Status.ACCEPTED, Mission.Status.IN_PROGRESS):
         MissionApplication.objects.filter(
@@ -229,18 +307,31 @@ def _finalize_cancel_with_refunds(
             responded_at=timezone.now(),
         )
 
-    provider = mission.provider
+    provider = provider_side_user(mission)
     mission.status = new_status
     mission.expiry_decision_pending = False
     mission.expiry_decision_due_at = None
     mission.auto_validation_scheduled_at = None
+    mission.late_notified_at = None
+    if mission.cancel_request_status == Mission.CancelRequestStatus.PENDING:
+        mission.cancel_request_status = Mission.CancelRequestStatus.ACCEPTED
+    mission.cancel_request_due_at = None
     if new_status in (Mission.Status.CANCELLED, Mission.Status.EXPIRED):
         mission.provider = None
         mission.deposit_deadline = None
+    if refund_failed:
+        mission.refund_pending = True
+        mission.refund_attempts = (mission.refund_attempts or 0) + 1
+        mission.refund_last_error = str(client_refund.get('error', ''))[:500]
     mission.save(update_fields=[
         'status', 'deposit_paid', 'expiry_decision_pending', 'expiry_decision_due_at',
-        'provider', 'deposit_deadline', 'auto_validation_scheduled_at', 'updated_at',
+        'provider', 'deposit_deadline', 'auto_validation_scheduled_at', 'late_notified_at',
+        'cancel_request_status', 'cancel_request_due_at',
+        'refund_pending', 'refund_attempts', 'refund_last_error', 'updated_at',
     ])
+
+    if new_status in (Mission.Status.CANCELLED, Mission.Status.EXPIRED):
+        _close_open_offers(mission, 'mission annulée ou expirée')
 
     MissionStatusHistory.objects.create(
         mission=mission,
@@ -251,32 +342,37 @@ def _finalize_cancel_with_refunds(
     )
 
     from apps.notifications.services import create_notification, notify_mission_event
-    notify_mission_event(
-        mission,
-        'cancelled',
-        mission.client,
-        'Mission annulée',
-        reason,
-    )
-    if provider:
-        deposit_msg = (
-            'Votre caution a été confisquée (abandon en cours).'
-            if deposit_forfeited
-            else 'Votre caution a été restituée.'
+    client_msg = reason
+    if refund_failed:
+        client_msg = (
+            f'{reason} Le remboursement Mobile Money a échoué : '
+            f'une nouvelle tentative est faite automatiquement.'
         )
+    notify_mission_event(mission, 'cancelled', mission.client, 'Mission annulée', client_msg)
+    if provider:
+        if deposit_forfeited:
+            deposit_msg = 'Votre caution a été confisquée.'
+        elif deposit_penalty > 0:
+            deposit_msg = f'Votre caution a été restituée, moins une pénalité de {deposit_penalty} {mission.currency}.'
+        elif deposit_refund:
+            deposit_msg = 'Votre caution a été restituée.'
+        else:
+            deposit_msg = ''
         create_notification(
             provider,
             'mission_cancelled',
             'Mission annulée',
-            f'La mission « {mission.title} » a été annulée. {deposit_msg}',
+            f'La mission « {mission.title} » a été annulée. {deposit_msg}'.strip(),
             mission=mission,
         )
 
     return {
         'ok': True,
         'client_refund': client_refund,
+        'refund_failed': refund_failed,
         'deposit_refunded': deposit_refund,
         'deposit_forfeited': deposit_forfeited,
+        'deposit_penalty': str(deposit_penalty),
         'status': new_status,
     }
 
@@ -435,30 +531,80 @@ def process_auto_validations(*, force_overdue: bool = True) -> dict:
     return stats
 
 
+def _notify(user, kind, title, message, mission, **extra):
+    if not user:
+        return
+    from apps.notifications.services import create_notification
+    create_notification(user, kind, title, message, mission=mission, **extra)
+
+
 def process_expired_missions() -> dict:
     """
     Traite les missions dont l'échéance est dépassée :
-    - sans prestataire → remboursement auto + expired
-    - avec prestataire (accepted) → notification client, décision requise
-    - décision non prise à temps → annulation auto avec remboursements
+    - non payée → expirée, rien à rembourser
+    - financée sans prestataire → le client a 24 h pour prolonger, sinon remboursement
+    - prestataire assigné, non démarrée → le client a 48 h ; sans décision, annulation
+      avec remboursement client et caution restituée moins la pénalité
+    - en cours → retard signalé aux deux parties (aucune annulation automatique)
+    - demande d'annulation sans réponse du prestataire → litige
+    - remboursements en échec → nouvelle tentative
     """
     release_expired_deposit_deadlines()
 
     now = timezone.now()
     stats = {
+        'unpaid_expired': 0,
+        'no_provider_notified': 0,
         'auto_expired': 0,
         'decision_notified': 0,
         'auto_cancelled': 0,
+        'late_notified': 0,
+        'cancel_requests_escalated': 0,
+        'refunds_retried': 0,
     }
 
-    # Cas A : échéance dépassée, aucun prestataire
+    # 0. Échéance dépassée sans paiement : rien n'a été versé
+    for mission in Mission.objects.filter(
+        deadline__lt=now,
+        status__in=[Mission.Status.DRAFT, Mission.Status.PENDING],
+    ).select_related('client'):
+        result = cancel_mission_with_refunds(
+            mission,
+            changed_by=mission.client,
+            reason='Échéance dépassée avant le paiement de la mission — aucun montant à rembourser',
+            new_status=Mission.Status.EXPIRED,
+        )
+        if result.get('ok'):
+            stats['unpaid_expired'] += 1
+
     no_provider = Mission.objects.filter(
         deadline__lt=now,
-        provider__isnull=True,
         status=Mission.Status.FUNDED,
+        provider__isnull=True,
+        assigned_enterprise__isnull=True,
     ).select_related('client')
 
-    for mission in no_provider:
+    # A1. Financée sans prestataire : on laisse 24 h au client pour prolonger
+    for mission in no_provider.filter(expiry_decision_pending=False):
+        mission.expiry_decision_pending = True
+        mission.expiry_decision_due_at = now + timedelta(hours=NO_PROVIDER_DECISION_HOURS)
+        mission.save(update_fields=['expiry_decision_pending', 'expiry_decision_due_at', 'updated_at'])
+        _notify(
+            mission.client,
+            'mission_expired_decision',
+            'Échéance dépassée sans prestataire',
+            (
+                f'Aucun prestataire n\'a été assigné à « {mission.title} » avant l\'échéance. '
+                f'Prolongez la mission sous {NO_PROVIDER_DECISION_HOURS} h pour garder les candidatures, '
+                f'sinon vous serez remboursé automatiquement.'
+            ),
+            mission,
+            action_url=f'/missions/{mission.id}',
+        )
+        stats['no_provider_notified'] += 1
+
+    # A2. Délai écoulé sans prolongation : remboursement et expiration
+    for mission in no_provider.filter(expiry_decision_pending=True, expiry_decision_due_at__lt=now):
         result = cancel_mission_with_refunds(
             mission,
             changed_by=mission.client,
@@ -468,72 +614,121 @@ def process_expired_missions() -> dict:
         if result.get('ok'):
             stats['auto_expired'] += 1
 
-    # Cas B : échéance dépassée, prestataire assigné mais mission pas démarrée
-    with_provider = Mission.objects.filter(
+    assigned = Q(provider__isnull=False) | Q(assigned_enterprise__isnull=False)
+
+    # B1. Prestataire assigné, mission non démarrée : décision client sous 48 h
+    for mission in Mission.objects.filter(
+        assigned,
         deadline__lt=now,
         status=Mission.Status.ACCEPTED,
-        provider__isnull=False,
         expiry_decision_pending=False,
-    ).select_related('client', 'provider')
-
-    for mission in with_provider:
+    ).select_related('client', 'provider', 'assigned_enterprise__user'):
         mission.expiry_decision_pending = True
         mission.expiry_decision_due_at = now + timedelta(hours=CLIENT_DECISION_HOURS)
         mission.save(update_fields=['expiry_decision_pending', 'expiry_decision_due_at', 'updated_at'])
-
-        from apps.notifications.services import create_notification
-        create_notification(
+        _notify(
             mission.client,
             'mission_expired_decision',
             'Échéance dépassée — action requise',
             (
-                f'L\'échéance de « {mission.title} » est dépassée. '
-                f'Choisissez de prolonger la mission ou de l\'annuler '
-                f'(délai : {CLIENT_DECISION_HOURS}h).'
+                f'La mission « {mission.title} » n\'a pas démarré avant l\'échéance. '
+                f'Prolongez-la ou annulez-la sous {CLIENT_DECISION_HOURS} h '
+                f'(remboursement intégral ; la caution du prestataire est restituée moins '
+                f'{int(LATE_DEPOSIT_PENALTY_RATE * 100)} %).'
             ),
-            mission=mission,
+            mission,
             action_url=f'/missions/{mission.id}',
         )
-        if mission.provider:
-            create_notification(
-                mission.provider,
-                'mission_expired_decision',
-                'Échéance dépassée',
-                (
-                    f'L\'échéance de « {mission.title} » est dépassée. '
-                    f'En attente de la décision du client.'
-                ),
-                mission=mission,
-            )
+        _notify(
+            provider_side_user(mission),
+            'mission_expired_decision',
+            'Échéance dépassée',
+            (
+                f'La mission « {mission.title} » n\'a pas démarré avant l\'échéance. '
+                f'Le client peut la prolonger ou l\'annuler ; en cas d\'annulation, '
+                f'{int(LATE_DEPOSIT_PENALTY_RATE * 100)} % de votre caution seront retenus.'
+            ),
+            mission,
+        )
         stats['decision_notified'] += 1
 
-    # Décision client non prise à temps → annulation auto
-    overdue = Mission.objects.filter(
+    # B2. Décision non prise à temps : annulation avec pénalité sur la caution
+    for mission in Mission.objects.filter(
         expiry_decision_pending=True,
         expiry_decision_due_at__lt=now,
         status=Mission.Status.ACCEPTED,
-    ).select_related('client', 'provider')
-
-    for mission in overdue:
+    ).select_related('client', 'provider', 'assigned_enterprise__user'):
         result = cancel_mission_with_refunds(
             mission,
             changed_by=mission.client,
             reason=(
-                f'Décision non prise dans les {CLIENT_DECISION_HOURS}h '
-                f'après expiration — annulation automatique'
+                f'Mission non démarrée et décision non prise dans les {CLIENT_DECISION_HOURS} h '
+                f'après l\'échéance — annulation automatique'
             ),
             new_status=Mission.Status.CANCELLED,
+            deposit_penalty_rate=LATE_DEPOSIT_PENALTY_RATE,
         )
         if result.get('ok'):
             stats['auto_cancelled'] += 1
 
+    # C. Mission en cours en retard : on prévient une seule fois les deux parties
+    for mission in Mission.objects.filter(
+        deadline__lt=now,
+        status=Mission.Status.IN_PROGRESS,
+        late_notified_at__isnull=True,
+    ).select_related('client', 'provider', 'assigned_enterprise__user'):
+        mission.late_notified_at = now
+        mission.save(update_fields=['late_notified_at', 'updated_at'])
+        _notify(
+            mission.client,
+            'mission_late',
+            'Mission en retard',
+            (
+                f'L\'échéance de « {mission.title} » est dépassée alors que la mission est en cours. '
+                f'Vous pouvez la prolonger ou demander son annulation au prestataire.'
+            ),
+            mission,
+            action_url=f'/missions/{mission.id}',
+        )
+        _notify(
+            provider_side_user(mission),
+            'mission_late',
+            'Mission en retard',
+            (
+                f'L\'échéance de « {mission.title} » est dépassée. Terminez la mission au plus vite '
+                f'ou contactez le client pour qu\'il la prolonge.'
+            ),
+            mission,
+        )
+        stats['late_notified'] += 1
+
+    # D. Demande d'annulation sans réponse du prestataire : litige
+    for mission in Mission.objects.filter(
+        status=Mission.Status.IN_PROGRESS,
+        cancel_request_status=Mission.CancelRequestStatus.PENDING,
+        cancel_request_due_at__lt=now,
+    ).select_related('client', 'provider', 'assigned_enterprise__user'):
+        mission.cancel_request_status = Mission.CancelRequestStatus.REFUSED
+        mission.cancel_request_due_at = None
+        mission.save(update_fields=['cancel_request_status', 'cancel_request_due_at', 'updated_at'])
+        open_late_dispute(
+            mission,
+            note=(
+                f'Le prestataire n\'a pas répondu dans les {PROVIDER_CANCEL_RESPONSE_HOURS} h '
+                f'à la demande d\'annulation.'
+            ),
+        )
+        stats['cancel_requests_escalated'] += 1
+
+    stats['refunds_retried'] = retry_pending_refunds().get('succeeded', 0)
     return stats
 
 
 def continue_expired_mission(mission, *, new_deadline, changed_by) -> dict:
-    """Prolonge une mission expirée après décision client."""
-    if mission.status != Mission.Status.ACCEPTED:
-        return {'ok': False, 'error': 'Seules les missions acceptées peuvent être prolongées'}
+    """Prolonge une mission dont l'échéance est dépassée (décision du client seul)."""
+    allowed = (Mission.Status.FUNDED, Mission.Status.ACCEPTED, Mission.Status.IN_PROGRESS)
+    if mission.status not in allowed:
+        return {'ok': False, 'error': 'Cette mission ne peut plus être prolongée'}
 
     now = timezone.now()
     if mission.deadline >= now and not mission.expiry_decision_pending:
@@ -546,7 +741,14 @@ def continue_expired_mission(mission, *, new_deadline, changed_by) -> dict:
     mission.deadline = new_deadline
     mission.expiry_decision_pending = False
     mission.expiry_decision_due_at = None
-    mission.save(update_fields=['deadline', 'expiry_decision_pending', 'expiry_decision_due_at', 'updated_at'])
+    mission.late_notified_at = None
+    if mission.cancel_request_status == Mission.CancelRequestStatus.PENDING:
+        mission.cancel_request_status = Mission.CancelRequestStatus.NONE
+        mission.cancel_request_due_at = None
+    mission.save(update_fields=[
+        'deadline', 'expiry_decision_pending', 'expiry_decision_due_at',
+        'late_notified_at', 'cancel_request_status', 'cancel_request_due_at', 'updated_at',
+    ])
 
     MissionStatusHistory.objects.create(
         mission=mission,
@@ -556,24 +758,193 @@ def continue_expired_mission(mission, *, new_deadline, changed_by) -> dict:
         reason=f'Échéance prolongée ({old_deadline.isoformat()} → {new_deadline.isoformat()})',
     )
 
-    from apps.notifications.services import create_notification
-    create_notification(
+    label = new_deadline.astimezone(timezone.get_current_timezone()).strftime('%d/%m/%Y %H:%M')
+    _notify(
         mission.client,
         'mission_extended',
         'Mission prolongée',
-        f'La mission « {mission.title} » a été prolongée jusqu\'au {new_deadline.strftime("%d/%m/%Y %H:%M")}.',
-        mission=mission,
+        f'La mission « {mission.title} » a été prolongée jusqu\'au {label}.',
+        mission,
     )
-    if mission.provider:
-        create_notification(
-            mission.provider,
-            'mission_extended',
-            'Mission prolongée',
-            f'Le client a prolongé la mission « {mission.title} ».',
-            mission=mission,
-        )
-
+    _notify(
+        provider_side_user(mission),
+        'mission_extended',
+        'Mission prolongée',
+        f'Le client a prolongé la mission « {mission.title} » jusqu\'au {label}.',
+        mission,
+    )
     return {'ok': True, 'deadline': new_deadline.isoformat()}
+
+
+def request_late_cancellation(mission, *, requested_by, reason: str = '') -> dict:
+    """Le client demande l'annulation d'une mission en cours dont l'échéance est dépassée."""
+    if mission.status != Mission.Status.IN_PROGRESS:
+        return {'ok': False, 'error': 'Seule une mission en cours peut faire l\'objet de cette demande'}
+    if mission.deadline >= timezone.now():
+        return {
+            'ok': False,
+            'error': 'L\'échéance n\'est pas dépassée : ouvrez un litige pour annuler une mission en cours.',
+            'dispute_required': True,
+        }
+    if mission.cancel_request_status == Mission.CancelRequestStatus.PENDING:
+        return {'ok': False, 'error': 'Une demande d\'annulation est déjà en attente'}
+
+    provider = provider_side_user(mission)
+    if not provider:
+        return {'ok': False, 'error': 'Aucun prestataire à consulter'}
+
+    now = timezone.now()
+    mission.cancel_request_status = Mission.CancelRequestStatus.PENDING
+    mission.cancel_requested_at = now
+    mission.cancel_request_due_at = now + timedelta(hours=PROVIDER_CANCEL_RESPONSE_HOURS)
+    mission.cancel_request_reason = (reason or '').strip()[:1000]
+    mission.save(update_fields=[
+        'cancel_request_status', 'cancel_requested_at', 'cancel_request_due_at',
+        'cancel_request_reason', 'updated_at',
+    ])
+
+    MissionStatusHistory.objects.create(
+        mission=mission,
+        old_status=mission.status,
+        new_status=mission.status,
+        changed_by=requested_by,
+        reason=f'Demande d\'annulation pour retard. {mission.cancel_request_reason}'.strip(),
+    )
+
+    _notify(
+        provider,
+        'cancel_requested',
+        'Demande d\'annulation',
+        (
+            f'Le client demande l\'annulation de « {mission.title} » (échéance dépassée). '
+            f'Répondez sous {PROVIDER_CANCEL_RESPONSE_HOURS} h : sans réponse ou en cas de refus, '
+            f'un litige est ouvert.'
+        ),
+        mission,
+        priority='high',
+    )
+    return {'ok': True, 'due_at': mission.cancel_request_due_at.isoformat()}
+
+
+def respond_late_cancellation(mission, *, responder, accept: bool, message: str = '') -> dict:
+    """Réponse du prestataire : accepter l'annulation ou la refuser (litige)."""
+    if mission.cancel_request_status != Mission.CancelRequestStatus.PENDING:
+        return {'ok': False, 'error': 'Aucune demande d\'annulation en attente'}
+    provider = provider_side_user(mission)
+    if not provider or provider.id != getattr(responder, 'id', None):
+        return {'ok': False, 'error': 'Seul le prestataire de la mission peut répondre'}
+
+    if accept:
+        result = _finalize_cancel_with_refunds(
+            mission,
+            changed_by=responder,
+            reason='Annulation acceptée par le prestataire après dépassement de l\'échéance',
+            new_status=Mission.Status.CANCELLED,
+            deposit_penalty_rate=LATE_DEPOSIT_PENALTY_RATE,
+        )
+        return {**result, 'accepted': True}
+
+    mission.cancel_request_status = Mission.CancelRequestStatus.REFUSED
+    mission.cancel_request_due_at = None
+    mission.save(update_fields=['cancel_request_status', 'cancel_request_due_at', 'updated_at'])
+    dispute = open_late_dispute(
+        mission,
+        note=f'Le prestataire a refusé l\'annulation. {(message or "").strip()}'.strip(),
+    )
+    return {'ok': True, 'accepted': False, 'dispute_id': str(dispute.id) if dispute else None}
+
+
+def open_late_dispute(mission, *, note: str = ''):
+    """Ouvre un litige « retard » au nom du client (demande d'annulation refusée ou sans réponse)."""
+    from apps.disputes.models import Dispute
+
+    if mission.disputes.filter(status__in=OPEN_DISPUTE_STATUSES).exists():
+        return mission.disputes.filter(status__in=OPEN_DISPUTE_STATUSES).first()
+
+    defendant = provider_side_user(mission)
+    if not defendant:
+        return None
+
+    old_status = mission.status
+    mission.status_before_dispute = old_status
+    mission.status = Mission.Status.DISPUTED
+    mission.save(update_fields=['status', 'status_before_dispute', 'updated_at'])
+    MissionStatusHistory.objects.create(
+        mission=mission,
+        old_status=old_status,
+        new_status=Mission.Status.DISPUTED,
+        changed_by=mission.client,
+        reason=f'Litige ouvert automatiquement (retard). {note}'.strip(),
+    )
+
+    description = 'Mission en cours non terminée avant l\'échéance ; le client a demandé l\'annulation.'
+    if mission.cancel_request_reason:
+        description += f' Motif du client : {mission.cancel_request_reason}'
+    if note:
+        description += f' {note}'
+
+    dispute = Dispute.objects.create(
+        mission=mission,
+        plaintiff=mission.client,
+        defendant=defendant,
+        reason=Dispute.Reason.LATE_DELIVERY,
+        description=description,
+        requested_resolution='Annulation de la mission et remboursement du client',
+        status=Dispute.Status.PENDING_EVIDENCE,
+        evidence_deadline=timezone.now() + timedelta(hours=72),
+    )
+
+    for user in (mission.client, defendant):
+        _notify(
+            user,
+            'dispute_opened',
+            'Litige ouvert',
+            (
+                f'Un litige a été ouvert pour « {mission.title} » : le paiement reste gelé '
+                f'jusqu\'à la décision du médiateur. Ajoutez vos preuves sous 72 h.'
+            ),
+            mission,
+            dispute=dispute,
+            priority='high',
+        )
+    return dispute
+
+
+def retry_pending_refunds() -> dict:
+    """Relance les remboursements client en échec ; alerte les admins après plusieurs échecs."""
+    from apps.escrow.services import escrow_service
+
+    stats = {'candidates': 0, 'succeeded': 0, 'failed': 0}
+    for mission in Mission.objects.filter(refund_pending=True).select_related('client'):
+        stats['candidates'] += 1
+        result = escrow_service.refund_client(
+            mission,
+            reason=f'Nouvelle tentative de remboursement — mission « {mission.title} »',
+        )
+        if result and not result.get('failed'):
+            mission.refund_pending = False
+            mission.refund_last_error = ''
+            mission.save(update_fields=['refund_pending', 'refund_last_error', 'updated_at'])
+            stats['succeeded'] += 1
+            continue
+
+        mark_refund_failed(mission, (result or {}).get('error', 'Remboursement impossible'))
+        stats['failed'] += 1
+        if mission.refund_attempts == REFUND_ALERT_ATTEMPTS:
+            from apps.users.models import User
+            for admin in User.objects.filter(is_staff=True, is_active=True):
+                _notify(
+                    admin,
+                    'refund_failed',
+                    'Remboursement bloqué',
+                    (
+                        f'Le remboursement de « {mission.title} » a échoué {mission.refund_attempts} fois '
+                        f'({mission.refund_last_error}). Intervention manuelle requise.'
+                    ),
+                    mission,
+                    priority='high',
+                )
+    return stats
 
 
 def purge_old_completed_missions(*, retention_days: int = COMPLETED_RETENTION_DAYS, dry_run: bool = False) -> dict:

@@ -1,21 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, RefreshControl } from 'react-native';
 import { router } from 'expo-router';
-import { DISPUTE_STATUS_LABELS, getMyDisputes } from '../../src/api/disputes';
-import { Badge, Card, EmptyState, Loader } from '../../src/components/ui';
+import { DISPUTE_REASONS, DISPUTE_STATUS_LABELS, getMyDisputes } from '../../src/api/disputes';
+import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { PageHeader } from '../../src/components/widgets';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  InfoBanner,
+  ListRow,
+  Panel,
+  StatStrip,
+  StatusPill,
+  type Tone,
+} from '../../src/components/premium';
+import { formatXOF } from '../../src/constants/africa';
 import { colors, spacing } from '../../src/constants/theme';
 import type { Dispute } from '../../src/types';
 
-const STATUS_TONE: Record<string, 'success' | 'warning' | 'danger' | 'info' | 'default'> = {
+const STATUS_TONE: Record<string, Tone> = {
   open: 'warning',
   under_review: 'info',
   pending_evidence: 'warning',
   arbitration: 'info',
   resolved: 'success',
-  closed: 'default',
+  appealed: 'violet',
+  closed: 'neutral',
 };
+
+const CLOSED = ['resolved', 'closed'];
+
+function reasonLabel(id: string) {
+  return DISPUTE_REASONS.find((r) => r.id === id)?.label || id;
+}
 
 export default function DisputesScreen() {
   const [items, setItems] = useState<Dispute[]>([]);
@@ -37,47 +55,73 @@ export default function DisputesScreen() {
     load();
   }, [load]);
 
-  if (loading) {
-    return (
-      <AppLayout>
-        <PageHeader title="Litiges" subtitle="Suivi de vos réclamations" />
-        <Loader />
-      </AppLayout>
-    );
-  }
+  const counts = useMemo(() => ({
+    open: items.filter((d) => !CLOSED.includes(d.status)).length,
+    resolved: items.filter((d) => d.status === 'resolved').length,
+    evidence: items.reduce((s, d) => s + (d.evidence_count ?? 0), 0),
+  }), [items]);
 
   return (
     <AppLayout scroll={false}>
-      <PageHeader title="Litiges" subtitle="Suivi de vos réclamations" />
+      <PageHeader title="Litiges" subtitle="Vos réclamations et leur suivi par la médiation BlockTask." />
 
-      <FlatList
-        style={{ flex: 1 }}
-        data={items}
-        keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-        ListEmptyComponent={<EmptyState message="Aucun litige. Tout va bien !" />}
-        renderItem={({ item }) => (
-          <Pressable onPress={() => router.push(`/disputes/${item.id}`)}>
-            <Card>
-              <View style={styles.top}>
-                <Text style={styles.title} numberOfLines={2}>{item.mission_title}</Text>
-                <Badge label={DISPUTE_STATUS_LABELS[item.status] || item.status} tone={STATUS_TONE[item.status] || 'default'} />
-              </View>
-              <Text style={styles.reason}>{item.description}</Text>
-              <Text style={styles.meta}>
-                {item.evidence_count ?? 0} preuve(s) • {new Date(item.created_at).toLocaleDateString('fr-FR')}
-              </Text>
-            </Card>
-          </Pressable>
-        )}
-      />
+      {loading ? (
+        <Loader />
+      ) : (
+        <FlatList
+          style={{ flex: 1 }}
+          data={items}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ paddingBottom: spacing.xl }}
+          refreshControl={(
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.primary}
+              onRefresh={() => { setRefreshing(true); load(); }}
+            />
+          )}
+          ListHeaderComponent={items.length > 0 ? (
+            <>
+              <StatStrip
+                items={[
+                  { icon: 'alert-circle', value: counts.open, label: 'En cours' },
+                  { icon: 'checkmark-done', value: counts.resolved, label: 'Résolus' },
+                  { icon: 'images', value: counts.evidence, label: 'Preuves' },
+                ]}
+              />
+              <InfoBanner
+                icon="lock-closed"
+                text="Pendant un litige, le paiement reste bloqué en escrow jusqu'à la décision du médiateur."
+              />
+            </>
+          ) : undefined}
+          ListEmptyComponent={(
+            <Panel>
+              <PremiumEmpty
+                icon="shield-checkmark"
+                title="Aucun litige"
+                text="Tout va bien. En cas de problème sur une mission, ouvrez un litige depuis la page de la mission."
+                actionLabel="Voir mes missions"
+                onAction={() => router.push('/(tabs)/missions')}
+              />
+            </Panel>
+          )}
+          renderItem={({ item }) => (
+            <Panel style={{ paddingVertical: 2, marginBottom: spacing.sm }}>
+              <ListRow
+                leading={<Avatar icon="alert-circle" size={44} />}
+                title={item.mission_title}
+                subtitle={reasonLabel(item.reason)}
+                meta={`${item.evidence_count ?? 0} preuve(s) · ouvert le ${new Date(item.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}`}
+                pill={<StatusPill label={DISPUTE_STATUS_LABELS[item.status] || item.status} tone={STATUS_TONE[item.status] || 'neutral'} />}
+                value={item.mission_budget ? formatXOF(item.mission_budget) : null}
+                last
+                onPress={() => router.push(`/disputes/${item.id}`)}
+              />
+            </Panel>
+          )}
+        />
+      )}
     </AppLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  title: { flex: 1, fontWeight: '700', fontSize: 16, color: colors.text },
-  reason: { color: colors.text, marginTop: 6, lineHeight: 20 },
-  meta: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
-});

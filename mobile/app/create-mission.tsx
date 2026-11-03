@@ -33,6 +33,7 @@ import { colors, radius, spacing } from '../src/constants/theme';
 import { DynamicFormField } from '../src/components/DynamicFormField';
 import { NetworkBanner } from '../src/components/NetworkBanner';
 import { ApiError } from '../src/api/client';
+import { AddressAutocomplete, type AddressSelection } from '../src/components/AddressAutocomplete';
 
 const OPERATOR_OPTIONS = MOBILE_MONEY_OPERATORS.map((o) => ({ id: o.id, label: o.name, color: o.color }));
 const STEPS = ['Détails', 'Adresses', 'Options', 'Paiement'];
@@ -49,6 +50,10 @@ interface FormState {
   delivery_contact_name: string;
   delivery_contact_phone: string;
   service_location: string;
+  pickup_latitude: number | null;
+  pickup_longitude: number | null;
+  delivery_latitude: number | null;
+  delivery_longitude: number | null;
   date: string;
   start_time: string;
   end_time: string;
@@ -70,6 +75,10 @@ const INITIAL: FormState = {
   delivery_contact_name: '',
   delivery_contact_phone: '',
   service_location: '',
+  pickup_latitude: null,
+  pickup_longitude: null,
+  delivery_latitude: null,
+  delivery_longitude: null,
   date: '',
   start_time: '09:00',
   end_time: '',
@@ -356,13 +365,21 @@ export default function CreateMissionScreen() {
     const phoneDigits = form.phone.replace(/\s/g, '');
     const merchandiseValue = Number(form.merchandise_value);
 
-    let locations: Record<string, string> = {};
+    let locations: Record<string, string | number | null | undefined> = {};
     if (config.showsServiceLocation) {
-      locations = { delivery_address: form.service_location.trim() };
+      locations = {
+        delivery_address: form.service_location.trim(),
+        delivery_latitude: form.delivery_latitude,
+        delivery_longitude: form.delivery_longitude,
+      };
     } else {
       locations = {
         pickup_address: form.pickup_address.trim(),
+        pickup_latitude: form.pickup_latitude,
+        pickup_longitude: form.pickup_longitude,
         delivery_address: form.delivery_address.trim(),
+        delivery_latitude: form.delivery_latitude,
+        delivery_longitude: form.delivery_longitude,
         pickup_contact_name: form.pickup_contact_name.trim(),
         pickup_contact_phone: form.pickup_contact_phone.trim(),
         delivery_contact_name: form.delivery_contact_name.trim(),
@@ -424,9 +441,18 @@ export default function CreateMissionScreen() {
         custom_data: serializableCustom,
       });
 
+      let failedUploads = 0;
       for (const upload of fileUploads) {
-        await uploadMissionMedia(mission.id, upload.file, upload.fieldName, upload.label);
+        try {
+          await uploadMissionMedia(mission.id, upload.file, upload.fieldName, upload.label);
+        } catch (uploadErr) {
+          failedUploads += 1;
+          console.warn('[BlockTask] Upload photo mission échoué', uploadErr);
+        }
       }
+      const uploadNote = failedUploads
+        ? `\n\n${failedUploads} photo(s) n'ont pas pu être envoyées : ajoutez-les depuis la page de la mission.`
+        : '';
 
       const goToMission = () => {
         router.replace('/(tabs)/missions');
@@ -434,14 +460,14 @@ export default function CreateMissionScreen() {
       };
 
       if (!mission.payment_id) {
-        Alert.alert('Mission créée', 'Paiement introuvable, à financer plus tard.', [
+        Alert.alert('Mission créée', `Paiement introuvable, à financer plus tard.${uploadNote}`, [
           { text: 'Voir mes missions', onPress: () => router.replace('/(tabs)/missions') },
           { text: 'Voir la mission', onPress: goToMission },
         ]);
         return;
       }
       await confirmPayment(mission.payment_id, form.otp.trim());
-      Alert.alert('Succès', 'Mission créée et financée (fonds bloqués en escrow).', [
+      Alert.alert('Succès', `Mission créée et financée (fonds bloqués en escrow).${uploadNote}`, [
         { text: 'Voir mes missions', onPress: () => router.replace('/(tabs)/missions') },
         { text: 'Voir la mission', onPress: goToMission },
       ]);
@@ -458,10 +484,11 @@ export default function CreateMissionScreen() {
   };
 
   return (
-    <AppLayout>
+    <AppLayout showBack title="Nouvelle mission">
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {isEnterprise ? <EnterpriseMissionsNav active="create" /> : null}
-        <Text style={styles.h1}>Nouvelle mission</Text>
+        <Text style={styles.h1}>Créer une mission</Text>
+        <Text style={styles.subtitle}>Décrivez le besoin, sécurisez le paiement, publiez.</Text>
 
         <View style={styles.stepperWrap}>
           <ProgressStepper
@@ -530,19 +557,45 @@ export default function CreateMissionScreen() {
 
             {config.showsServiceLocation ? (
               <>
-                <FieldLabel>{config.locationLabel} *</FieldLabel>
-                <Input
+                <AddressAutocomplete
+                  label={`${config.locationLabel} *`}
                   placeholder="Ex: Bamako, quartier, rue, immeuble, apt"
                   value={form.service_location}
-                  onChangeText={(v) => update('service_location', v)}
+                  onChangeText={(v) => {
+                    update('service_location', v);
+                    setForm((prev) => ({ ...prev, delivery_latitude: null, delivery_longitude: null }));
+                  }}
+                  onPlaceSelected={(p: AddressSelection) => {
+                    setForm((prev) => ({
+                      ...prev,
+                      service_location: p.address,
+                      delivery_latitude: p.latitude ?? null,
+                      delivery_longitude: p.longitude ?? null,
+                    }));
+                  }}
                 />
               </>
             ) : (
               <>
                 {config.requiresPickup ? (
                   <>
-                    <FieldLabel>Adresse de départ *</FieldLabel>
-                    <Input placeholder="Point de retrait" value={form.pickup_address} onChangeText={(v) => update('pickup_address', v)} />
+                    <AddressAutocomplete
+                      label="Adresse de départ *"
+                      placeholder="Point de retrait"
+                      value={form.pickup_address}
+                      onChangeText={(v) => {
+                        update('pickup_address', v);
+                        setForm((prev) => ({ ...prev, pickup_latitude: null, pickup_longitude: null }));
+                      }}
+                      onPlaceSelected={(p: AddressSelection) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          pickup_address: p.address,
+                          pickup_latitude: p.latitude ?? null,
+                          pickup_longitude: p.longitude ?? null,
+                        }));
+                      }}
+                    />
                     {config.showContacts && (
                       <>
                         <Input placeholder="Contact départ (nom)" value={form.pickup_contact_name} onChangeText={(v) => update('pickup_contact_name', v)} />
@@ -553,8 +606,23 @@ export default function CreateMissionScreen() {
                 ) : null}
                 {config.requiresDelivery ? (
                   <>
-                    <FieldLabel>Adresse d'arrivée *</FieldLabel>
-                    <Input placeholder="Point de livraison" value={form.delivery_address} onChangeText={(v) => update('delivery_address', v)} />
+                    <AddressAutocomplete
+                      label="Adresse d'arrivée *"
+                      placeholder="Point de livraison"
+                      value={form.delivery_address}
+                      onChangeText={(v) => {
+                        update('delivery_address', v);
+                        setForm((prev) => ({ ...prev, delivery_latitude: null, delivery_longitude: null }));
+                      }}
+                      onPlaceSelected={(p: AddressSelection) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          delivery_address: p.address,
+                          delivery_latitude: p.latitude ?? null,
+                          delivery_longitude: p.longitude ?? null,
+                        }));
+                      }}
+                    />
                     {config.showContacts && (
                       <>
                         <Input placeholder="Contact arrivée (nom)" value={form.delivery_contact_name} onChangeText={(v) => update('delivery_contact_name', v)} />
@@ -786,25 +854,26 @@ function RecapRow({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: spacing.md },
+  h1: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.md, marginTop: 4, lineHeight: 20 },
   stepperWrap: { marginBottom: spacing.md },
-  stepTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
+  stepTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: spacing.sm, letterSpacing: -0.2 },
   hint: { color: colors.textMuted, fontSize: 12, marginTop: 4, marginBottom: spacing.sm },
   rulesBox: {
-    backgroundColor: '#f0f9ff',
-    borderColor: '#bae6fd',
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryLight,
     borderWidth: 1,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.md,
     marginBottom: spacing.sm,
   },
-  rulesTitle: { fontWeight: '700', color: '#0c4a6e', fontSize: 13, marginBottom: 4 },
-  rulesText: { color: '#0369a1', fontSize: 12, lineHeight: 18 },
-  rulesTags: { color: '#0284c7', fontSize: 11, marginTop: 6, fontWeight: '600' },
+  rulesTitle: { fontWeight: '700', color: colors.primaryDark, fontSize: 13, marginBottom: 4 },
+  rulesText: { color: colors.text, fontSize: 12, lineHeight: 18 },
+  rulesTags: { color: colors.primary, fontSize: 11, marginTop: 6, fontWeight: '600' },
   depositPreview: {
-    backgroundColor: '#fef3c7',
-    borderRadius: radius.sm,
-    padding: spacing.sm,
+    backgroundColor: colors.warningLight,
+    borderRadius: radius.lg,
+    padding: spacing.md,
     marginBottom: spacing.sm,
   },
   depositPreviewLabel: { fontSize: 12, color: '#92400e', fontWeight: '600' },
@@ -815,15 +884,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 13,
-    backgroundColor: colors.surface,
+    paddingVertical: 14,
+    backgroundColor: colors.surfaceAlt,
     marginBottom: spacing.sm,
   },
-  selectText: { fontSize: 15, color: colors.text },
+  selectText: { fontSize: 15, color: colors.text, flex: 1 },
   selectDisabled: { opacity: 0.65 },
-  selectChevron: { color: colors.textMuted, fontSize: 14 },
+  selectChevron: { color: colors.textMuted, fontSize: 14, marginLeft: 8 },
   emptyCats: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
   timeRow: { flexDirection: 'row', gap: spacing.sm },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10 },
@@ -831,7 +900,7 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 22,
     height: 22,
-    borderRadius: 6,
+    borderRadius: 7,
     borderWidth: 2,
     borderColor: colors.border,
     alignItems: 'center',
@@ -842,29 +911,47 @@ const styles = StyleSheet.create({
   checkmark: { color: '#fff', fontSize: 13, fontWeight: '800' },
   checkLabel: { fontSize: 14.5, color: colors.text, flex: 1 },
   checkLabelLocked: { color: colors.textMuted },
-  recap: { marginTop: spacing.md, backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, padding: spacing.md },
-  recapTitle: { fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  recapRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
+  recap: {
+    marginTop: spacing.md,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+  },
+  recapTitle: { fontWeight: '800', color: colors.text, marginBottom: spacing.sm },
+  recapRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   recapLabel: { color: colors.textMuted, fontSize: 13 },
-  recapValue: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  feeBox: { backgroundColor: '#f0faf4', borderColor: colors.primary, borderWidth: 1, borderRadius: radius.sm, padding: spacing.md, marginVertical: spacing.sm },
-  feeRow: { fontWeight: '700', color: colors.text, fontSize: 15 },
+  recapValue: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  feeBox: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginVertical: spacing.sm,
+  },
+  feeRow: { fontWeight: '800', color: colors.text, fontSize: 15 },
   feeMuted: { color: colors.textMuted, marginTop: 4, fontSize: 13 },
-  navRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.lg, maxHeight: '76%' },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
+  navRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.lg },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,13,18,0.55)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: spacing.lg,
+    maxHeight: '76%',
+  },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginBottom: spacing.md, letterSpacing: -0.2 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   catItem: {
     width: '47%',
     flexGrow: 1,
     padding: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   catItemActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  catLabel: { fontSize: 13.5, color: colors.text },
+  catLabel: { fontSize: 13.5, color: colors.text, fontWeight: '600' },
   catHint: { fontSize: 10, color: colors.primary, marginTop: 4, fontWeight: '600' },
 });

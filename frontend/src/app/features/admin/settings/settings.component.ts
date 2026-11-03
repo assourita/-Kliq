@@ -1,14 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { FormsModule } from '@angular/forms';
 import { AdminService, PlatformSettings } from '../../../core/services/admin.service';
 
@@ -18,133 +13,154 @@ import { AdminService, PlatformSettings } from '../../../core/services/admin.ser
   imports: [
     CommonModule,
     RouterModule,
-    MatCardModule,
-    MatButtonModule,
     MatIconModule,
     MatSlideToggleModule,
-    MatFormFieldModule,
-    MatInputModule,
     MatSnackBarModule,
-    MatProgressSpinnerModule,
     FormsModule,
   ],
   template: `
-    <div class="settings-container">
-      <div class="page-header">
-        <h1>Paramètres</h1>
-        <p>Configuration de la plateforme BlockTask</p>
-        <span class="updated-at" *ngIf="settings.updated_at">
-          Dernière mise à jour : {{ settings.updated_at | date:'dd/MM/yyyy HH:mm' }}
-        </span>
-      </div>
+    <div class="bt-page st">
+      <header class="bt-page-head">
+        <div>
+          <span class="bt-eyebrow">Plateforme</span>
+          <h1>Paramètres</h1>
+          <p>
+            Règles globales appliquées à tous les espaces BlockTask.
+            <ng-container *ngIf="settings.updated_at">Dernière mise à jour le {{ settings.updated_at | date:'d MMM y à HH:mm' }}.</ng-container>
+          </p>
+        </div>
+      </header>
 
-      <div class="loading" *ngIf="loading">
-        <mat-spinner diameter="36"></mat-spinner>
-        <p>Chargement des paramètres...</p>
+      <div class="bt-panel" *ngIf="loading">
+        <div class="st-skel" *ngFor="let i of [1,2,3]"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
       </div>
 
       <ng-container *ngIf="!loading">
-        <div class="settings-grid">
-          <mat-card class="settings-card">
-            <h2><mat-icon>settings</mat-icon> Général</h2>
-            <div class="setting-item">
+        <section class="bt-panel st-sec">
+          <div class="st-sec__intro">
+            <h2>Accès à la plateforme</h2>
+            <p>Contrôle des inscriptions et de la disponibilité du service.</p>
+          </div>
+          <div class="st-sec__body">
+            <div class="st-row">
               <div>
                 <strong>Mode maintenance</strong>
-                <p>Bloque les nouvelles inscriptions</p>
+                <p>Bloque les nouvelles inscriptions pendant une intervention.</p>
               </div>
-              <mat-slide-toggle [(ngModel)]="settings.maintenance_mode" color="primary"></mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="settings.maintenance_mode" color="primary" aria-label="Mode maintenance"></mat-slide-toggle>
             </div>
-            <div class="setting-item">
+            <div class="st-row">
               <div>
                 <strong>Inscriptions ouvertes</strong>
-                <p>Autoriser la création de comptes</p>
+                <p>Autorise la création de nouveaux comptes.</p>
               </div>
-              <mat-slide-toggle [(ngModel)]="settings.registration_open" color="primary"></mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="settings.registration_open" color="primary" aria-label="Inscriptions ouvertes"></mat-slide-toggle>
             </div>
-            <div class="setting-item">
+            <div class="st-row">
               <div>
                 <strong>Notifications email</strong>
-                <p>Emails transactionnels et alertes</p>
+                <p>Emails transactionnels et alertes envoyés aux utilisateurs.</p>
               </div>
-              <mat-slide-toggle [(ngModel)]="settings.email_notifications" color="primary"></mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="settings.email_notifications" color="primary" aria-label="Notifications email"></mat-slide-toggle>
             </div>
-          </mat-card>
+          </div>
+        </section>
 
-          <mat-card class="settings-card">
-            <h2><mat-icon>attach_money</mat-icon> Paiements</h2>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Frais de service (%)</mat-label>
-              <input matInput type="number" min="0" max="100" step="0.5" [(ngModel)]="settings.service_fee_percent"/>
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Devise par défaut</mat-label>
-              <input matInput [(ngModel)]="settings.default_currency"/>
-            </mat-form-field>
-          </mat-card>
+        <section class="bt-panel st-sec">
+          <div class="st-sec__intro">
+            <h2>Paiements</h2>
+            <p>Commission prélevée par BlockTask sur chaque mission et devise d'affichage.</p>
+          </div>
+          <div class="st-sec__body st-fields">
+            <label class="st-f">
+              <span>Frais de service</span>
+              <div class="st-input st-input--suffix">
+                <input type="number" min="0" max="100" step="0.5" [(ngModel)]="settings.service_fee_percent" />
+                <em>%</em>
+              </div>
+              <small>Appliqués au montant de la mission.</small>
+            </label>
+            <label class="st-f">
+              <span>Devise par défaut</span>
+              <div class="st-input"><input [(ngModel)]="settings.default_currency" /></div>
+              <small>Exemple : FCFA.</small>
+            </label>
+          </div>
+        </section>
 
-          <mat-card class="settings-card">
-            <h2><mat-icon>security</mat-icon> Sécurité</h2>
-            <div class="setting-item">
+        <section class="bt-panel st-sec">
+          <div class="st-sec__intro">
+            <h2>Sécurité et conformité</h2>
+            <p>Exigences d'identité et d'authentification.</p>
+          </div>
+          <div class="st-sec__body">
+            <div class="st-row">
               <div>
-                <strong>2FA obligatoire pour admin</strong>
-                <p>Exiger l'authentification à deux facteurs</p>
+                <strong>Double authentification pour les admins</strong>
+                <p>Exige un second facteur à la connexion d'un administrateur.</p>
               </div>
-              <mat-slide-toggle [(ngModel)]="settings.require_2fa_admin" color="primary"></mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="settings.require_2fa_admin" color="primary" aria-label="2FA admin"></mat-slide-toggle>
             </div>
-            <div class="setting-item">
+            <div class="st-row">
               <div>
                 <strong>KYC obligatoire</strong>
-                <p>Validation admin requise avant accès plateforme</p>
+                <p>Validation de l'identité par un administrateur avant l'accès aux fonctions de paiement.</p>
               </div>
-              <mat-slide-toggle [(ngModel)]="settings.require_kyc" color="primary"></mat-slide-toggle>
+              <mat-slide-toggle [(ngModel)]="settings.require_kyc" color="primary" aria-label="KYC obligatoire"></mat-slide-toggle>
             </div>
-          </mat-card>
-        </div>
+          </div>
+        </section>
 
-        <div class="actions">
-          <button mat-stroked-button type="button" (click)="loadSettings()" [disabled]="saving">
-            <mat-icon>refresh</mat-icon> Réinitialiser
-          </button>
-          <button mat-raised-button color="primary" (click)="saveSettings()" [disabled]="saving">
-            <mat-spinner *ngIf="saving" diameter="18"></mat-spinner>
-            <mat-icon *ngIf="!saving">save</mat-icon>
-            {{ saving ? 'Enregistrement...' : 'Sauvegarder' }}
-          </button>
+        <div class="st-bar">
+          <span>Les modifications s'appliquent après enregistrement.</span>
+          <div class="st-bar__actions">
+            <button type="button" class="bt-btn" (click)="loadSettings()" [disabled]="saving">Annuler les modifications</button>
+            <button type="button" class="bt-btn bt-btn--primary" (click)="saveSettings()" [disabled]="saving">
+              <mat-icon>check</mat-icon> {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+          </div>
         </div>
       </ng-container>
     </div>
   `,
   styles: [`
-    .settings-container { padding: 24px; max-width: 1400px; margin: 0 auto; }
-    .page-header {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-      color: white; padding: 32px; border-radius: 16px; margin-bottom: 24px;
-      h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
-      p { margin: 0; font-size: 16px; opacity: 0.9; }
-      .updated-at { display: block; margin-top: 10px; font-size: 12px; opacity: 0.75; }
+    .st { max-width: 1000px; gap: 16px; }
+    .st-sec { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; }
+    .st-sec__intro {
+      h2 { margin: 0; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 4px 0 0; font-size: 13px; color: var(--bt-muted); line-height: 1.5; }
     }
-    .loading { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px; color: #6b7280; }
-    .settings-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 24px; }
-    .settings-card {
-      padding: 24px;
-      h2 {
-        display: flex; align-items: center; gap: 8px; margin: 0 0 20px;
-        font-size: 18px; color: #1f2937;
-        mat-icon { color: #3CB371; }
-      }
+    .st-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0;
+      border-bottom: 1px solid var(--bt-border);
+      &:first-child { padding-top: 0; }
+      &:last-child { border-bottom: none; padding-bottom: 0; }
+      strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--bt-ink); }
+      p { margin: 2px 0 0; font-size: 12.5px; color: var(--bt-muted); }
     }
-    .setting-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 16px;
-      padding: 14px 0; border-bottom: 1px solid #e5e7eb;
-      &:last-child { border-bottom: none; }
-      strong { display: block; font-size: 14px; color: #111827; }
-      p { margin: 4px 0 0; font-size: 12px; color: #6b7280; }
+    .st-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .st-f { display: flex; flex-direction: column; gap: 6px;
+      > span { font-size: 12.5px; font-weight: 600; color: var(--bt-ink); }
+      small { font-size: 12px; color: var(--bt-subtle); }
     }
-    .full-width { width: 100%; margin-bottom: 12px; }
-    .actions { display: flex; justify-content: flex-end; gap: 12px;
-      button { display: flex; align-items: center; gap: 8px; }
+    .st-input { display: flex; align-items: center; height: 38px; border: 1px solid var(--bt-border-strong); border-radius: 10px; background: #fff;
+      box-shadow: var(--bt-shadow-xs); overflow: hidden;
+      &:focus-within { border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
+      input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; padding: 0 12px; font: inherit; font-size: 13.5px; color: var(--bt-ink); background: transparent; }
+      em { font-style: normal; padding: 0 12px; height: 100%; display: flex; align-items: center; color: var(--bt-muted);
+        background: var(--bt-surface-sunken); border-left: 1px solid var(--bt-border); font-size: 13px; }
     }
-    @media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } }
+    .st-bar { position: sticky; bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-pop);
+      > span { font-size: 13px; color: var(--bt-muted); }
+    }
+    .st-bar__actions { display: flex; gap: 8px; }
+    .st-skel { padding: 12px 0; display: flex; flex-direction: column; gap: 8px;
+      .bt-skeleton { height: 10px; width: 40%; }
+      .bt-skeleton + .bt-skeleton { width: 65%; } }
+    @media (max-width: 860px) {
+      .st-sec { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .st-fields { grid-template-columns: minmax(0, 1fr); }
+    }
   `],
 })
 export class AdminSettingsComponent implements OnInit {

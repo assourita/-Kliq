@@ -11,11 +11,8 @@ from apps.payments.models import Payment
 
 @pytest.fixture(scope='session')
 def django_db_setup():
-    from django.conf import settings
-    settings.DATABASES['default'] = {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': ':memory:',
-    }
+    # Uses the configured database as-is; each test runs in a rolled-back transaction.
+    pass
 
 
 @pytest.fixture

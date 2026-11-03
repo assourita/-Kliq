@@ -14,6 +14,7 @@
     "apply:remix": "node scripts/apply-config.js remix-vm",
     "apply:hardhat": "node scripts/apply-config.js hardhat",
     "remix:addresses": "node scripts/remix-set-addresses.js",
+    "remix:sepolia": "node scripts/remix-set-addresses.js --sepolia",
     "node": "hardhat node",
     "verify": "hardhat run scripts/verify.js --network sepolia",
     "export-abi": "hardhat run scripts/export-abi.js"

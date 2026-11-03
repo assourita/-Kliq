@@ -1,0 +1,279 @@
+/* ==========================================================
+   Harmonisation des pages historiques avec le design system.
+   Les styles de composants Angular sont encapsulés (sélecteurs
+   d'attributs) : ces règles ciblent les motifs récurrents et
+   utilisent !important sur l'apparence uniquement (pas la mise en page).
+   ========================================================== */
+
+main.content {
+  /* ---------- Titres de page ---------- */
+  .page-header h1 mat-icon,
+  .page-hero h1 mat-icon,
+  .missions-header h1 mat-icon {
+    display: none !important;
+  }
+
+  .page-header h1,
+  .page-hero h1 {
+    letter-spacing: -0.025em !important;
+  }
+
+  /* En-têtes de page : clairs partout (les anciens bandeaux violets sont retirés) */
+  .page-header {
+    background: transparent !important;
+    color: var(--bt-ink) !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+
+    &::before, &::after { display: none !important; }
+
+    p, .subtitle, .sub {
+      color: var(--bt-muted) !important;
+      opacity: 1 !important;
+    }
+
+    .chain-badge {
+      background: #fff !important;
+      border: 1px solid var(--bt-border) !important;
+      color: var(--bt-text) !important;
+    }
+
+    .chain-badge.connected {
+      background: var(--bt-success-soft) !important;
+      border-color: var(--bt-success-border) !important;
+      color: var(--bt-success-strong) !important;
+    }
+  }
+
+  /* ---------- Bandeaux sombres ---------- */
+  .page-hero,
+  .score-hero,
+  .welcome-section {
+    background:
+      radial-gradient(520px 220px at 100% 0%, rgba(47, 107, 255, 0.32), transparent 62%),
+      var(--bt-gradient) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--bt-shadow-hero) !important;
+    border: none !important;
+  }
+
+  .page-hero::before,
+  .page-hero::after,
+  .score-hero::before,
+  .welcome-section::before {
+    display: none !important;
+  }
+
+  /* ---------- Cartes de chiffres ---------- */
+  .stat-card,
+  .kpi,
+  .kpi-card,
+  .act-card,
+  .metric-card {
+    background: #fff !important;
+    border: 1px solid var(--bt-border) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--bt-shadow-xs) !important;
+    color: var(--bt-text) !important;
+    transform: none !important;
+  }
+
+  .kpi.highlight,
+  .stat-card.highlight,
+  .stat-card.primary {
+    background: var(--bt-navy-900) !important;
+    border-color: var(--bt-navy-900) !important;
+    color: #fff !important;
+
+    .val, .stat-value, .kpi-value { color: #fff !important; }
+    .lbl, .stat-label, .kpi-label { color: rgba(255, 255, 255, 0.7) !important; }
+    mat-icon { background: rgba(255, 255, 255, 0.1) !important; color: #fff !important; }
+  }
+
+  .stat-card:hover,
+  .kpi-card:hover,
+  .act-card:hover {
+    border-color: var(--bt-border-strong) !important;
+    box-shadow: var(--bt-shadow-card) !important;
+  }
+
+  .stat-icon,
+  .kpi-icon,
+  .kpi > mat-icon,
+  .act-card > mat-icon {
+    background: var(--bt-blue-soft) !important;
+    color: var(--bt-blue-strong) !important;
+    border-radius: 10px !important;
+  }
+
+  .stat-value,
+  .kpi-value,
+  .kpi .val,
+  .act-value,
+  .metric-val {
+    color: var(--bt-ink) !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.02em !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-label,
+  .kpi-label,
+  .kpi .lbl,
+  .act-label,
+  .metric-lbl {
+    color: var(--bt-muted) !important;
+    font-weight: 500 !important;
+  }
+
+  /* ---------- Cartes de section ---------- */
+  .section-card,
+  .side-card,
+  .form-card,
+  .table-card,
+  .filters-panel,
+  .chart-card {
+    border-radius: 14px !important;
+    border: 1px solid var(--bt-border) !important;
+    box-shadow: var(--bt-shadow-xs) !important;
+    background: #fff !important;
+  }
+
+  .section-title {
+    color: var(--bt-ink) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em;
+  }
+
+  /* ---------- Barres de filtres ---------- */
+  .filters,
+  .filters-bar,
+  .filter-bar {
+    border-radius: 14px !important;
+  }
+
+  input.field,
+  select.field,
+  textarea.field,
+  .field-input,
+  .form-input,
+  .filter-select,
+  .native-select,
+  .search-input {
+    border-radius: 10px !important;
+    border: 1px solid var(--bt-border-strong) !important;
+    background-color: #fff !important;
+    font-family: inherit !important;
+    color: var(--bt-ink) !important;
+    box-shadow: var(--bt-shadow-xs);
+    transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease);
+
+    &:focus {
+      outline: none !important;
+      border-color: var(--bt-blue) !important;
+      box-shadow: var(--bt-ring) !important;
+    }
+  }
+
+  /* Champ de recherche placé dans un conteneur déjà bordé */
+  :is(.search-wrap, .search-box, .search-bar, .search-container, .search-field, .searchbar) {
+    &:has(> .search-input, > input) {
+      border-color: var(--bt-border-strong) !important;
+      border-radius: 10px !important;
+      background: #fff !important;
+
+      &:focus-within {
+        border-color: var(--bt-blue) !important;
+        box-shadow: var(--bt-ring) !important;
+      }
+    }
+
+    > .search-input,
+    > input {
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      border-radius: 0 !important;
+
+      &:focus { box-shadow: none !important; }
+    }
+  }
+
+  .field-label,
+  .form-label {
+    color: var(--bt-ink) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+  }
+
+  /* ---------- Badges et pastilles ---------- */
+  .status-badge,
+  .status-chip,
+  .pill,
+  .badge {
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+  }
+
+  /* ---------- Onglets « maison » ---------- */
+  .tabs button.active,
+  .tabs .tab.active,
+  .tab-btn.active,
+  .source-tabs button.active,
+  .flow-tab.active {
+    background: var(--bt-navy-900) !important;
+    border-color: var(--bt-navy-900) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* ---------- États ---------- */
+  .empty,
+  .empty-state,
+  .empty-inline {
+    color: var(--bt-muted) !important;
+  }
+
+  .empty mat-icon,
+  .empty-state mat-icon {
+    color: var(--bt-subtle) !important;
+  }
+
+  .muted {
+    color: var(--bt-muted) !important;
+  }
+
+  /* ---------- Avatars ---------- */
+  .avatar:not(img),
+  .user-avatar,
+  .emp-avatar {
+    background: var(--bt-navy-900) !important;
+    color: #fff !important;
+  }
+
+  /* ---------- Tables natives ---------- */
+  table:not(.bt-table):not(.mat-mdc-table):not(.mat-calendar-table) {
+    th {
+      color: var(--bt-muted) !important;
+      font-weight: 500 !important;
+      font-size: 12px !important;
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+      background: #FAFBFC !important;
+      border-bottom: 1px solid var(--bt-border) !important;
+    }
+
+    td {
+      border-bottom-color: var(--bt-border) !important;
+      color: var(--bt-text);
+    }
+  }
+}

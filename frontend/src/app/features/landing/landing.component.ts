@@ -35,6 +35,9 @@ import {
 import { AssignMissionDialogComponent } from './assign-mission-dialog/assign-mission-dialog.component';
 import { ServiceCategoryDialogComponent } from './service-category-dialog/service-category-dialog.component';
 import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-dialog.component';
+import { mediaUrl } from '../../core/utils/media-url';
+import { categoryVisual } from '../../core/utils/category-visual';
+import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.component';
 
 @Component({
   selector: 'app-landing',
@@ -50,24 +53,21 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
     MatFormFieldModule,
     MatProgressSpinnerModule,
     MatDialogModule,
+    BrandMarkComponent,
   ],
   template: `
-    <div class="landing-container">
-      <!-- Garden Grid Style Header -->
+    <div class="lp">
+      <!-- Navigation (en-tête flottant) -->
       <nav class="gg-navbar" [class.scrolled]="isScrolled">
         <div class="nav-container">
           <div class="logo">
-            <button type="button" class="logo-btn" (click)="openLogoPreview($event)" aria-label="Voir le logo BlockTask">
-              <img
-                src="assets/images/logo-blocktask-header.png"
-                alt=""
-                class="logo-img" />
-            </button>
+            <a class="logo-mark" routerLink="/" aria-label="BlockTask — accueil">
+              <bt-brand-mark [size]="40"></bt-brand-mark>
+            </a>
             <a class="logo-text" routerLink="/" aria-label="BlockTask — accueil">BlockTask</a>
           </div>
 
           <div class="nav-right">
-            <!-- Menu sections -->
             <div class="nav-dd" [class.open]="menuOpen">
               <button type="button" class="nav-menu-btn" (click)="toggleMenu($event)">
                 <mat-icon>menu</mat-icon>
@@ -75,30 +75,32 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
                 <mat-icon class="chevron">expand_more</mat-icon>
               </button>
               <div class="nav-dd-panel" *ngIf="menuOpen" (click)="$event.stopPropagation()">
-                <a href="#services" (click)="closeNavDropdowns()">Services</a>
-                <a href="#missions" (click)="closeNavDropdowns()">Missions</a>
-                <a href="#taskers" (click)="closeNavDropdowns()">Prestataires</a>
-                <a href="#enterprises" (click)="closeNavDropdowns()">Entreprises</a>
-                <a href="#how-it-works" (click)="closeNavDropdowns()">Comment ça marche</a>
+                <a href="/#services" (click)="scrollToSection('services', $event)">Services</a>
+                <a href="/#missions" (click)="scrollToSection('missions', $event)">Missions</a>
+                <a href="/#taskers" (click)="scrollToSection('taskers', $event)">Prestataires</a>
+                <a href="/#enterprises" (click)="scrollToSection('enterprises', $event)">Entreprises</a>
+                <a href="/#how-it-works" (click)="scrollToSection('how-it-works', $event)">Comment ça marche</a>
               </div>
             </div>
 
-            <!-- Auth: profil connecté / Connexion invité -->
             <ng-container *ngIf="currentUser$ | async as user; else guestAuth">
               <div class="nav-dd profile-dd" [class.open]="profileOpen">
                 <button type="button" class="avatar-btn" (click)="toggleProfile($event)" [attr.aria-label]="'Profil ' + user.first_name">
-                  <img *ngIf="user.profile_picture; else landingInitials"
-                       [src]="user.profile_picture" class="avatar-img" [alt]="user.first_name" />
+                  <img *ngIf="avatarUrl(user.profile_picture); else landingInitials"
+                       [src]="avatarUrl(user.profile_picture)"
+                       class="avatar-img"
+                       [alt]="user.first_name"
+                       (error)="onAvatarImageError(user)" />
                   <ng-template #landingInitials>
                     <span class="avatar-initials">
-                      {{ ((user.first_name?.[0] || '') + (user.last_name?.[0] || '')) | uppercase }}
+                      {{ ((user.first_name[0] || '') + (user.last_name[0] || '')) | uppercase }}
                     </span>
                   </ng-template>
                 </button>
                 <div class="nav-dd-panel profile-panel" *ngIf="profileOpen" (click)="$event.stopPropagation()">
                   <div class="dp-user-info">
                     <div class="dp-avatar">
-                      {{ ((user.first_name?.[0] || '') + (user.last_name?.[0] || '')) | uppercase }}
+                      {{ ((user.first_name[0] || '') + (user.last_name[0] || '')) | uppercase }}
                     </div>
                     <div class="dp-user-text">
                       <div class="dp-name">{{ user.first_name }} {{ user.last_name }}</div>
@@ -131,495 +133,645 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       </nav>
 
       <!-- Hero -->
-      <section class="gg-hero">
-        <div class="hero-container">
-          <div class="hero-content">
-            <h1 class="hero-title">
-              <span class="hero-title-line">Tout faire,</span>
-              <span class="hero-title-line hero-title-line--accent">sans bouger</span>
-            </h1>
-            <p class="hero-subtitle">
-              Des prestataires de confiance pour vos missions au Mali — paiement sécurisé par escrow.
+      <section class="lp-hero">
+        <div class="lp-wrap lp-hero__inner">
+          <div class="lp-hero__copy">
+            <span class="lp-pill"><span class="lp-pill__dot"></span> Paiement protégé par escrow · Mali</span>
+            <h1>Déléguez vos missions à des prestataires vérifiés.</h1>
+            <p class="lp-lead">
+              Livraison, réparation, ménage, déménagement : publiez votre besoin, suivez l'intervention en direct
+              et ne payez qu'une fois le travail validé.
             </p>
 
-            <div class="hero-stats" *ngIf="stats">
-              <div class="hero-stat">
-                <span class="hero-stat-value">{{ stats.total_providers }}</span>
-                <span class="hero-stat-label">Prestataires</span>
+            <form class="lp-search" (submit)="$event.preventDefault(); onSearch()" role="search">
+              <mat-icon>search</mat-icon>
+              <input type="text" name="q" [(ngModel)]="searchQuery" placeholder="De quel service avez-vous besoin ?" aria-label="Rechercher un service" />
+              <button type="submit" class="lp-btn lp-btn--primary">Rechercher</button>
+            </form>
+
+            <div class="lp-suggest" *ngIf="popularCategories.length">
+              <span>Populaire :</span>
+              <button type="button" *ngFor="let cat of popularCategories | slice:0:4" (click)="searchByCategory(cat)">{{ cat }}</button>
               </div>
-              <div class="hero-stat-divider" aria-hidden="true"></div>
-              <div class="hero-stat">
-                <span class="hero-stat-value">{{ stats.open_missions }}</span>
-                <span class="hero-stat-label">Missions ouvertes</span>
+
+            <dl class="lp-stats" *ngIf="stats">
+              <div><dt>Prestataires</dt><dd>{{ stats.total_providers | number }}</dd></div>
+              <div><dt>Missions réalisées</dt><dd>{{ stats.completed_missions | number }}</dd></div>
+              <div><dt>Entreprises</dt><dd>{{ stats.total_enterprises | number }}</dd></div>
+            </dl>
               </div>
-              <div class="hero-stat-divider" aria-hidden="true"></div>
-              <div class="hero-stat">
-                <span class="hero-stat-value">{{ stats.completed_missions }}</span>
-                <span class="hero-stat-label">Missions réalisées</span>
+
+          <!-- Aperçu produit (illustration) -->
+          <div class="lp-preview" aria-hidden="true">
+            <div class="lp-window">
+              <div class="lp-window__bar"><i></i><i></i><i></i><span>app.blocktask.ml</span></div>
+              <div class="lp-window__body">
+                <div class="pv-card">
+                  <div class="pv-row">
+                    <span class="pv-thumb"><mat-icon>local_shipping</mat-icon></span>
+                    <div class="pv-title">
+                      <strong>Livraison de colis · Hamdallaye</strong>
+                      <small>ACI 2000 → Hamdallaye ACI</small>
               </div>
+                    <span class="pv-badge pv-badge--info">En cours</span>
+            </div>
+                  <div class="pv-progress"><i class="done"></i><i class="done"></i><i class="done"></i><i class="cur"></i><i></i></div>
             </div>
 
-            <div class="search-box">
-              <mat-icon class="search-icon">search</mat-icon>
-              <input
-                type="text"
-                [(ngModel)]="searchQuery"
-                (keyup.enter)="onSearch()"
-                placeholder="Livraison, déménagement, réparation…" />
-              <button mat-raised-button class="search-btn" (click)="onSearch()">Rechercher</button>
-            </div>
-
-            <div class="popular-searches" *ngIf="popularCategories.length">
-              <span class="popular-label">Suggestions</span>
-              <a
-                *ngFor="let cat of popularCategories | slice:0:4"
-                href="#missions"
-                (click)="searchByCategory(cat); $event.preventDefault()">{{ cat }}</a>
+                <div class="pv-escrow">
+                  <div class="pv-escrow__head"><mat-icon>shield</mat-icon> Où est votre argent</div>
+                  <div class="pv-flow">
+                    <div class="pv-node done"><span>Vous</span><strong>25 000</strong></div>
+                    <mat-icon>arrow_forward</mat-icon>
+                    <div class="pv-node active"><span>Escrow</span><strong>25 000</strong></div>
+                    <mat-icon>arrow_forward</mat-icon>
+                    <div class="pv-node"><span>Prestataire</span><strong>—</strong></div>
             </div>
           </div>
 
-          <div class="hero-visual">
-            <div class="hero-carousel" (mouseenter)="pauseCarousel()" (mouseleave)="resumeCarousel()">
-              <button type="button" class="carousel-nav prev" (click)="prevSlide($event)" aria-label="Précédent">
-                <mat-icon>chevron_left</mat-icon>
-              </button>
-
-              <div class="carousel-viewport">
-                <div
-                  class="carousel-track"
-                  [style.transform]="'translateX(-' + carouselIndex * 100 + '%)'">
-                  <button
-                    type="button"
-                    class="carousel-slide"
-                    *ngFor="let slide of heroSlides; let i = index"
-                    (click)="onHeroSlideClick(slide)">
-                    <img [src]="slide.src" [alt]="slide.title" loading="lazy" />
-                  </button>
+                <div class="pv-live">
+                  <span class="pv-avatar">MO</span>
+                  <div><strong>Mariam O.</strong><small><span class="pv-dot"></span> En route · arrivée estimée 12 min</small></div>
+                  <span class="pv-rating"><mat-icon>star</mat-icon> 4,9</span>
                 </div>
               </div>
-
-              <button type="button" class="carousel-nav next" (click)="nextSlide($event)" aria-label="Suivant">
-                <mat-icon>chevron_right</mat-icon>
-              </button>
-
-              <div class="carousel-meta">
-                <div class="carousel-meta-text">
-                  <span class="carousel-index">{{ carouselIndex + 1 }} / {{ heroSlides.length }}</span>
-                  <h4>{{ heroSlides[carouselIndex].title }}</h4>
                 </div>
-                <div class="carousel-dots">
-                  <button
-                    type="button"
-                    class="dot"
-                    *ngFor="let slide of heroSlides; let i = index"
-                    [class.active]="i === carouselIndex"
-                    (click)="goToSlide(i, $event)"
-                    [attr.aria-label]="slide.title"></button>
+            <div class="lp-float lp-float--a">
+              <mat-icon>verified_user</mat-icon>
+              <div><strong>Identité vérifiée</strong><small>KYC contrôlé</small></div>
                 </div>
+            <div class="lp-float lp-float--b">
+              <mat-icon>lock</mat-icon>
+              <div><strong>Paiement bloqué</strong><small>Libéré après validation</small></div>
               </div>
             </div>
           </div>
+      </section>
+
+      <!-- Garanties -->
+      <section class="lp-trust">
+        <div class="lp-wrap lp-trust__inner">
+          <span><mat-icon>lock</mat-icon> Escrow sur chaque mission</span>
+          <span><mat-icon>verified_user</mat-icon> Prestataires vérifiés (KYC)</span>
+          <span><mat-icon>near_me</mat-icon> Suivi GPS en direct</span>
+          <span><mat-icon>gavel</mat-icon> Litiges encadrés</span>
+          <span><mat-icon>smartphone</mat-icon> Orange Money · Moov Money</span>
         </div>
       </section>
 
-      <!-- Service Categories - Grid Style TaskRabbit -->
-      <section id="services" class="services-section">
-        <div class="section-container">
-          <h2>Explorez nos services</h2>
-          <div class="loading-row" *ngIf="loading">
-            <mat-spinner diameter="40"></mat-spinner>
+      <!-- Services -->
+      <section id="services" class="lp-section">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <div>
+              <span class="lp-eyebrow">Services</span>
+              <h2>Un prestataire pour chaque besoin</h2>
           </div>
-          <div class="services-grid" *ngIf="!loading && categories.length">
-            <div
-              class="service-card"
-              *ngFor="let service of categories; let i = index"
-              (click)="openServiceDetails(service, i)">
-              <div class="service-icon" [style.background]="getCategoryColor(i)">
-                <mat-icon>{{ service.icon || 'category' }}</mat-icon>
+            <p>Des catégories encadrées par des règles claires : caution, preuves et suivi adaptés au type de mission.</p>
               </div>
-              <h3>{{ service.name }}</h3>
-              <p>{{ service.description || 'Missions disponibles dans cette catégorie' }}</p>
-              <span class="task-count">
-                {{ service.open_mission_count }} mission{{ service.open_mission_count > 1 ? 's' : '' }} ouverte{{ service.open_mission_count > 1 ? 's' : '' }}
+          <div class="lp-services" *ngIf="!loading; else loadingServices">
+            <button type="button" class="lp-service" *ngFor="let service of categories; let i = index" (click)="openServiceDetails(service, i)">
+              <span class="lp-service__icon"><mat-icon>{{ catIcon(service) }}</mat-icon></span>
+              <span class="lp-service__body">
+                <strong>{{ service.name }}</strong>
+                <small>
+                  {{ service.open_mission_count }} mission{{ service.open_mission_count > 1 ? 's' : '' }}
                 <ng-container *ngIf="service.provider_count"> · {{ service.provider_count }} prestataire{{ service.provider_count > 1 ? 's' : '' }}</ng-container>
+                </small>
               </span>
+              <mat-icon class="lp-service__chev">chevron_right</mat-icon>
+            </button>
+            <p class="lp-empty" *ngIf="!categories.length">Aucune catégorie active pour le moment.</p>
             </div>
+          <ng-template #loadingServices>
+            <div class="lp-services">
+              <div class="bt-skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8]" style="height: 64px; border-radius: 12px"></div>
           </div>
-          <p class="empty-message" *ngIf="!loading && !categories.length">
-            Aucune catégorie active pour le moment. Revenez bientôt !
-          </p>
+          </ng-template>
         </div>
       </section>
 
-      <!-- Featured Missions -->
-      <section id="missions" class="missions-section">
-        <div class="section-container">
-          <h2>Missions disponibles</h2>
-          <p class="section-subtitle" *ngIf="searchQuery">Résultats pour « {{ searchQuery }} »</p>
-          <p class="section-subtitle" *ngIf="!searchQuery">Publiez ou postulez à des missions financées en escrow</p>
-          <div class="loading-row" *ngIf="loading">
-            <mat-spinner diameter="40"></mat-spinner>
+      <!-- Missions -->
+      <section id="missions" class="lp-section lp-section--muted">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <div>
+              <span class="lp-eyebrow">Missions</span>
+              <h2>{{ searchQuery ? 'Résultats pour « ' + searchQuery + ' »' : 'Missions ouvertes' }}</h2>
           </div>
-          <div class="missions-grid" *ngIf="!loading && missions.length">
-            <mat-card class="mission-card" *ngFor="let mission of missions">
-              <div class="mission-card-top">
-                <span class="mission-category">
-                  <mat-icon>{{ mission.category_icon || 'assignment' }}</mat-icon>
-                  {{ mission.category_name || 'Mission' }}
-                </span>
-                <span class="mission-budget">{{ mission.budget | number:'1.0-0' }} {{ mission.currency }}</span>
+            <p>Chaque mission affichée est déjà financée : le paiement du client est bloqué en escrow.</p>
+          </div>
+          <div class="lp-missions" *ngIf="!loading && missions.length">
+            <article class="lp-mission" *ngFor="let mission of missions">
+              <div class="lp-mission__top">
+                <span class="lp-tag">{{ mission.category_name || 'Mission' }}</span>
+                <span class="lp-mission__lock"><mat-icon>lock</mat-icon> Financée</span>
               </div>
               <h3>{{ mission.title }}</h3>
-              <p class="mission-location">
-                <mat-icon>place</mat-icon>
-                <span>{{ mission.pickup_address || 'Lieu à confirmer' }}</span>
-              </p>
-              <div class="mission-meta">
-                <span *ngIf="mission.deadline">
-                  <mat-icon>schedule</mat-icon>
-                  {{ mission.deadline | date:'dd/MM/yyyy' }}
-                </span>
-                <span>
-                  <mat-icon>people</mat-icon>
-                  {{ mission.application_count }} candidature{{ mission.application_count > 1 ? 's' : '' }}
-                </span>
+              <ul>
+                <li><mat-icon>place</mat-icon>{{ mission.pickup_address || 'Lieu communiqué après acceptation' }}</li>
+                <li *ngIf="mission.deadline"><mat-icon>schedule</mat-icon>{{ mission.deadline | date:'d MMM y' }}</li>
+                <li><mat-icon>group</mat-icon>{{ mission.application_count }} candidature{{ mission.application_count > 1 ? 's' : '' }}</li>
+              </ul>
+              <div class="lp-mission__foot">
+                <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+                <button type="button" class="lp-btn lp-btn--outline lp-btn--sm" (click)="viewMission(mission)">Voir la mission</button>
               </div>
-              <div class="mission-card-footer">
-                <button mat-flat-button color="primary" class="mission-btn" (click)="viewMission(mission)">
-                  Voir la mission
-                </button>
+            </article>
               </div>
-            </mat-card>
-          </div>
-          <p class="empty-message" *ngIf="!loading && !missions.length">
-            Aucune mission ouverte pour le moment.
-            <a routerLink="/register">Créez un compte</a> pour publier la première !
+          <p class="lp-empty" *ngIf="!loading && !missions.length">
+            Aucune mission ouverte pour le moment. <a routerLink="/register">Créez un compte</a> pour publier la première.
           </p>
         </div>
       </section>
 
-      <!-- Featured Taskers -->
-      <section id="taskers" class="taskers-section">
-        <div class="section-container">
-          <h2>Nos meilleurs prestataires</h2>
-          <p class="section-subtitle">Évalués et vérifiés par la communauté</p>
-          <div class="loading-row" *ngIf="loading">
-            <mat-spinner diameter="40"></mat-spinner>
+      <!-- Prestataires -->
+      <section id="taskers" class="lp-section">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <div>
+              <span class="lp-eyebrow">Prestataires</span>
+              <h2>Des professionnels évalués sur leurs missions</h2>
           </div>
-          <div class="taskers-grid" *ngIf="!loading && providers.length">
-            <div class="tasker-card" *ngFor="let tasker of providers; let i = index">
-              <div class="tasker-header" [style.background]="getProviderGradient(i)">
-                <div class="tasker-avatar" *ngIf="!tasker.profile_picture">{{ getProviderInitial(tasker) }}</div>
-                <img *ngIf="tasker.profile_picture" [src]="tasker.profile_picture" class="tasker-photo" [alt]="getProviderName(tasker)" />
+            <p>Notes, missions réalisées et vérification d'identité : la réputation est calculée, pas déclarée.</p>
               </div>
-              <div class="tasker-body">
-                <h4>
+          <div class="lp-people" *ngIf="!loading && providers.length">
+            <article class="lp-person" *ngFor="let tasker of providers; let i = index">
+              <div class="lp-person__head">
+                <span class="lp-person__avatar">
+                  <img *ngIf="avatarUrl(tasker.profile_picture); else taskerInitial" [src]="avatarUrl(tasker.profile_picture)"
+                       [alt]="getProviderName(tasker)" (error)="onAvatarImageError(tasker)" />
+                  <ng-template #taskerInitial>{{ getProviderInitial(tasker) }}</ng-template>
+                </span>
+                <div>
+                  <strong>
                   {{ getProviderName(tasker) }}
-                  <mat-icon class="verified-icon" *ngIf="tasker.identity_verified" title="Identité vérifiée">verified</mat-icon>
-                </h4>
-                <div class="tasker-rating">
-                  <span class="stars"><mat-icon class="inline-star">star</mat-icon> {{ getProviderRating(tasker) }}</span>
-                  <span class="reviews" *ngIf="tasker.review_count">({{ tasker.review_count }} avis)</span>
+                    <mat-icon class="lp-verified" *ngIf="tasker.identity_verified" title="Identité vérifiée">verified</mat-icon>
+                  </strong>
+                  <small>{{ tasker.city || 'Mali' }}</small>
                 </div>
-                <p class="tasker-skills">{{ getProviderSkills(tasker) }}</p>
-                <p class="tasker-city" *ngIf="tasker.city">{{ tasker.city }}</p>
-                <div class="tasker-stats">
-                  <span class="missions">{{ tasker.completed_missions }} mission{{ tasker.completed_missions > 1 ? 's' : '' }} réalisée{{ tasker.completed_missions > 1 ? 's' : '' }}</span>
                 </div>
-                <button mat-stroked-button class="hire-btn" (click)="viewProviderProfile(tasker, i)">Voir son profil</button>
+              <p class="lp-person__skills">{{ getProviderSkills(tasker) }}</p>
+              <div class="lp-person__stats">
+                <span><mat-icon>star</mat-icon> {{ getProviderRating(tasker) }}<em *ngIf="tasker.review_count"> ({{ tasker.review_count }})</em></span>
+                <span>{{ tasker.completed_missions }} mission{{ tasker.completed_missions > 1 ? 's' : '' }}</span>
               </div>
+              <button type="button" class="lp-btn lp-btn--outline lp-btn--sm lp-btn--block" (click)="viewProviderProfile(tasker, i)">Voir le profil</button>
+            </article>
             </div>
-          </div>
-          <p class="empty-message" *ngIf="!loading && !providers.length">
+          <p class="lp-empty" *ngIf="!loading && !providers.length">
             Les premiers prestataires arrivent bientôt. <a routerLink="/register">Inscrivez-vous</a> pour rejoindre la plateforme.
           </p>
-          <div class="section-actions" *ngIf="!loading && totalProviders > providers.length">
-            <button mat-raised-button class="more-btn" (click)="openAllProviders()">
-              <mat-icon>groups</mat-icon>
-              Voir plus de prestataires ({{ totalProviders }})
-            </button>
+          <div class="lp-more" *ngIf="!loading && totalProviders > providers.length">
+            <button type="button" class="lp-btn lp-btn--outline" (click)="openAllProviders()">Voir les {{ totalProviders }} prestataires</button>
           </div>
         </div>
       </section>
 
       <!-- Entreprises -->
-      <section id="enterprises" class="enterprises-section">
-        <div class="section-container">
-          <h2>Entreprises partenaires</h2>
-          <p class="section-subtitle">
-            PME et grandes structures qui délèguent leurs missions terrain via BlockTask
-            <ng-container *ngIf="stats?.total_enterprises as entCount"> · {{ entCount }} inscrite{{ entCount > 1 ? 's' : '' }}</ng-container>
-          </p>
-          <div class="loading-row" *ngIf="loading">
-            <mat-spinner diameter="40"></mat-spinner>
+      <section id="enterprises" class="lp-section lp-section--muted">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <div>
+              <span class="lp-eyebrow">Entreprises</span>
+              <h2>Pilotez vos interventions terrain</h2>
+            </div>
+            <p>
+              Équipes, missions, suivi GPS et paiements au même endroit
+              <ng-container *ngIf="stats?.total_enterprises as entCount"> · {{ entCount }} entreprise{{ entCount > 1 ? 's' : '' }} inscrite{{ entCount > 1 ? 's' : '' }}</ng-container>.
+            </p>
           </div>
-          <div class="enterprises-grid" *ngIf="!loading && enterprises.length">
-            <mat-card class="enterprise-card" *ngFor="let ent of enterprises">
-              <div class="enterprise-logo">
-                <img *ngIf="ent.logo" [src]="ent.logo" [alt]="getEnterpriseName(ent)" />
-                <mat-icon *ngIf="!ent.logo">business</mat-icon>
+
+          <div class="lp-b2b">
+            <div class="lp-b2b__pitch">
+              <ul>
+                <li><mat-icon>groups</mat-icon><div><strong>Équipes et collaborateurs</strong><span>Assignez vos agents, suivez leur disponibilité.</span></div></li>
+                <li><mat-icon>insights</mat-icon><div><strong>Rapports d'activité</strong><span>Missions, délais et performances par agent.</span></div></li>
+                <li><mat-icon>receipt_long</mat-icon><div><strong>Dépenses centralisées</strong><span>Toutes les missions financées en escrow, un seul historique.</span></div></li>
+              </ul>
+              <a class="lp-btn lp-btn--primary" routerLink="/register" [queryParams]="{ type: 'enterprise' }">Créer un compte entreprise</a>
               </div>
-              <div class="enterprise-body">
-                <h3>
-                  {{ getEnterpriseName(ent) }}
-                  <mat-icon class="verified-icon" *ngIf="ent.is_verified" title="Entreprise vérifiée">verified</mat-icon>
-                </h3>
-                <p class="enterprise-city">
-                  <mat-icon>location_on</mat-icon> {{ getEnterpriseCity(ent) }}
-                </p>
-                <div class="enterprise-stats">
-                  <span *ngIf="ent.total_missions_posted > 0">
-                    <mat-icon>assignment</mat-icon> {{ ent.total_missions_posted }} mission{{ ent.total_missions_posted > 1 ? 's' : '' }}
+
+            <div class="lp-companies" *ngIf="!loading && enterprises.length">
+              <article class="lp-company" *ngFor="let ent of enterprises | slice:0:6" (click)="viewEnterpriseProfile(ent)" tabindex="0" (keydown.enter)="viewEnterpriseProfile(ent)">
+                <span class="lp-company__logo">
+                  <img *ngIf="ent.logo" [src]="ent.logo" [alt]="getEnterpriseName(ent)" />
+                  <ng-container *ngIf="!ent.logo">{{ getEnterpriseName(ent).slice(0, 1) }}</ng-container>
                   </span>
-                  <span *ngIf="ent.total_employees > 0">
-                    <mat-icon>groups</mat-icon> {{ ent.total_employees }} employé{{ ent.total_employees > 1 ? 's' : '' }}
-                  </span>
-                  <span *ngIf="!ent.total_missions_posted && !ent.total_employees">
-                    <mat-icon>verified</mat-icon> Partenaire BlockTask
-                  </span>
+                <div class="lp-company__body">
+                  <strong>
+                    {{ getEnterpriseName(ent) }}
+                    <mat-icon class="lp-verified" *ngIf="ent.is_verified" title="Entreprise vérifiée">verified</mat-icon>
+                  </strong>
+                  <small>{{ getEnterpriseCity(ent) }}<ng-container *ngIf="ent.total_employees > 0"> · {{ ent.total_employees }} employé{{ ent.total_employees > 1 ? 's' : '' }}</ng-container></small>
                 </div>
-                <div class="enterprise-actions">
-                  <button mat-stroked-button class="ent-btn" (click)="viewEnterpriseProfile(ent)">
-                    Voir le profil
-                  </button>
-                  <button mat-raised-button class="ent-btn primary" (click)="assignToEnterprise(ent)">
-                    <mat-icon>send</mat-icon> Solliciter
+                <button type="button" class="lp-link" (click)="$event.stopPropagation(); assignToEnterprise(ent)">Solliciter</button>
+              </article>
+              <button type="button" class="lp-link lp-link--center" *ngIf="totalEnterprises > 6 || enterprises.length > 6" (click)="openAllEnterprises()">
+                Voir les {{ totalEnterprises }} entreprises
                   </button>
                 </div>
-              </div>
-            </mat-card>
           </div>
-          <div class="section-actions" *ngIf="!loading && totalEnterprises > enterprises.length">
-            <button mat-raised-button class="more-btn enterprise-more" (click)="openAllEnterprises()">
-              <mat-icon>business</mat-icon>
-              Voir plus d'entreprises ({{ totalEnterprises }})
-            </button>
+        </div>
+      </section>
+
+      <!-- Fonctionnalités -->
+      <section id="features" class="lp-section">
+        <div class="lp-wrap">
+          <div class="lp-head">
+            <div>
+              <span class="lp-eyebrow">Plateforme</span>
+              <h2>La confiance intégrée à chaque étape</h2>
+              </div>
+            <p>BlockTask encadre la mission du paiement jusqu'à la validation, pour le client comme pour le prestataire.</p>
+              </div>
+          <div class="lp-features">
+            <article><mat-icon>lock</mat-icon><h3>Escrow</h3><p>Le paiement est bloqué à la publication et versé au prestataire uniquement après validation des preuves.</p></article>
+            <article><mat-icon>shield</mat-icon><h3>Caution prestataire</h3><p>Pour les missions sensibles, le prestataire dépose une caution restituée en fin de mission.</p></article>
+            <article><mat-icon>near_me</mat-icon><h3>Suivi en direct</h3><p>Position du prestataire, progression et notifications à chaque étape clé de l'intervention.</p></article>
+            <article><mat-icon>workspace_premium</mat-icon><h3>Réputation calculée</h3><p>Score basé sur la qualité, la ponctualité et la fiabilité observées sur les missions réalisées.</p></article>
+            <article><mat-icon>gavel</mat-icon><h3>Litiges encadrés</h3><p>En cas de désaccord, les fonds restent gelés : preuves, examen et décision avant tout versement.</p></article>
+            <article><mat-icon>link</mat-icon><h3>Traçabilité</h3><p>Les étapes clés de la mission peuvent être ancrées sur la blockchain comme preuve horodatée.</p></article>
           </div>
-          <p class="empty-message" *ngIf="!loading && !enterprises.length">
-            Soyez la première entreprise partenaire sur BlockTask Mali.
-          </p>
-          <div class="enterprise-cta">
-            <div class="enterprise-benefits">
-              <div class="benefit">
-                <mat-icon>groups</mat-icon>
-                <span>Gérez vos équipes terrain</span>
+        </div>
+      </section>
+
+      <!-- Fonctionnement -->
+      <section id="how-it-works" class="lp-section lp-section--muted">
+        <div class="lp-wrap">
+          <div class="lp-head lp-head--center">
+            <div>
+              <span class="lp-eyebrow">Fonctionnement</span>
+              <h2>Simple pour chaque profil</h2>
+          </div>
               </div>
-              <div class="benefit">
-                <mat-icon>analytics</mat-icon>
-                <span>Suivi et analytics</span>
-              </div>
-              <div class="benefit">
-                <mat-icon>receipt_long</mat-icon>
-                <span>Facturation centralisée</span>
-              </div>
+          <div class="lp-tabs" role="tablist" aria-label="Profil">
+            <button type="button" role="tab" [class.is-active]="howItWorksTab === 'client'" (click)="howItWorksTab = 'client'">Client</button>
+            <button type="button" role="tab" [class.is-active]="howItWorksTab === 'provider'" (click)="howItWorksTab = 'provider'">Prestataire</button>
+            <button type="button" role="tab" [class.is-active]="howItWorksTab === 'enterprise'" (click)="howItWorksTab = 'enterprise'">Entreprise</button>
             </div>
-            <button mat-raised-button class="enterprise-btn" routerLink="/register" [queryParams]="{ type: 'enterprise' }">
-              <mat-icon>business_center</mat-icon> Inscrire mon entreprise
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Features Section -->
-      <section id="features" class="features">
-        <div class="container">
-          <h2>Pourquoi choisir BlockTask ?</h2>
-          <p class="section-subtitle">Une plateforme complète qui révolutionne la délégation de tâches</p>
-          
-          <div class="features-grid">
-            <mat-card class="feature-card">
-              <div class="feature-icon">
-                <mat-icon>shield</mat-icon>
-              </div>
-              <h3>Smart Contracts Escrow</h3>
-              <p>Vos fonds sont sécurisés sur la blockchain jusqu'à validation de la mission. Paiement garanti et irréversible.</p>
-            </mat-card>
-
-            <mat-card class="feature-card">
-              <div class="feature-icon">
-                <mat-icon>verified_user</mat-icon>
-              </div>
-              <h3>Réputation Algorithmique</h3>
-              <p>Système de scoring sophistiqué basé sur la qualité, la ponctualité et la fiabilité. Pas d'avis falsifiés.</p>
-            </mat-card>
-
-            <mat-card class="feature-card">
-              <div class="feature-icon">
-                <mat-icon>my_location</mat-icon>
-              </div>
-              <h3>Suivi GPS en temps réel</h3>
-              <p>Suivez vos missions en direct sur la carte. Notifications automatiques à chaque étape clé.</p>
-            </mat-card>
-
-            <mat-card class="feature-card">
-              <div class="feature-icon">
-                <mat-icon>gavel</mat-icon>
-              </div>
-              <h3>Arbitrage Décentralisé</h3>
-              <p>Système de litiges transparent avec soumission de preuves et décisions automatisées par smart contracts.</p>
-            </mat-card>
-
-            <mat-card class="feature-card">
-              <div class="feature-icon">
-                <mat-icon>business</mat-icon>
-              </div>
-              <h3>Solutions Entreprises</h3>
-              <p>Gérez vos équipes de terrain, suivez les performances en temps réel et automatisez la facturation.</p>
-            </mat-card>
-
-            <mat-card class="feature-card">
-              <div class="feature-icon">
-                <mat-icon>account_balance_wallet</mat-icon>
-              </div>
-              <h3>Paiements Crypto & Mobile</h3>
-              <p>Payez en FCFA ou en mobile money (Orange, Moov, Wave). Retraits instantanés.</p>
-            </mat-card>
-          </div>
-        </div>
-      </section>
-
-      <!-- How it Works -->
-      <section id="how-it-works" class="how-it-works">
-        <div class="container">
-          <h2>Comment ça marche ?</h2>
-          <p class="section-subtitle">Un parcours simple, sécurisé et adapté à chaque profil</p>
-
-          <div class="flow-tabs">
-            <button
-              type="button"
-              class="flow-tab"
-              [class.active]="howItWorksTab === 'client'"
-              (click)="howItWorksTab = 'client'">
-              <mat-icon>person</mat-icon> Client
-            </button>
-            <button
-              type="button"
-              class="flow-tab"
-              [class.active]="howItWorksTab === 'provider'"
-              (click)="howItWorksTab = 'provider'">
-              <mat-icon>work</mat-icon> Prestataire
-            </button>
-            <button
-              type="button"
-              class="flow-tab"
-              [class.active]="howItWorksTab === 'enterprise'"
-              (click)="howItWorksTab = 'enterprise'">
-              <mat-icon>business</mat-icon> Entreprise
-            </button>
-          </div>
-
-          <div class="steps" *ngIf="howItWorksTab === 'client'">
-            <div class="step-card" *ngFor="let step of clientSteps; let i = index">
-              <div class="step-icon-wrap">
-                <mat-icon>{{ step.icon }}</mat-icon>
-                <span class="step-num">{{ i + 1 }}</span>
-              </div>
+          <ol class="lp-steps">
+            <li *ngFor="let step of (howItWorksTab === 'client' ? clientSteps : howItWorksTab === 'provider' ? providerSteps : enterpriseSteps); let i = index">
+              <span class="lp-steps__num">{{ i + 1 }}</span>
               <h3>{{ step.title }}</h3>
               <p>{{ step.description }}</p>
+            </li>
+          </ol>
+          <div class="lp-center">
+            <a class="lp-btn lp-btn--primary" routerLink="/register" [queryParams]="{ type: howItWorksTab }">
+              {{ howItWorksTab === 'client' ? 'Publier ma première mission' : howItWorksTab === 'provider' ? 'Devenir prestataire' : 'Inscrire mon entreprise' }}
+            </a>
             </div>
           </div>
+      </section>
 
-          <div class="steps" *ngIf="howItWorksTab === 'provider'">
-            <div class="step-card" *ngFor="let step of providerSteps; let i = index">
-              <div class="step-icon-wrap">
-                <mat-icon>{{ step.icon }}</mat-icon>
-                <span class="step-num">{{ i + 1 }}</span>
+      <!-- Appel à l'action -->
+      <section class="lp-cta">
+        <div class="lp-wrap lp-cta__inner">
+          <div>
+            <h2>Commencez en quelques minutes.</h2>
+            <p>Création de compte gratuite. Vous ne payez qu'à la publication d'une mission, et l'argent reste protégé.</p>
               </div>
-              <h3>{{ step.title }}</h3>
-              <p>{{ step.description }}</p>
-            </div>
-          </div>
-
-          <div class="steps" *ngIf="howItWorksTab === 'enterprise'">
-            <div class="step-card" *ngFor="let step of enterpriseSteps; let i = index">
-              <div class="step-icon-wrap">
-                <mat-icon>{{ step.icon }}</mat-icon>
-                <span class="step-num">{{ i + 1 }}</span>
-              </div>
-              <h3>{{ step.title }}</h3>
-              <p>{{ step.description }}</p>
-            </div>
-          </div>
-
-          <div class="how-cta">
-            <button mat-raised-button class="how-cta-btn" *ngIf="howItWorksTab === 'client'" routerLink="/register" [queryParams]="{ type: 'client' }">
-              <mat-icon>add_task</mat-icon> Publier ma première mission
-            </button>
-            <button mat-raised-button class="how-cta-btn" *ngIf="howItWorksTab === 'provider'" routerLink="/register" [queryParams]="{ type: 'provider' }">
-              <mat-icon>work</mat-icon> Devenir prestataire
-            </button>
-            <button mat-raised-button class="how-cta-btn" *ngIf="howItWorksTab === 'enterprise'" routerLink="/register" [queryParams]="{ type: 'enterprise' }">
-              <mat-icon>business_center</mat-icon> Inscrire mon entreprise
-            </button>
+          <div class="lp-cta__actions">
+            <a class="lp-btn lp-btn--white" routerLink="/register">Créer un compte</a>
+            <a class="lp-btn lp-btn--ghost-dark" routerLink="/login">Se connecter</a>
           </div>
         </div>
       </section>
 
-      <!-- CTA Section -->
-      <section class="cta-section">
-        <div class="container">
-          <h2>Prêt à révolutionner votre productivité ?</h2>
-          <p *ngIf="stats && stats.total_providers > 0">
-            Rejoignez {{ stats.total_providers }} prestataire{{ stats.total_providers > 1 ? 's' : '' }}
-            et des clients qui font confiance à BlockTask pour leurs missions quotidiennes.
-          </p>
-          <p *ngIf="!stats || stats.total_providers === 0">
-            Soyez parmi les premiers à utiliser BlockTask pour vos missions quotidiennes au Mali.
-          </p>
-          <button mat-raised-button color="accent" class="cta-large" routerLink="/register">
-            Créer un compte gratuit
-          </button>
+      <!-- Pied de page -->
+      <footer class="lp-footer">
+        <div class="lp-wrap">
+          <div class="lp-footer__grid">
+            <div class="lp-footer__brand">
+              <a class="lp-brand" routerLink="/"><bt-brand-mark [size]="26"></bt-brand-mark><span>BlockTask</span></a>
+              <p>La plateforme de délégation de missions avec paiement protégé, au Mali.</p>
         </div>
-      </section>
-
-      <!-- Footer -->
-      <footer class="footer">
-        <div class="container">
-          <div class="footer-grid">
-            <div class="footer-brand">
-              <div class="logo">
-                <span class="logo-text">BlockTask</span>
-              </div>
-              <p>La première plateforme africaine de délégation de tâches décentralisée.</p>
-            </div>
-            <div class="footer-links">
+            <div>
               <h4>Produit</h4>
-              <a href="#features">Fonctionnalités</a>
-              <a href="#how-it-works">Comment ça marche</a>
-              <a href="#enterprises">Entreprises</a>
+              <a href="/#features" (click)="scrollToSection('features', $event)">Plateforme</a>
+              <a href="/#how-it-works" (click)="scrollToSection('how-it-works', $event)">Fonctionnement</a>
+              <a href="/#enterprises" (click)="scrollToSection('enterprises', $event)">Entreprises</a>
             </div>
-            <div class="footer-links">
+            <div>
               <h4>Ressources</h4>
               <a routerLink="/help">Centre d'aide</a>
-              <a href="#missions">Missions ouvertes</a>
-              <a href="#taskers">Prestataires</a>
-              <a routerLink="/help">Support</a>
+              <a href="/#missions" (click)="scrollToSection('missions', $event)">Missions ouvertes</a>
+              <a href="/#taskers" (click)="scrollToSection('taskers', $event)">Prestataires</a>
             </div>
-            <div class="footer-links">
+            <div>
               <h4>Compte</h4>
               <a routerLink="/login">Connexion</a>
               <a routerLink="/register">Inscription</a>
               <a routerLink="/register" [queryParams]="{ type: 'provider' }">Devenir prestataire</a>
             </div>
           </div>
-          <div class="footer-bottom">
-            <p>&copy; 2026 BlockTask. Tous droits réservés. Créé par Assourita.</p>
+          <div class="lp-footer__bottom">
+            <span>&copy; 2026 BlockTask. Tous droits réservés.</span>
+            <span>Créé par Assourita</span>
           </div>
         </div>
       </footer>
     </div>
   `,
   styles: [`
-    .landing-container {
-      font-family: 'Segoe UI', 'Avenir Next', 'Helvetica Neue', sans-serif;
-      color: #0f172a;
-      --bt-green: #15803d;
-      --bt-green-bright: #16a34a;
-      --bt-ink: #0f172a;
-      --bt-muted: #64748b;
+    :host { display: block; }
+
+    .lp {
+      --lp-max: 1180px;
+      font-family: var(--font-sans);
+      color: var(--bt-text);
+      background: #fff;
+      overflow-x: hidden;
     }
 
-    /* Navbar */
+    .lp-wrap { width: 100%; max-width: var(--lp-max); margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
+
+    /* Boutons */
+    .lp-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent;
+      font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap;
+      transition: background var(--bt-fast) var(--bt-ease), border-color var(--bt-fast) var(--bt-ease), color var(--bt-fast) var(--bt-ease);
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
+    }
+    .lp-btn--primary { background: var(--bt-blue); color: #fff !important; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+      &:hover { background: var(--bt-blue-hover); } }
+    .lp-btn--ghost { color: var(--bt-text) !important; &:hover { background: var(--bt-surface-sunken); } }
+    .lp-btn--outline { background: #fff; border-color: var(--bt-border-strong); color: var(--bt-ink) !important; box-shadow: var(--bt-shadow-xs);
+      &:hover { background: var(--bt-surface-sunken); } }
+    .lp-btn--white { background: #fff; color: var(--bt-navy-900) !important; &:hover { background: #E8EFFF; } }
+    .lp-btn--ghost-dark { border-color: rgba(255, 255, 255, 0.24); color: #fff !important; &:hover { background: rgba(255, 255, 255, 0.08); } }
+    .lp-btn--sm { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+    .lp-btn--block { width: 100%; }
+
+    .lp-link { border: none; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--bt-blue-strong); cursor: pointer;
+      &:hover { text-decoration: underline; } }
+    .lp-link--center { display: block; margin: 8px auto 0; }
+
+    /* Navigation */
+    .lp-nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255, 255, 255, 0.82); backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px);
+      border-bottom: 1px solid transparent; transition: border-color var(--bt-base) var(--bt-ease);
+      &.is-scrolled { border-bottom-color: var(--bt-border); }
+    }
+    .lp-nav__inner { height: 64px; display: flex; align-items: center; gap: 24px; }
+    .lp-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; color: var(--bt-ink); }
+    .lp-links { display: flex; gap: 4px; margin-left: 8px; }
+    .lp-links a { padding: 6px 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--bt-muted); text-decoration: none;
+      &:hover { color: var(--bt-ink); background: var(--bt-surface-sunken); } }
+    .lp-nav__actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .lp-menu-btn { display: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--bt-border); background: #fff; color: var(--bt-ink); cursor: pointer;
+      align-items: center; justify-content: center; }
+    .lp-mobile-menu { display: none; }
+
+    .lp-dd { position: relative; }
+    .lp-avatar {
+      width: 36px; height: 36px; border-radius: 50%; border: none; padding: 0; cursor: pointer; overflow: hidden;
+      background: var(--bt-navy-900); color: #fff; font-size: 12.5px; font-weight: 650;
+      display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--bt-border), 0 0 0 3px #fff;
+      img { width: 100%; height: 100%; object-fit: cover; }
+    }
+    .lp-dd__panel {
+      position: absolute; right: 0; top: calc(100% + 8px); width: 250px; padding: 6px; z-index: 10;
+      background: #fff; border: 1px solid var(--bt-border); border-radius: 12px; box-shadow: var(--bt-shadow-pop);
+    }
+    .lp-dd__user { padding: 8px 10px 10px; border-bottom: 1px solid var(--bt-border); margin-bottom: 4px;
+      strong { display: block; font-size: 13.5px; color: var(--bt-ink); }
+      span { display: block; font-size: 12.5px; color: var(--bt-muted); overflow: hidden; text-overflow: ellipsis; }
+      em { display: inline-block; margin-top: 6px; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--bt-blue-strong); background: var(--bt-blue-soft); padding: 1px 8px; border-radius: 6px; } }
+    .lp-dd__item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; border: none; background: none;
+      font: inherit; font-size: 13.5px; color: var(--bt-text); text-decoration: none; cursor: pointer; text-align: left;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-subtle); }
+      &:hover { background: var(--bt-surface-sunken); }
+      &.is-danger { color: var(--bt-danger-strong); mat-icon { color: var(--bt-danger); } } }
+
+    /* Hero */
+    .lp-hero {
+      position: relative; padding: 72px 0 88px; overflow: hidden;
+      background:
+        radial-gradient(900px 420px at 85% 0%, rgba(47, 107, 255, 0.10), transparent 60%),
+        linear-gradient(180deg, #FFFFFF 0%, #F7F8FA 100%);
+      border-bottom: 1px solid var(--bt-border);
+    }
+    .lp-hero::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(16, 24, 40, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 24, 40, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+    }
+    .lp-hero__inner { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+
+    .lp-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 10px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
+      font-size: 12.5px; font-weight: 500; color: var(--bt-text);
+    }
+    .lp-pill__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bt-success); box-shadow: 0 0 0 3px #D1FADF; }
+
+    .lp-hero h1 {
+      margin: 20px 0 0; font-size: clamp(2.25rem, 4.4vw, 3.5rem); line-height: 1.06; font-weight: 650;
+      letter-spacing: -0.04em; color: var(--bt-navy-900); max-width: 14ch;
+    }
+    .lp-lead { margin: 18px 0 0; font-size: 17px; line-height: 1.6; color: var(--bt-muted); max-width: 52ch; }
+
+    .lp-search {
+      display: flex; align-items: center; gap: 8px; margin-top: 28px; padding: 6px 6px 6px 14px; max-width: 520px;
+      background: #fff; border: 1px solid var(--bt-border-strong); border-radius: 12px; box-shadow: var(--bt-shadow-card);
+      mat-icon { color: var(--bt-subtle); font-size: 20px; width: 20px; height: 20px; }
+      input { flex: 1; min-width: 0; border: none; outline: none; font: inherit; font-size: 15px; color: var(--bt-ink); background: transparent; }
+      input::placeholder { color: var(--bt-subtle); }
+      &:focus-within { border-color: var(--bt-blue); box-shadow: var(--bt-ring), var(--bt-shadow-card); }
+    }
+
+    .lp-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--bt-subtle);
+      button { border: 1px solid var(--bt-border); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; color: var(--bt-text); cursor: pointer;
+        &:hover { border-color: var(--bt-border-strong); color: var(--bt-ink); } } }
+
+    .lp-stats { display: flex; gap: 32px; margin: 36px 0 0; padding-top: 24px; border-top: 1px solid var(--bt-border); max-width: 520px;
+      div { min-width: 0; }
+      dt { font-size: 12.5px; color: var(--bt-muted); }
+      dd { margin: 2px 0 0; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; color: var(--bt-navy-900); font-variant-numeric: tabular-nums; } }
+
+    /* Aperçu produit */
+    .lp-preview { position: relative; }
+    .lp-window {
+      background: #fff; border: 1px solid var(--bt-border); border-radius: 16px; overflow: hidden;
+      box-shadow: 0 30px 60px -20px rgba(11, 27, 63, 0.25), 0 12px 24px -12px rgba(16, 24, 40, 0.12);
+    }
+    .lp-window__bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--bt-border); background: #FAFBFC;
+      i { width: 9px; height: 9px; border-radius: 50%; background: #E2E5EB; }
+      span { margin-left: 10px; font-size: 11.5px; color: var(--bt-subtle); } }
+    .lp-window__body { padding: 18px; display: grid; gap: 12px; background: var(--bt-bg); }
+
+    .pv-card, .pv-escrow, .pv-live { background: #fff; border: 1px solid var(--bt-border); border-radius: 12px; padding: 14px; }
+    .pv-row { display: flex; align-items: center; gap: 12px; }
+    .pv-thumb { width: 38px; height: 38px; border-radius: 10px; background: #FFF7ED; color: #EA580C; display: inline-flex; align-items: center; justify-content: center;
+      mat-icon { font-size: 20px; width: 20px; height: 20px; } }
+    .pv-title { flex: 1; min-width: 0; strong { display: block; font-size: 13.5px; color: var(--bt-ink); } small { font-size: 12px; color: var(--bt-muted); } }
+    .pv-badge { padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+    .pv-badge--info { background: var(--bt-blue-soft); color: var(--bt-blue-strong); }
+    .pv-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px;
+      i { height: 4px; border-radius: 999px; background: #EEF0F3; }
+      i.done { background: var(--bt-success); } i.cur { background: var(--bt-blue); } }
+
+    .pv-escrow__head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--bt-ink); margin-bottom: 10px;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--bt-navy-900); } }
+    .pv-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 6px;
+      > mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--bt-subtle); } }
+    .pv-node { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bt-border); background: var(--bt-bg);
+      span { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bt-subtle); }
+      strong { display: block; font-size: 13.5px; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+      &.done { background: var(--bt-success-soft); border-color: var(--bt-success-border); strong { color: var(--bt-success-strong); } }
+      &.active { background: var(--bt-navy-900); border-color: var(--bt-navy-900); span { color: rgba(255, 255, 255, 0.6); } strong { color: #fff; } } }
+
+    .pv-live { display: flex; align-items: center; gap: 10px;
+      > div { flex: 1; min-width: 0; strong { display: block; font-size: 13px; color: var(--bt-ink); } small { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bt-muted); } } }
+    .pv-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--bt-navy-900); color: #fff; font-size: 11px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; }
+    .pv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bt-success); }
+    .pv-rating { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--bt-ink);
+      mat-icon { font-size: 14px; width: 14px; height: 14px; color: var(--bt-warning); } }
+
+    .lp-float {
+      position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+      background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-pop);
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-success); }
+      strong { display: block; font-size: 12.5px; color: var(--bt-ink); }
+      small { font-size: 11.5px; color: var(--bt-muted); }
+    }
+    .lp-float--a { right: 28px; top: -22px; }
+    .lp-float--b { right: -20px; bottom: -22px; mat-icon { color: var(--bt-navy-900); } }
+
+    /* Bande de garanties */
+    .lp-trust { border-bottom: 1px solid var(--bt-border); background: #fff; }
+    .lp-trust__inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 18px; padding-bottom: 18px;
+      span { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; color: var(--bt-muted); }
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-navy-700); } }
+
+    /* Sections */
+    .lp-section { padding: 88px 0; }
+    .lp-section--muted { background: var(--bt-bg); border-top: 1px solid var(--bt-border); border-bottom: 1px solid var(--bt-border); }
+
+    .lp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 36px;
+      h2 { margin: 6px 0 0; font-size: clamp(1.6rem, 2.6vw, 2.25rem); line-height: 1.15; font-weight: 650; letter-spacing: -0.03em; color: var(--bt-navy-900); max-width: 20ch; }
+      > p { margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--bt-muted); } }
+    .lp-head--center { justify-content: center; text-align: center; h2 { max-width: none; } }
+    .lp-eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bt-blue-strong); }
+    .lp-empty { margin: 0; font-size: 14px; color: var(--bt-muted); a { color: var(--bt-blue-strong); } }
+    .lp-more, .lp-center { display: flex; justify-content: center; margin-top: 32px; }
+
+    /* Services */
+    .lp-services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .lp-service {
+      display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; text-align: left; cursor: pointer;
+      background: #fff; border: 1px solid var(--bt-border); font: inherit; color: inherit;
+      transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease);
+      &:hover { border-color: var(--bt-border-strong); box-shadow: var(--bt-shadow-card); .lp-service__chev { color: var(--bt-ink); } }
+    }
+    .lp-service__icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; background: var(--bt-blue-soft); color: var(--bt-navy-900);
+      display: inline-flex; align-items: center; justify-content: center; mat-icon { font-size: 20px; width: 20px; height: 20px; } }
+    .lp-service__body { flex: 1; min-width: 0; strong { display: block; font-size: 14px; font-weight: 600; color: var(--bt-ink); }
+      small { font-size: 12.5px; color: var(--bt-muted); } }
+    .lp-service__chev { font-size: 18px; width: 18px; height: 18px; color: var(--bt-subtle); }
+
+    /* Missions */
+    .lp-missions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .lp-mission { display: flex; flex-direction: column; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
+      h3 { margin: 12px 0 0; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; color: var(--bt-ink); }
+      ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+      li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--bt-muted); min-width: 0; }
+      li mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--bt-subtle); flex-shrink: 0; } }
+    .lp-mission__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .lp-tag { padding: 2px 8px; border-radius: 6px; background: var(--bt-surface-sunken); border: 1px solid var(--bt-border); font-size: 12px; font-weight: 500; color: var(--bt-text); }
+    .lp-mission__lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--bt-success-strong);
+      mat-icon { font-size: 14px; width: 14px; height: 14px; } }
+    .lp-mission__foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto; padding-top: 16px;
+      strong { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; color: var(--bt-navy-900); font-variant-numeric: tabular-nums; }
+      small { font-size: 12px; font-weight: 500; color: var(--bt-subtle); } }
+
+    /* Prestataires */
+    .lp-people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .lp-person { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs); }
+    .lp-person__head { display: flex; align-items: center; gap: 12px;
+      > div { min-width: 0; }
+      strong { display: flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: 600; color: var(--bt-ink); }
+      small { font-size: 12.5px; color: var(--bt-muted); } }
+    .lp-person__avatar { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: var(--bt-navy-900); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 650;
+      img { width: 100%; height: 100%; object-fit: cover; } }
+    .lp-verified { font-size: 16px; width: 16px; height: 16px; color: var(--bt-blue); }
+    .lp-person__skills { margin: 0; font-size: 13px; line-height: 1.5; color: var(--bt-muted); min-height: 39px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .lp-person__stats { display: flex; justify-content: space-between; font-size: 13px; color: var(--bt-text); padding-top: 12px; border-top: 1px solid var(--bt-border);
+      span { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+      em { font-style: normal; font-weight: 400; color: var(--bt-subtle); }
+      mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--bt-warning); } }
+
+    /* Entreprises */
+    .lp-b2b { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 32px; align-items: start; }
+    .lp-b2b__pitch {
+      padding: 28px; border-radius: 16px; color: #fff;
+      background: radial-gradient(480px 220px at 100% 0%, rgba(47, 107, 255, 0.35), transparent 60%), var(--bt-gradient);
+      ul { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 18px; }
+      li { display: flex; gap: 12px; }
+      mat-icon { font-size: 20px; width: 20px; height: 20px; color: #7FA6FF; flex-shrink: 0; margin-top: 2px; }
+      strong { display: block; font-size: 15px; font-weight: 600; }
+      span { display: block; margin-top: 2px; font-size: 13.5px; color: rgba(255, 255, 255, 0.7); }
+    }
+    .lp-companies { display: grid; gap: 8px; }
+    .lp-company {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; cursor: pointer;
+      background: #fff; border: 1px solid var(--bt-border);
+      transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease);
+      &:hover { border-color: var(--bt-border-strong); box-shadow: var(--bt-shadow-card); }
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
+    }
+    .lp-company__logo { width: 36px; height: 36px; border-radius: 9px; overflow: hidden; flex-shrink: 0; background: var(--bt-surface-sunken); border: 1px solid var(--bt-border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 650; color: var(--bt-navy-900); text-transform: uppercase;
+      img { width: 100%; height: 100%; object-fit: cover; } }
+    .lp-company__body { flex: 1; min-width: 0;
+      strong { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--bt-ink); }
+      small { font-size: 12.5px; color: var(--bt-muted); } }
+
+    /* Fonctionnalités */
+    .lp-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--bt-border); border-radius: 16px; overflow: hidden; background: #fff;
+      article { padding: 28px; border-right: 1px solid var(--bt-border); border-bottom: 1px solid var(--bt-border); }
+      article:nth-child(3n) { border-right: none; }
+      article:nth-last-child(-n + 3) { border-bottom: none; }
+      mat-icon { font-size: 22px; width: 22px; height: 22px; color: var(--bt-blue); }
+      h3 { margin: 14px 0 0; font-size: 16px; font-weight: 600; color: var(--bt-ink); }
+      p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--bt-muted); } }
+
+    /* Fonctionnement */
+    .lp-tabs { display: flex; justify-content: center; gap: 2px; width: max-content; margin: 0 auto 36px; padding: 3px; border-radius: 10px;
+      background: #fff; border: 1px solid var(--bt-border);
+      button { padding: 7px 16px; border-radius: 7px; border: none; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--bt-muted); cursor: pointer;
+        &.is-active { background: var(--bt-navy-900); color: #fff; } } }
+    .lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: none;
+      li { position: relative; padding: 22px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); }
+      h3 { margin: 14px 0 0; font-size: 15.5px; font-weight: 600; color: var(--bt-ink); }
+      p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--bt-muted); } }
+    .lp-steps__num { width: 28px; height: 28px; border-radius: 8px; background: var(--bt-blue-soft); color: var(--bt-blue-strong);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 650; }
+
+    /* CTA */
+    .lp-cta { padding: 64px 0; color: #fff; background: radial-gradient(700px 300px at 90% 0%, rgba(47, 107, 255, 0.35), transparent 60%), var(--bt-gradient); }
+    .lp-cta__inner { display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap;
+      h2 { margin: 0; font-size: clamp(1.6rem, 2.8vw, 2.25rem); font-weight: 650; letter-spacing: -0.03em; color: #fff; }
+      p { margin: 8px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.72); max-width: 52ch; } }
+    .lp-cta__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Footer */
+    .lp-footer { padding: 56px 0 28px; background: #fff; border-top: 1px solid var(--bt-border); }
+    .lp-footer__grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px;
+      h4 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--bt-ink); }
+      a:not(.lp-brand) { display: block; margin-bottom: 8px; font-size: 13.5px; color: var(--bt-muted); text-decoration: none; &:hover { color: var(--bt-ink); } } }
+    .lp-footer__brand p { margin: 12px 0 0; max-width: 34ch; font-size: 13.5px; line-height: 1.6; color: var(--bt-muted); }
+    .lp-footer__bottom { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 40px; padding-top: 20px;
+      border-top: 1px solid var(--bt-border); font-size: 12.5px; color: var(--bt-subtle); }
+
+    /* ---------- En-tête flottant (mise en page d'origine) ---------- */
     .gg-navbar {
       position: fixed;
       top: 0;
@@ -654,44 +806,25 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       line-height: 1;
     }
 
-    .logo-btn {
-      border: none;
-      padding: 0;
-      background: transparent;
-      cursor: pointer;
+    .logo-mark {
+      display: inline-flex;
       line-height: 0;
-      border-radius: 50%;
-    }
+      border-radius: 11px;
+      transition: transform 0.15s ease;
 
-    .logo-btn:hover .logo-img {
-      transform: scale(1.05);
-      box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.35);
-    }
-
-    .logo-img {
-      height: 46px;
-      width: 46px;
-      display: block;
-      object-fit: cover;
-      object-position: center 18%;
-      border-radius: 50%;
-      background: #0f172a;
-      box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.15);
-      flex-shrink: 0;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      &:hover { transform: scale(1.04); }
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
     }
 
     .logo-text {
       font-size: 1.4rem;
       font-weight: 800;
       letter-spacing: -0.03em;
-      color: var(--bt-green);
+      color: var(--bt-navy-900);
       text-decoration: none;
     }
 
-    .logo-text:hover {
-      color: #166534;
-    }
+    .logo-text:hover { color: var(--bt-blue-strong); }
 
     .nav-right {
       display: flex;
@@ -699,9 +832,7 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       gap: 0.65rem;
     }
 
-    .nav-dd {
-      position: relative;
-    }
+    .nav-dd { position: relative; }
 
     .nav-menu-btn {
       display: inline-flex;
@@ -713,17 +844,14 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.75);
       color: #334155;
+      font-family: inherit;
       font-size: 0.875rem;
       font-weight: 600;
       cursor: pointer;
       transition: border-color 0.2s, background 0.2s, color 0.2s;
     }
 
-    .nav-menu-btn mat-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
-    }
+    .nav-menu-btn mat-icon { font-size: 20px; width: 20px; height: 20px; }
 
     .nav-menu-btn .chevron {
       font-size: 18px;
@@ -733,13 +861,11 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       transition: transform 0.2s;
     }
 
-    .nav-dd.open .nav-menu-btn .chevron {
-      transform: rotate(180deg);
-    }
+    .nav-dd.open .nav-menu-btn .chevron { transform: rotate(180deg); }
 
     .nav-menu-btn:hover {
-      border-color: var(--bt-green-bright);
-      color: var(--bt-green);
+      border-color: var(--bt-blue-border);
+      color: var(--bt-blue-strong);
       background: #fff;
     }
 
@@ -750,8 +876,8 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       min-width: 220px;
       background: #fff;
       border-radius: 12px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
-      border: 1px solid #e5e7eb;
+      box-shadow: 0 8px 28px rgba(16, 24, 40, 0.14);
+      border: 1px solid var(--bt-border);
       padding: 0.4rem 0;
       z-index: 1100;
       animation: navFadeIn 0.15s ease;
@@ -762,7 +888,6 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Liens des menus (Services, etc.) — pas les items profil (.dp-item) */
     .nav-dd-panel > a:not(.dp-item) {
       display: block;
       padding: 0.7rem 1.1rem;
@@ -774,15 +899,15 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
     }
 
     .nav-dd-panel > a:not(.dp-item):hover {
-      background: #f0fdf4;
-      color: #15803d;
+      background: var(--bt-blue-soft);
+      color: var(--bt-blue-strong);
     }
 
     .avatar-btn {
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      border: 2px solid #e5e7eb;
+      border: 2px solid var(--bt-border);
       padding: 0;
       cursor: pointer;
       overflow: hidden;
@@ -793,21 +918,15 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       transition: border-color 0.2s;
     }
 
-    .avatar-btn:hover { border-color: #16a34a; }
+    .avatar-btn:hover { border-color: var(--bt-blue); }
 
-    .avatar-img {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      object-fit: cover;
-      display: block;
-    }
+    .avatar-img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; display: block; }
 
     .avatar-initials {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: #16a34a;
+      background: var(--bt-navy-900);
       color: #fff;
       display: flex;
       align-items: center;
@@ -816,25 +935,21 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       font-size: 13px;
     }
 
-    .profile-panel {
-      min-width: 270px;
-      padding: 0;
-      overflow: hidden;
-    }
+    .profile-panel { min-width: 270px; padding: 0; overflow: hidden; }
 
     .dp-user-info {
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 14px 16px;
-      background: #f9fafb;
+      background: var(--bt-surface-muted);
     }
 
     .dp-avatar {
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background: #16a34a;
+      background: var(--bt-navy-900);
       color: #fff;
       display: flex;
       align-items: center;
@@ -844,10 +959,10 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       flex-shrink: 0;
     }
 
-    .dp-name { font-weight: 700; font-size: 14px; color: #111827; }
-    .dp-role { font-size: 11px; color: #16a34a; font-weight: 600; text-transform: uppercase; margin-top: 2px; }
-    .dp-email { font-size: 12px; color: #9ca3af; margin-top: 2px; word-break: break-all; }
-    .dp-divider { height: 1px; background: #f0f0f0; margin: 4px 0; }
+    .dp-name { font-weight: 700; font-size: 14px; color: var(--bt-ink); }
+    .dp-role { font-size: 11px; color: var(--bt-blue-strong); font-weight: 600; text-transform: uppercase; margin-top: 2px; }
+    .dp-email { font-size: 12px; color: var(--bt-subtle); margin-top: 2px; word-break: break-all; }
+    .dp-divider { height: 1px; background: var(--bt-border); margin: 4px 0; }
 
     .dp-item {
       display: flex;
@@ -859,7 +974,7 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       font-size: 14px;
       font-weight: 500;
       font-family: inherit;
-      color: #333;
+      color: var(--bt-text);
       text-decoration: none;
       background: transparent;
       border: none;
@@ -870,1481 +985,85 @@ import { LogoPreviewDialogComponent } from './logo-preview-dialog/logo-preview-d
       transition: background 0.15s;
     }
 
-    .dp-item mat-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
-      flex-shrink: 0;
-      color: #666;
-    }
+    .dp-item mat-icon { font-size: 20px; width: 20px; height: 20px; flex-shrink: 0; color: var(--bt-subtle); }
+    .dp-item:hover { background: var(--bt-surface-sunken); color: var(--bt-ink); }
+    .dp-item:hover mat-icon { color: var(--bt-blue); }
 
-    .dp-item:hover {
-      background: #f0faf4;
-      color: #15803d;
-    }
-
-    .dp-item:hover mat-icon { color: #16a34a; }
-
-    .dp-logout { color: #e53935; }
-    .dp-logout mat-icon { color: #e53935; }
-    .dp-logout:hover { background: #ffebee; color: #c62828; }
+    .dp-logout { color: var(--bt-danger-strong); }
+    .dp-logout mat-icon { color: var(--bt-danger); }
+    .dp-logout:hover { background: var(--bt-danger-soft); color: var(--bt-danger-strong); }
 
     .nav-btn-primary {
+      --mdc-protected-button-container-color: var(--bt-blue);
+      --mdc-protected-button-label-text-color: #ffffff;
       height: 2.5rem;
       padding: 0 1.5rem;
       font-size: 0.875rem;
       font-weight: 600;
-      border-radius: 0.5rem;
-      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-      color: #ffffff;
-      box-shadow: 0 4px 6px -1px rgba(22, 163, 74, 0.25);
-
-      &:hover {
-        background: linear-gradient(135deg, #15803d 0%, #14532d 100%);
-      }
-    }
-
-    /* Hero */
-    .gg-hero {
-      min-height: 100vh;
-      padding: 7.5rem 5% 4.5rem;
-      position: relative;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse 80% 55% at 85% 15%, rgba(74, 222, 128, 0.28), transparent 55%),
-        radial-gradient(ellipse 60% 50% at 10% 80%, rgba(21, 128, 61, 0.12), transparent 50%),
-        linear-gradient(165deg, #f0fdf4 0%, #ecfdf5 42%, #dcfce7 100%);
-
-      &::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background-image:
-          linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
-        background-size: 48px 48px;
-        mask-image: linear-gradient(180deg, rgba(0,0,0,0.35), transparent 75%);
-        pointer-events: none;
-      }
-    }
-
-    .hero-container {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-      gap: 3.5rem;
-      align-items: center;
-      position: relative;
-      z-index: 1;
-    }
-
-    .hero-content {
-      display: flex;
-      flex-direction: column;
-      gap: 1.35rem;
-      animation: heroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    @keyframes heroIn {
-      from { opacity: 0; transform: translateY(18px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .hero-kicker {
-      display: none;
-    }
-
-    .hero-title {
-      font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
-      font-size: clamp(2.6rem, 5.2vw, 3.75rem);
-      font-weight: 700;
-      line-height: 1.05;
-      letter-spacing: -0.025em;
-      color: var(--bt-ink);
-      margin: 0;
-    }
-
-    .hero-title-line {
-      display: block;
-    }
-
-    .hero-title-line--accent {
-      color: var(--bt-green-bright);
-      font-style: italic;
-    }
-
-    .hero-subtitle {
-      font-size: 1.05rem;
-      line-height: 1.55;
-      color: var(--bt-muted);
-      margin: 0;
-      max-width: 34rem;
-    }
-
-    .hero-stats {
-      display: flex;
-      align-items: stretch;
-      gap: 0;
-      margin-top: 0.35rem;
-      padding: 1rem 0;
-      border-top: 1px solid rgba(15, 23, 42, 0.08);
-      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-    }
-
-    .hero-stat {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-      min-width: 0;
-      padding: 0 0.25rem;
-    }
-
-    .hero-stat-divider {
-      width: 1px;
-      background: rgba(15, 23, 42, 0.1);
-      margin: 0.15rem 0.85rem;
-      flex-shrink: 0;
-    }
-
-    .hero-stat-value {
-      font-size: 1.65rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: var(--bt-green);
-      line-height: 1.1;
-    }
-
-    .hero-stat-label {
-      font-size: 0.78rem;
-      color: var(--bt-muted);
-      font-weight: 500;
-    }
-
-    .search-box {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      background: #fff;
-      padding: 0.45rem 0.45rem 0.45rem 1rem;
-      border-radius: 14px;
-      border: 1px solid rgba(15, 23, 42, 0.1);
-      box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.35);
-      transition: border-color 0.2s, box-shadow 0.2s;
-      margin-top: 0.25rem;
-
-      &:focus-within {
-        border-color: var(--bt-green-bright);
-        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
-      }
-    }
-
-    .search-icon {
-      color: #94a3b8;
-      font-size: 1.25rem;
-      flex-shrink: 0;
-    }
-
-    .search-box input {
-      flex: 1;
-      border: none;
-      outline: none;
-      font-size: 0.98rem;
-      color: var(--bt-ink);
-      background: transparent;
-      font-family: inherit;
-      min-width: 0;
-
-      &::placeholder {
-        color: #94a3b8;
-      }
-    }
-
-    .search-btn {
-      background: var(--bt-green) !important;
-      color: #fff !important;
-      border: none;
-      border-radius: 10px !important;
-      padding: 0.7rem 1.25rem !important;
-      font-weight: 700;
-      font-size: 0.875rem;
-      white-space: nowrap;
-      box-shadow: none !important;
-
-      &:hover {
-        background: #166534 !important;
-      }
-    }
-
-    .popular-searches {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      flex-wrap: wrap;
-      font-size: 0.875rem;
-      margin-top: -0.15rem;
-    }
-
-    .popular-label {
-      color: #94a3b8;
-      font-weight: 600;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .popular-searches a {
-      color: var(--bt-green);
-      text-decoration: none;
-      font-weight: 600;
-      border-bottom: 1px solid rgba(21, 128, 61, 0.25);
-      padding-bottom: 1px;
-      transition: color 0.15s, border-color 0.15s;
-
-      &:hover {
-        color: #14532d;
-        border-color: #14532d;
-      }
-    }
-
-    /* Carrousel */
-    .hero-visual {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-width: 0;
-      animation: heroIn 0.85s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    .hero-carousel {
-      position: relative;
-      width: 100%;
-      max-width: 340px;
-    }
-
-    .carousel-viewport {
-      overflow: hidden;
-      border-radius: 18px;
-      background: #e2e8f0;
-      aspect-ratio: 4 / 4.6;
-      box-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.6) inset,
-        0 18px 36px -24px rgba(15, 23, 42, 0.4);
-    }
-
-    .carousel-track {
-      display: flex;
-      height: 100%;
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-
-    .carousel-slide {
-      flex: 0 0 100%;
-      width: 100%;
-      height: 100%;
-      position: relative;
-      border: none;
-      padding: 0;
-      margin: 0;
-      cursor: pointer;
-      background: #dcfce7;
-      overflow: hidden;
-    }
-
-    .carousel-slide img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.6s ease;
-    }
-
-    .carousel-slide:hover img {
-      transform: scale(1.03);
-    }
-
-    .carousel-nav {
-      position: absolute;
-      top: calc(50% - 1.6rem);
-      transform: translateY(-50%);
-      z-index: 2;
-      width: 2.4rem;
-      height: 2.4rem;
-      border-radius: 50%;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      background: rgba(255, 255, 255, 0.95);
-      color: var(--bt-green);
-      box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.4);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s, transform 0.2s;
-    }
-
-    .carousel-nav:hover {
-      background: #fff;
-      transform: translateY(-50%) scale(1.06);
-    }
-
-    .carousel-nav.prev { left: 0.7rem; }
-    .carousel-nav.next { right: 0.7rem; }
-
-    .carousel-nav mat-icon {
-      font-size: 22px;
-      width: 22px;
-      height: 22px;
-    }
-
-    .carousel-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      margin-top: 1rem;
-      padding: 0 0.15rem;
-    }
-
-    .carousel-meta-text {
-      min-width: 0;
-    }
-
-    .carousel-index {
-      display: block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #94a3b8;
-      margin-bottom: 0.2rem;
-    }
-
-    .carousel-meta h4 {
-      margin: 0;
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--bt-ink);
-      letter-spacing: -0.02em;
-    }
-
-    .carousel-dots {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.35rem;
-      flex-shrink: 0;
-    }
-
-    .carousel-dots .dot {
-      width: 0.45rem;
-      height: 0.45rem;
-      border-radius: 9999px;
-      border: none;
-      padding: 0;
-      background: #cbd5e1;
-      cursor: pointer;
-      transition: width 0.25s, background 0.25s;
-    }
-
-    .carousel-dots .dot.active {
-      width: 1.15rem;
-      background: var(--bt-green-bright);
-    }
-
-    /* Services Section */
-    .services-section {
-      padding: 5rem 5%;
-      background: #ffffff;
-    }
-
-    .section-container {
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-
-    .services-section h2 {
-      font-size: 2.25rem;
-      font-weight: 800;
-      text-align: center;
-      margin-bottom: 2rem;
-      color: #111827;
-    }
-
-    .loading-row {
-      display: flex;
-      justify-content: center;
-      padding: 2rem;
-    }
-
-    .services-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1.5rem;
-    }
-
-    .service-card {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 1rem;
-      padding: 1.5rem;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-      &:hover {
-        transform: translateY(-0.25rem);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        border-color: #16a34a;
-      }
-    }
-
-    .service-icon {
-      width: 3rem;
-      height: 3rem;
-      border-radius: 0.75rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 1rem;
-
-      mat-icon {
-        font-size: 1.5rem;
-        width: 1.5rem;
-        height: 1.5rem;
-        color: white;
-      }
-    }
-
-    .service-card h3 {
-      font-size: 1.125rem;
-      font-weight: 600;
-      color: #111827;
-      margin: 0 0 0.5rem;
-    }
-
-    .service-card p {
-      font-size: 0.875rem;
-      color: #9ca3af;
-      line-height: 1.625;
-      margin: 0 0 0.75rem;
-    }
-
-    .task-count {
-      font-size: 0.75rem;
-      color: #15803d;
-      font-weight: 600;
-    }
-
-    .empty-message {
-      text-align: center;
-      color: #9ca3af;
-      font-size: 1rem;
-      padding: 2rem;
-
-      a {
-        color: #15803d;
-        text-decoration: none;
-        font-weight: 600;
-      }
-    }
-
-    .section-subtitle {
-      text-align: center;
-      color: #6b7280;
-      font-size: 1rem;
-      margin: 0 0 3rem;
-    }
-
-    /* Missions */
-    .missions-section {
-      padding: 5rem 5%;
-      background: #ffffff;
-    }
-
-    .missions-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      font-weight: 800;
-      color: #111827;
-      margin: 0 0 0.5rem;
-    }
-
-    .missions-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.25rem;
-      align-items: stretch;
-    }
-
-    .mission-card {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      padding: 1.35rem 1.35rem 1.15rem;
-      border-radius: 1.15rem;
-      border: 1px solid #e5e7eb;
-      background: #fff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-    }
-
-    .mission-card:hover {
-      border-color: #bbf7d0;
-      box-shadow: 0 10px 28px rgba(22, 163, 74, 0.1);
-      transform: translateY(-2px);
-    }
-
-    .mission-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.75rem;
-      margin-bottom: 0.85rem;
-    }
-
-    .mission-category {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      max-width: 62%;
-      padding: 0.3rem 0.65rem;
-      border-radius: 999px;
-      background: #f3f4f6;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: #4b5563;
-      line-height: 1.2;
-
-      mat-icon {
-        font-size: 0.95rem;
-        width: 0.95rem;
-        height: 0.95rem;
-        color: #6b7280;
-      }
-    }
-
-    .mission-budget {
-      flex-shrink: 0;
-      font-weight: 800;
-      color: #15803d;
-      font-size: 0.95rem;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-    }
-
-    .mission-card h3 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin: 0 0 0.65rem;
-      color: #111827;
-      line-height: 1.35;
-      min-height: 2.7em;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .mission-location {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.3rem;
-      font-size: 0.875rem;
-      color: #6b7280;
-      margin: 0 0 0.85rem;
-      min-height: 1.35rem;
-
-      mat-icon {
-        font-size: 1rem;
-        width: 1rem;
-        height: 1rem;
-        flex-shrink: 0;
-        margin-top: 1px;
-        color: #9ca3af;
-      }
-
-      span {
-        display: -webkit-box;
-        -webkit-line-clamp: 1;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-    }
-
-    .mission-meta {
-      display: flex;
-      gap: 0.85rem;
-      font-size: 0.8125rem;
-      color: #6b7280;
-      margin-bottom: 1rem;
-      flex-wrap: wrap;
-
-      span {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-
-      mat-icon {
-        font-size: 0.9rem;
-        width: 0.9rem;
-        height: 0.9rem;
-        color: #9ca3af;
-      }
-    }
-
-    .mission-card-footer {
-      margin-top: auto;
-      padding-top: 0.25rem;
-    }
-
-    .mission-btn {
-      width: 100%;
-      font-weight: 700 !important;
-      border-radius: 0.75rem !important;
-      background: #16a34a !important;
-      color: #fff !important;
-    }
-
-    /* Prestataires */
-    .taskers-section {
-      padding: 5rem 5%;
-      background: #f9fafb;
-    }
-
-    .taskers-section h2 {
-      text-align: center;
-      font-size: 2rem;
-      font-weight: 800;
-      color: #111827;
-      margin: 0 0 0.5rem;
-    }
-
-    .taskers-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1.5rem;
-    }
-
-    .tasker-card {
-      background: #ffffff;
-      border-radius: 1rem;
-      overflow: hidden;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-      &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
-      }
-    }
-
-    .tasker-header {
-      height: 5rem;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .tasker-avatar,
-    .tasker-photo {
-      width: 4rem;
-      height: 4rem;
-      border-radius: 50%;
-      transform: translateY(2rem);
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-    }
-
-    .tasker-avatar {
-      background: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: #15803d;
-    }
-
-    .tasker-photo {
-      object-fit: cover;
-    }
-
-    .tasker-body {
-      padding: 2.75rem 1.25rem 1.5rem;
-      text-align: center;
-
-      h4 {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.25rem;
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: #111827;
-        margin: 0 0 0.5rem;
-      }
-    }
-
-    .verified-icon {
-      font-size: 1rem;
-      width: 1rem;
-      height: 1rem;
-      color: #16a34a;
-    }
-
-    .tasker-rating {
-      margin-bottom: 0.5rem;
-    }
-
-    .stars {
-      color: #f59e0b;
-      font-weight: 500;
-    }
-
-    .reviews {
-      color: #6b7280;
-      font-size: 0.875rem;
-      margin-left: 0.25rem;
-    }
-
-    .tasker-skills {
-      font-size: 0.875rem;
-      color: #6b7280;
-      margin: 0 0 0.5rem;
-    }
-
-    .tasker-city {
-      font-size: 0.8125rem;
-      color: #9ca3af;
-      margin: 0 0 0.75rem;
-    }
-
-    .tasker-stats {
-      margin-bottom: 1rem;
-    }
-
-    .missions {
-      font-size: 0.875rem;
-      color: #15803d;
-      font-weight: 600;
-    }
-
-    .hire-btn {
-      width: 100%;
-      border-color: #16a34a !important;
-      color: #15803d !important;
-      font-weight: 600;
-    }
-
-    .section-actions {
-      text-align: center;
-      margin-top: 2rem;
-    }
-
-    .more-btn {
-      background: #15803d !important;
+      border-radius: 0.5rem !important;
+      background-color: var(--bt-blue) !important;
       color: #ffffff !important;
-      padding: 0.75rem 1.75rem !important;
-      font-weight: 600;
+      box-shadow: 0 4px 10px -2px rgba(47, 107, 255, 0.3) !important;
+
+      &:hover { background-color: var(--bt-blue-hover) !important; }
     }
 
-    /* Entreprises */
-    .enterprises-section {
-      padding: 5rem 5%;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      color: #ffffff;
+    /* Le contenu démarre sous l'en-tête fixe */
+    .lp-hero { padding-top: 132px; }
 
-      h2 {
-        text-align: center;
-        font-size: 2rem;
-        font-weight: 800;
-        margin: 0 0 0.5rem;
+    @media (max-width: 640px) {
+      .gg-navbar { padding: 0.85rem 4%; }
+      .logo-text { font-size: 1.2rem; }
+      .nav-menu-btn span { display: none; }
+      .lp-hero { padding-top: 104px; }
+    }
+
+    /* Responsive */
+    @media (max-width: 1100px) {
+      .lp-links { display: none; }
+      .lp-menu-btn { display: inline-flex; }
+      .lp-mobile-menu {
+        display: flex; flex-direction: column; padding: 8px 24px 16px; background: #fff; border-bottom: 1px solid var(--bt-border);
+        a { padding: 10px 0; font-size: 15px; font-weight: 500; color: var(--bt-ink); text-decoration: none; border-bottom: 1px solid var(--bt-border); }
+        a:last-child { border-bottom: none; }
       }
-
-      .section-subtitle {
-        color: #94a3b8;
-      }
-
-      .empty-message {
-        color: #94a3b8;
-
-        a {
-          color: #86efac;
-        }
-      }
-
-      .section-actions {
-        margin-bottom: 1.5rem;
-      }
-    }
-
-    .enterprises-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.25rem;
-      margin-bottom: 2rem;
-    }
-
-    .enterprise-card {
-      display: flex;
-      gap: 1rem;
-      padding: 1.25rem;
-      border-radius: 0.75rem;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-    }
-
-    .enterprise-logo {
-      width: 3.5rem;
-      height: 3.5rem;
-      border-radius: 0.75rem;
-      background: rgba(99, 102, 241, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-
-      mat-icon {
-        color: #86efac;
-        font-size: 1.75rem;
-        width: 1.75rem;
-        height: 1.75rem;
-      }
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-    }
-
-    .enterprise-body {
-      flex: 1;
-      min-width: 0;
-
-      h3 {
-        margin: 0 0 0.375rem;
-        font-size: 1rem;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        color: #f8fafc;
-      }
-    }
-
-    .enterprise-city {
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-      font-size: 0.8125rem;
-      color: #94a3b8;
-      margin: 0 0 0.5rem;
-
-      mat-icon {
-        font-size: 0.875rem;
-        width: 0.875rem;
-        height: 0.875rem;
-      }
-    }
-
-    .enterprise-stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-size: 0.75rem;
-      color: #cbd5e1;
-      margin-bottom: 0.5rem;
-
-      span {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
-
-      mat-icon {
-        font-size: 0.875rem;
-        width: 0.875rem;
-        height: 0.875rem;
-        color: #4ade80;
-      }
-    }
-
-    .enterprise-actions {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin-top: 0.75rem;
-    }
-
-    .ent-btn {
-      flex: 1;
-      min-width: 7.5rem;
-      font-size: 0.8125rem !important;
-      border-color: rgba(255, 255, 255, 0.35) !important;
-      color: #f8fafc !important;
-
-      &.primary {
-        background: #15803d !important;
-        color: #ffffff !important;
-        border: none !important;
-      }
-    }
-
-    .enterprise-more {
-      background: #15803d !important;
-      color: #ffffff !important;
-    }
-
-    .enterprise-cta {
-      text-align: center;
-      padding-top: 1rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .enterprise-benefits {
-      display: flex;
-      justify-content: center;
-      gap: 2rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.5rem;
-    }
-
-    .benefit {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.875rem;
-      color: #cbd5e1;
-
-      mat-icon {
-        color: #4ade80;
-      }
-    }
-
-    .enterprise-btn {
-      background: #15803d !important;
-      color: #ffffff !important;
-      padding: 0.875rem 2rem !important;
-      font-weight: 600;
-    }
-
-    /* Features */
-    .features {
-      padding: 5rem 5%;
-      background: #ffffff;
-    }
-
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .features h2 {
-      text-align: center;
-      font-size: 2rem;
-      font-weight: 800;
-      margin: 0 0 0.75rem;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2rem;
-    }
-
-    .feature-card {
-      padding: 2rem;
-      text-align: center;
-      border-radius: 1rem;
-      border: 1px solid #e5e7eb;
-    }
-
-    .feature-icon {
-      width: 4rem;
-      height: 4rem;
-      background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
-      border-radius: 1rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 1.5rem;
-
-      mat-icon {
-        font-size: 2rem;
-        width: 2rem;
-        height: 2rem;
-        color: #ffffff;
-      }
-    }
-
-    .feature-card h3 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin: 0 0 0.75rem;
-    }
-
-    .feature-card p {
-      color: #6b7280;
-      line-height: 1.6;
-      margin: 0;
-    }
-
-    /* Comment ça marche */
-    .how-it-works {
-      padding: 5rem 5%;
-      background: #f8fafc;
-
-      h2 {
-        text-align: center;
-        font-size: 2rem;
-        font-weight: 800;
-        margin: 0 0 0.5rem;
-        color: #0f172a;
-      }
-
-      .section-subtitle {
-        margin-bottom: 2rem;
-      }
-    }
-
-    .flow-tabs {
-      display: flex;
-      justify-content: center;
-      gap: 0.5rem;
-      margin-bottom: 2.5rem;
-      flex-wrap: wrap;
-    }
-
-    .flow-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.625rem 1.25rem;
-      border: 2px solid #e2e8f0;
-      border-radius: 9999px;
-      background: #ffffff;
-      color: #64748b;
-      font-size: 0.875rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      font-family: inherit;
-
-      mat-icon {
-        font-size: 1.125rem;
-        width: 1.125rem;
-        height: 1.125rem;
-      }
-
-      &:hover {
-        border-color: #16a34a;
-        color: #15803d;
-      }
-
-      &.active {
-        background: #15803d;
-        border-color: #15803d;
-        color: #ffffff;
-      }
-    }
-
-    .steps {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1.25rem;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-
-    .step-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 1rem;
-      padding: 1.5rem 1.25rem;
-      text-align: center;
-      transition: transform 0.2s, box-shadow 0.2s;
-
-      &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(79, 70, 229, 0.12);
-        border-color: #bbf7d0;
-      }
-
-      h3 {
-        font-size: 1rem;
-        font-weight: 600;
-        margin: 0 0 0.5rem;
-        color: #0f172a;
-      }
-
-      p {
-        font-size: 0.8125rem;
-        color: #64748b;
-        line-height: 1.55;
-        margin: 0;
-      }
-    }
-
-    .step-icon-wrap {
-      position: relative;
-      width: 3.5rem;
-      height: 3.5rem;
-      margin: 0 auto 1rem;
-      background: linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%);
-      border-radius: 0.875rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      mat-icon {
-        font-size: 1.75rem;
-        width: 1.75rem;
-        height: 1.75rem;
-        color: #15803d;
-      }
-    }
-
-    .step-num {
-      position: absolute;
-      top: -0.375rem;
-      right: -0.375rem;
-      width: 1.375rem;
-      height: 1.375rem;
-      background: #15803d;
-      color: #ffffff;
-      border-radius: 50%;
-      font-size: 0.6875rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid #ffffff;
-    }
-
-    .how-cta {
-      text-align: center;
-      margin-top: 2.25rem;
-    }
-
-    .how-cta-btn {
-      background: #15803d !important;
-      color: #ffffff !important;
-      padding: 0.75rem 1.75rem !important;
-      font-weight: 600 !important;
-      border-radius: 0.75rem !important;
-
-      mat-icon {
-        margin-right: 0.5rem;
-      }
-    }
-
-    /* CTA */
-    .cta-section {
-      padding: 5rem 5%;
-      background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
-      color: #ffffff;
-      text-align: center;
-
-      h2 {
-        font-size: 2rem;
-        font-weight: 800;
-        margin: 0 0 1rem;
-      }
-
-      p {
-        font-size: 1.125rem;
-        color: rgba(255, 255, 255, 0.8);
-        margin: 0 0 2.5rem;
-      }
-    }
-
-    .cta-large {
-      height: 4rem;
-      padding: 0 3rem;
-      font-size: 1.125rem;
-      background: #16a34a !important;
-      color: #ffffff !important;
-    }
-
-    /* Footer */
-    .footer {
-      padding: 4rem 5% 2rem;
-      background: #ffffff;
-      border-top: 1px solid #e5e7eb;
-    }
-
-    .footer-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr 1fr;
-      gap: 4rem;
-      margin-bottom: 3rem;
-    }
-
-    .footer-brand {
-      .logo-text {
-        color: #111827;
-      }
-
-      p {
-        color: #6b7280;
-        margin-top: 1rem;
-        line-height: 1.6;
-      }
-    }
-
-    .footer-links {
-      h4 {
-        font-size: 0.875rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin: 0 0 1rem;
-        color: #111827;
-      }
-
-      a {
-        display: block;
-        color: #6b7280;
-        text-decoration: none;
-        padding: 0.5rem 0;
-        transition: color 0.2s;
-
-        &:hover {
-          color: #15803d;
-        }
-      }
-    }
-
-    .footer-bottom {
-      text-align: center;
-      padding-top: 2rem;
-      border-top: 1px solid #e5e7eb;
-      color: #6b7280;
-      font-size: 0.875rem;
-
-      p {
-        margin: 0;
-      }
-    }
-
-    @media (max-width: 1024px) {
-      .missions-grid,
-      .taskers-grid,
-      .enterprises-grid,
-      .features-grid,
-      .steps {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .footer-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 2rem;
-      }
-    }
-
-    @media (max-width: 900px) {
-      .hero-container {
-        grid-template-columns: 1fr;
-        gap: 1.75rem;
-        justify-items: center;
-      }
-
-      .hero-content {
-        width: 100%;
-        max-width: 36rem;
-        align-items: center;
-        text-align: center;
-      }
-
-      .hero-visual {
-        order: -1;
-        width: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      }
-
-      .hero-carousel {
-        width: min(100%, 320px);
-        max-width: 320px;
-        margin-left: auto;
-        margin-right: auto;
-      }
-
-      .hero-stats,
-      .popular-searches {
-        justify-content: center;
-      }
-
-      .search-box {
-        width: 100%;
-      }
+      .lp-hero__inner { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+      .lp-hero h1 { max-width: 18ch; }
+      .lp-preview { max-width: 560px; }
+      .lp-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lp-missions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lp-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lp-b2b { grid-template-columns: minmax(0, 1fr); }
+      .lp-features { grid-template-columns: repeat(2, minmax(0, 1fr));
+        article:nth-child(3n) { border-right: 1px solid var(--bt-border); }
+        article:nth-child(2n) { border-right: none; }
+        article:nth-last-child(-n + 3) { border-bottom: 1px solid var(--bt-border); }
+        article:nth-last-child(-n + 2) { border-bottom: none; } }
+      .lp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lp-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .lp-head--center { align-items: center; }
     }
 
     @media (max-width: 640px) {
-      .gg-navbar {
-        padding: 0.75rem 4%;
-      }
-
-      .logo-img {
-        height: 40px;
-        width: 40px;
-      }
-
-      .logo-text {
-        font-size: 1.2rem;
-      }
-
-      .nav-menu-btn > span {
-        display: none;
-      }
-
-      .nav-menu-btn .chevron {
-        display: none;
-      }
-
-      .nav-menu-btn {
-        width: 2.5rem;
-        padding: 0;
-        justify-content: center;
-      }
-
-      .gg-hero {
-        padding: 5.75rem 1.15rem 2.75rem;
-      }
-
-      .hero-container {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-        justify-items: center;
-      }
-
-      .hero-visual {
-        order: -1;
-        width: 100%;
-        max-width: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      }
-
-      .hero-carousel {
-        width: min(92vw, 300px);
-        max-width: 300px;
-        margin-left: auto;
-        margin-right: auto;
-      }
-
-      .carousel-viewport {
-        aspect-ratio: 1 / 1.05;
-        max-height: none;
-        width: 100%;
-        margin: 0 auto;
-      }
-
-      .carousel-slide img {
-        object-fit: cover;
-        object-position: center center;
-      }
-
-      .carousel-nav {
-        top: 50%;
-      }
-
-      .carousel-nav.prev { left: 0.4rem; }
-      .carousel-nav.next { right: 0.4rem; }
-
-      .carousel-meta {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 0.65rem;
-      }
-
-      .carousel-meta-text {
-        align-items: center;
-        text-align: center;
-      }
-
-      .carousel-dots {
-        justify-content: center;
-        width: 100%;
-      }
-
-      .hero-stats {
-        gap: 0;
-        justify-content: center;
-      }
-
-      .hero-stat-divider {
-        margin: 0.15rem 0.5rem;
-      }
-
-      .search-box {
-        flex-wrap: wrap;
-        padding: 0.65rem;
-      }
-
-      .search-box input {
-        flex: 1 1 100%;
-        order: 1;
-        padding: 0.35rem 0.4rem;
-      }
-
-      .search-icon { order: 0; }
-
-      .search-btn {
-        flex: 1 1 100%;
-        order: 2;
-        width: 100%;
-      }
-
-      .hero-title {
-        font-size: clamp(1.75rem, 8vw, 2.25rem);
-      }
-
-      .hero-subtitle {
-        font-size: 0.95rem;
-      }
-
-      .hero-stats {
-        flex-wrap: wrap;
-        gap: 0.75rem;
-      }
-
-      .missions-grid,
-      .taskers-grid,
-      .enterprises-grid,
-      .features-grid,
-      .steps {
-        grid-template-columns: 1fr;
-      }
-
-      .footer-grid {
-        grid-template-columns: 1fr;
-        gap: 2rem;
-      }
-
-      .enterprise-benefits {
-        flex-direction: column;
-        align-items: center;
-        gap: 0.75rem;
-      }
-
-      .inline-star {
-        font-size: 14px !important;
-        width: 14px !important;
-        height: 14px !important;
-      }
+      .lp-wrap { padding: 0 16px; }
+      .lp-hide-sm { display: none !important; }
+      .lp-hero { padding: 104px 0 64px; }
+      .lp-lead { font-size: 15.5px; }
+      .lp-search { flex-wrap: wrap; padding: 8px; mat-icon { display: none; } input { flex: 1 1 100%; padding: 6px 4px; } .lp-btn { width: 100%; } }
+      .lp-stats { gap: 20px; dd { font-size: 22px; } }
+      .lp-float { display: none; }
+      .pv-flow { grid-template-columns: 1fr; > mat-icon { transform: rotate(90deg); justify-self: center; } }
+      .lp-section { padding: 56px 0; }
+      .lp-services, .lp-missions, .lp-people, .lp-steps { grid-template-columns: minmax(0, 1fr); }
+      .lp-features { grid-template-columns: minmax(0, 1fr);
+        article { border-right: none !important; border-bottom: 1px solid var(--bt-border) !important; }
+        article:last-child { border-bottom: none !important; } }
+      .lp-tabs { width: 100%; button { flex: 1; padding: 7px 8px; } }
+      .lp-footer__grid { grid-template-columns: 1fr 1fr; }
+      .lp-footer__brand { grid-column: 1 / -1; }
     }
   `]
 })
-
 export class LandingComponent implements OnInit, OnDestroy {
   currentUser$: Observable<User | null>;
   loading = true;
@@ -2359,14 +1078,14 @@ export class LandingComponent implements OnInit, OnDestroy {
   totalEnterprises = 0;
 
   readonly defaultHeroSlides = [
-    { src: 'assets/images/carousel/aidemeanagere.webp', title: 'Aide ménagère', query: 'Aide ménagère' },
-    { src: 'assets/images/carousel/coursesetachats.webp', title: 'Courses et achats', query: 'Courses' },
-    { src: 'assets/images/carousel/demenagement.webp', title: 'Déménagement', query: 'Déménagement' },
-    { src: 'assets/images/carousel/gardiennage.webp', title: 'Gardiennage', query: 'Gardiennage' },
-    { src: 'assets/images/carousel/jardinage.webp', title: 'Jardinage', query: 'Jardinage' },
-    { src: 'assets/images/carousel/livraisondecolis.webp', title: 'Livraison de colis', query: 'Livraison' },
-    { src: 'assets/images/carousel/livraisonmedicale.webp', title: 'Livraison médicale', query: 'Livraison médicale' },
-    { src: 'assets/images/carousel/reparation.webp', title: 'Réparation', query: 'Réparation' },
+    { src: '/assets/images/carousel/aidemeanagere.webp', title: 'Aide ménagère', query: 'Aide ménagère' },
+    { src: '/assets/images/carousel/coursesetachats.webp', title: 'Courses et achats', query: 'Courses' },
+    { src: '/assets/images/carousel/demenagement.webp', title: 'Déménagement', query: 'Déménagement' },
+    { src: '/assets/images/carousel/gardiennage.webp', title: 'Gardiennage', query: 'Gardiennage' },
+    { src: '/assets/images/carousel/jardinage.webp', title: 'Jardinage', query: 'Jardinage' },
+    { src: '/assets/images/carousel/livraisondecolis.webp', title: 'Livraison de colis', query: 'Livraison' },
+    { src: '/assets/images/carousel/livraisonmedicale.webp', title: 'Livraison médicale', query: 'Livraison médicale' },
+    { src: '/assets/images/carousel/reparation.webp', title: 'Réparation', query: 'Réparation' },
   ];
 
   heroSlides = [...this.defaultHeroSlides];
@@ -2375,16 +1094,11 @@ export class LandingComponent implements OnInit, OnDestroy {
   private carouselTimer: ReturnType<typeof setInterval> | null = null;
   private carouselPaused = false;
 
-  private readonly categoryColors = [
-    '#3CB371', '#4ECDC4', '#FF6B6B', '#FFE66D',
-    '#A8E6CF', '#FFD93D', '#6C5CE7', '#FD79A8',
-  ];
+  private readonly categoryColors = ['#0B1B3F', '#13254D', '#1849D6', '#2F6BFF'];
 
   private readonly providerGradients = [
-    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+    'linear-gradient(135deg, #13254D 0%, #0B1B3F 100%)',
+    'linear-gradient(135deg, #1D3466 0%, #0B1B3F 100%)',
   ];
 
   isScrolled = false;
@@ -2403,7 +1117,7 @@ export class LandingComponent implements OnInit, OnDestroy {
     { icon: 'person_add', title: 'Inscrivez-vous', description: 'Créez votre profil prestataire, complétez le KYC (NINA) et ajoutez Mobile Money.' },
     { icon: 'search', title: 'Trouvez des missions', description: 'Parcourez les missions financées près de chez vous et postulez en un clic.' },
     { icon: 'security', title: 'Déposez la caution', description: 'Une fois accepté, déposez la caution puis démarrez la mission avec suivi GPS.' },
-    { icon: 'payments', title: 'Recevez vos gains', description: 'Soumettez vos preuves, le client valide — vous êtes payé en FCFA sur votre wallet.' },
+    { icon: 'payments', title: 'Recevez vos gains', description: 'Soumettez vos preuves, le client valide — vous êtes payé en FCFA sur votre compte Mobile Money.' },
   ];
 
   readonly enterpriseSteps = [
@@ -2424,7 +1138,10 @@ export class LandingComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadLandingData();
-    this.startCarousel();
+  }
+
+  catIcon(service: LandingCategory): string {
+    return categoryVisual(service.name, service.slug).icon;
   }
 
   ngOnDestroy(): void {
@@ -2485,18 +1202,9 @@ export class LandingComponent implements OnInit, OnDestroy {
         this.totalProviders = data.stats.total_providers;
         this.totalEnterprises = data.stats.total_enterprises;
         this.popularCategories = data.popular_categories;
-        if (data.slides?.length) {
-          this.heroSlides = data.slides
-            .filter((s) => !!s.image_url)
-            .map((s) => ({
-              src: s.image_url,
-              title: s.title,
-              query: s.query || s.title,
-            }));
-          this.carouselIndex = 0;
-        } else {
-          this.heroSlides = [...this.defaultHeroSlides];
-        }
+        // Carousel : assets locaux (fiables). Les URLs R2 signées renvoient 403 sans domaine public.
+        this.heroSlides = [...this.defaultHeroSlides];
+        this.carouselIndex = 0;
         this.loading = false;
       },
       error: () => {
@@ -2534,13 +1242,35 @@ export class LandingComponent implements OnInit, OnDestroy {
     event?.stopPropagation();
     this.dialog.open(LogoPreviewDialogComponent, {
       data: {
-        src: 'assets/images/logo-blocktask-header.png',
+        src: '/assets/images/logo-blocktask-header-blue.png',
         title: 'BlockTask',
       },
       maxWidth: '95vw',
       autoFocus: false,
       panelClass: 'logo-preview-dialog',
     });
+  }
+
+  /** Scroll sections without turning #taskers into an Angular route (double header). */
+  scrollToSection(id: string, event?: Event): void {
+    event?.preventDefault();
+    this.closeNavDropdowns();
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (typeof history !== 'undefined' && history.replaceState) {
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${id}`);
+      }
+    }
+  }
+
+  avatarUrl(path: string | null | undefined): string | null {
+    return mediaUrl(path);
+  }
+
+  /** Fallback initiales si la photo ne charge pas (évite d’assigner null sur User.profile_picture). */
+  onAvatarImageError(holder: { profile_picture?: string | null }): void {
+    holder.profile_picture = '';
   }
 
   getCategoryColor(index: number): string {

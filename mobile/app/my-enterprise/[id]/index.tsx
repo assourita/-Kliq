@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   getMyEnterpriseDetail,
@@ -7,8 +7,19 @@ import {
   type ProviderEnterpriseMission,
 } from '../../../src/api/enterprise';
 import { AppLayout } from '../../../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../../../src/components/widgets';
 import { Loader } from '../../../src/components/ui';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  ListRow,
+  MissionRow,
+  Panel,
+  SectionHeader,
+  StatStrip,
+  StatusPill,
+} from '../../../src/components/premium';
 import { colors, spacing } from '../../../src/constants/theme';
 import { useScreenLoad } from '../../../src/utils/useScreenLoad';
 import { useAuth } from '../../../src/context/AuthContext';
@@ -59,7 +70,9 @@ export default function MyEnterpriseDetailScreen() {
   if (activeRole !== 'provider') {
     return (
       <AppLayout title="Entreprise" showBack>
-        <Text style={styles.empty}>Réservé aux prestataires.</Text>
+        <Panel>
+          <PremiumEmpty icon="business" title="Réservé aux prestataires" />
+        </Panel>
       </AppLayout>
     );
   }
@@ -72,152 +85,91 @@ export default function MyEnterpriseDetailScreen() {
         <Loader />
       ) : (
         <>
-          <PageHeader
-            title={m.enterprise_name}
-            subtitle={`${m.position || ROLE_LABELS[m.role] || m.role} · ${m.is_active ? 'Actif' : 'Inactif'}`}
+          <Panel style={styles.head}>
+            <Avatar name={m.enterprise_name} uri={m.enterprise?.logo} icon={m.enterprise?.logo ? undefined : 'business'} size={56} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.name} numberOfLines={2}>{m.enterprise_name}</Text>
+              <Text style={styles.meta}>
+                {m.position || ROLE_LABELS[m.role] || m.role}
+                {m.enterprise?.city ? ` · ${m.enterprise.city}` : ''}
+              </Text>
+              {m.hired_at ? (
+                <Text style={styles.meta}>Membre depuis {new Date(m.hired_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</Text>
+              ) : null}
+            </View>
+            <StatusPill label={m.is_active ? 'Actif' : 'Inactif'} tone={m.is_active ? 'success' : 'neutral'} />
+          </Panel>
+
+          <StatStrip
+            items={[
+              { icon: 'people', value: detail.stats.teams_count, label: 'Équipes' },
+              { icon: 'flash', value: detail.stats.missions_in_progress, label: 'En cours' },
+              { icon: 'checkmark-done', value: detail.stats.missions_completed, label: 'Terminées' },
+            ]}
           />
 
-          <View style={styles.stats}>
-            <Stat label="Équipes" value={detail.stats.teams_count} />
-            <Stat label="En cours" value={detail.stats.missions_in_progress} />
-            <Stat label="Terminées" value={detail.stats.missions_completed} />
-          </View>
+          <GradientButton label="Mes salaires et paie" icon="cash" onPress={() => router.push(`/my-enterprise/${id}/salaires`)} />
+          <View style={{ height: spacing.md }} />
 
-          <SoftCard style={styles.block}>
-            <Text style={styles.section}>Mon poste</Text>
-            <Text style={styles.title}>{m.position || '—'}</Text>
-            <Text style={styles.meta}>Rôle : {ROLE_LABELS[m.role] || m.role}</Text>
-            {!!m.hired_at && (
-              <Text style={styles.meta}>
-                Membre depuis {new Date(m.hired_at).toLocaleDateString('fr-FR')}
-              </Text>
-            )}
-            {!!m.enterprise?.city && (
-              <Text style={styles.meta}>{m.enterprise.city}{m.enterprise.country ? `, ${m.enterprise.country}` : ''}</Text>
-            )}
-            <Pressable
-              style={styles.salaryCta}
-              onPress={() => router.push(`/my-enterprise/${id}/salaires`)}
-            >
-              <Text style={styles.salaryCtaText}>Mes salaires & paie</Text>
-            </Pressable>
-          </SoftCard>
-
-          <SoftCard style={styles.block}>
-            <Text style={styles.section}>Mes équipes</Text>
+          <SectionHeader title={`Mes équipes · ${detail.teams.length}`} />
+          <Panel style={{ paddingVertical: detail.teams.length ? 2 : 14 }}>
             {detail.teams.length === 0 ? (
-              <Text style={styles.emptyInline}>Aucune équipe.</Text>
+              <Text style={styles.emptyInline}>Vous ne faites partie d'aucune équipe pour le moment.</Text>
             ) : (
-              detail.teams.map((t) => (
-                <View key={t.id} style={styles.row}>
-                  <Text style={styles.title}>{t.name}</Text>
-                  <Text style={styles.meta}>
-                    {t.is_manager ? 'Chef · ' : ''}
-                    {t.category ? `${t.category} · ` : ''}
-                    {t.members_count || 0} membre(s)
-                  </Text>
-                </View>
+              detail.teams.map((t, i) => (
+                <ListRow
+                  key={t.id}
+                  leading={<Avatar icon="people" size={40} />}
+                  title={t.name}
+                  subtitle={t.category || null}
+                  meta={`${t.members_count || 0} membre(s)`}
+                  pill={t.is_manager ? <StatusPill label="Chef" tone="violet" /> : undefined}
+                  last={i === detail.teams.length - 1}
+                  chevron={false}
+                />
               ))
             )}
-          </SoftCard>
+          </Panel>
 
-          <SoftCard style={styles.block}>
-            <Text style={styles.section}>Mes missions</Text>
-            <View style={styles.filters}>
-              {([
-                ['all', 'Toutes'],
-                ['in_progress', 'En cours'],
-                ['completed', 'Terminées'],
-                ['other', 'Autres'],
-              ] as Array<[Filter, string]>).map(([key, label]) => (
-                <Pressable
-                  key={key}
-                  style={[styles.chip, filter === key && styles.chipActive]}
-                  onPress={() => setFilter(key)}
-                >
-                  <Text style={[styles.chipText, filter === key && styles.chipTextActive]}>{label}</Text>
-                </Pressable>
-              ))}
-            </View>
+          <SectionHeader title="Mes missions" />
+          <FilterChips
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { id: 'all', label: 'Toutes' },
+              { id: 'in_progress', label: 'En cours' },
+              { id: 'completed', label: 'Terminées' },
+              { id: 'other', label: 'Autres' },
+            ]}
+          />
+          <Panel style={{ paddingVertical: missions.length ? 2 : 14 }}>
             {missions.length === 0 ? (
               <Text style={styles.emptyInline}>Aucune mission dans ce filtre.</Text>
             ) : (
-              missions.map((mission: ProviderEnterpriseMission) => (
-                <Pressable
+              missions.map((mission: ProviderEnterpriseMission, i) => (
+                <MissionRow
                   key={mission.id}
-                  style={styles.row}
+                  m={{
+                    id: mission.id,
+                    title: mission.is_lead ? `${mission.title} · chef` : mission.title,
+                    status: mission.status,
+                    budget: Number(mission.budget || 0),
+                  }}
+                  last={i === missions.length - 1}
                   onPress={() => router.push(`/mission/${mission.id}`)}
-                >
-                  <Text style={styles.title}>{mission.title}</Text>
-                  <Text style={styles.meta}>
-                    {STATUS_LABELS[mission.status] || mission.status}
-                    {mission.is_lead ? ' · Chef' : ''}
-                    {mission.budget ? ` · ${mission.budget} ${mission.currency || 'XOF'}` : ''}
-                  </Text>
-                </Pressable>
+                />
               ))
             )}
-          </SoftCard>
+          </Panel>
         </>
       )}
     </AppLayout>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  stat: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-  },
-  statValue: { fontSize: 20, fontWeight: '800', color: colors.text },
-  statLabel: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
-  block: { marginBottom: spacing.md },
-  section: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  title: { fontWeight: '700', color: colors.text, fontSize: 14 },
-  meta: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
-  row: {
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.sm },
-  chip: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#fff',
-  },
-  chipActive: { backgroundColor: '#ecfdf5', borderColor: '#86efac' },
-  chipText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  chipTextActive: { color: '#166534' },
-  empty: { textAlign: 'center', color: colors.textMuted, marginTop: spacing.xl },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  name: { fontSize: 17, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  meta: { fontSize: 12, color: colors.textMuted },
   emptyInline: { color: colors.textMuted, fontSize: 13 },
-  salaryCta: {
-    marginTop: spacing.md,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    alignItems: 'center',
-  },
-  salaryCtaText: { fontWeight: '700', color: colors.primary, fontSize: 14 },
 });

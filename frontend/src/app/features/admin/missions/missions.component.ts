@@ -65,7 +65,7 @@ interface Mission {
       <!-- Header -->
       <div class="page-header">
         <div class="header-left">
-          <h1>📋 Gestion des Missions</h1>
+          <h1>Missions</h1>
           <p>{{ dataSource.data.length }} missions sur la plateforme</p>
         </div>
         <button class="btn-refresh" (click)="loadMissions()">
@@ -189,7 +189,7 @@ interface Mission {
               <ng-container matColumnDef="budget">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header>Budget</th>
                 <td mat-cell *matCellDef="let m">
-                  <strong>{{ m.budget | number:'1.0-0' }} {{ m.currency }}</strong>
+                  <strong class="nowrap">{{ m.budget | number:'1.0-0' }} {{ m.currency }}</strong>
                 </td>
               </ng-container>
 
@@ -339,7 +339,7 @@ interface Mission {
   `,
   styles: [`
     .missions-container {
-      padding: 24px;
+      padding: 0;
       max-width: 1500px;
       margin: 0 auto;
       display: flex;
@@ -349,7 +349,7 @@ interface Mission {
 
     /* Header */
     .page-header {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      background: var(--bt-surface-strong);
       color: #fff;
       padding: 28px 32px;
       border-radius: 16px;
@@ -361,10 +361,12 @@ interface Mission {
     }
     .btn-refresh {
       display: flex; align-items: center; gap: 6px;
-      background: rgba(255,255,255,0.12); color: #fff;
-      border: 1px solid rgba(255,255,255,0.3); border-radius: 10px;
-      padding: 8px 18px; cursor: pointer; font-size: 14px; font-weight: 500;
-      &:hover { background: rgba(255,255,255,0.2); }
+      background: #fff; color: var(--bt-ink);
+      border: 1px solid var(--bt-border-strong); border-radius: 10px;
+      padding: 7px 14px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+      box-shadow: var(--bt-shadow-xs);
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &:hover { background: #F9FAFB; }
     }
 
     /* KPI */
@@ -374,17 +376,17 @@ interface Mission {
       gap: 14px;
     }
     .kpi-card {
-      background: #fff; border-radius: 12px; padding: 16px 18px;
+      background: #fff; border-radius: 14px; padding: 16px 18px;
       display: flex; align-items: center; gap: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
     }
     .kpi-icon {
-      width: 42px; height: 42px; border-radius: 10px;
+      width: 40px; height: 40px; border-radius: 10px;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .kpi-body { display: flex; flex-direction: column; }
-    .kpi-value { font-size: 22px; font-weight: 700; color: #1a1a2e; line-height: 1; }
-    .kpi-label { font-size: 11px; color: #6b7280; margin-top: 3px; }
+    .kpi-value { font-size: 22px; font-weight: 700; color: #101828; line-height: 1; }
+    .kpi-label { font-size: 11px; color: #5B6475; margin-top: 3px; }
 
     /* Charts */
     .charts-row {
@@ -394,12 +396,12 @@ interface Mission {
     }
     .chart-card {
       background: #fff; border-radius: 14px; padding: 20px;
-      border: 1px solid #eee; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border: 1px solid #E6E8EE; box-shadow: var(--bt-shadow-soft);
     }
     .chart-title {
       display: flex; align-items: center; gap: 8px;
-      font-size: 13px; font-weight: 700; color: #1a1a2e; margin-bottom: 14px;
-      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #3CB371; }
+      font-size: 13px; font-weight: 700; color: #101828; margin-bottom: 14px;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #2F6BFF; }
     }
     .chart-wrap { height: 200px; position: relative; }
 
@@ -427,74 +429,74 @@ interface Mission {
     }
     .search-wrap {
       display: flex; align-items: center; gap: 8px;
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 8px 12px; flex: 1; min-width: 200px;
-      .si { color: #94a3b8; font-size: 18px; width: 18px; height: 18px; }
+      background: #fff; border: 1px solid var(--bt-border-strong); border-radius: 10px;
+      padding: 0 12px; height: 38px; flex: 1; min-width: 200px;
+      .si { color: #8A93A5; font-size: 18px; width: 18px; height: 18px; }
     }
     .search-input {
-      flex: 1; border: none; outline: none; font-size: 14px; color: #1a1a2e;
-      &::placeholder { color: #94a3b8; }
+      flex: 1; border: none; outline: none; font-size: 14px; color: #101828;
+      &::placeholder { color: #8A93A5; }
     }
     .filter-select {
-      border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px;
-      font-size: 13px; color: #374151; background: #fff; outline: none; cursor: pointer;
+      border: 1px solid #E6E8EE; border-radius: 14px; padding: 8px 12px;
+      font-size: 13px; color: #344054; background: #fff; outline: none; cursor: pointer;
     }
     .results-count {
-      font-size: 13px; color: #6b7280; margin-left: auto; white-space: nowrap;
+      font-size: 13px; color: #5B6475; margin-left: auto; white-space: nowrap;
     }
 
     /* Table */
     .table-card {
       overflow: auto;
       border-radius: 14px !important;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important;
+      box-shadow: var(--bt-shadow-soft) !important;
     }
     .missions-table { width: 100%; }
     .clickable-row { cursor: pointer; }
-    .clickable-row:hover { background: #f8fafc; }
-    .selected-row { background: #f0faf4 !important; }
+    .clickable-row:hover { background: #F7F8FA; }
+    .selected-row { background: #EEF3FF !important; }
 
     .mission-cell { display: flex; flex-direction: column; gap: 2px; }
-    .mission-title { font-size: 14px; font-weight: 500; color: #1a1a2e; }
-    .mission-category { font-size: 11px; color: #6b7280; }
+    .mission-title { font-size: 14px; font-weight: 500; color: #101828; }
+    .mission-category { font-size: 11px; color: #5B6475; }
 
     .user-cell { display: flex; align-items: center; gap: 8px; }
     .avatar-sm {
       width: 28px; height: 28px; border-radius: 50%;
-      background: #dbeafe; color: #2563eb;
+      background: #EEF3FF; color: #2F6BFF;
       display: flex; align-items: center; justify-content: center;
       font-size: 11px; font-weight: 700; flex-shrink: 0;
-      &.provider { background: #d1fae5; color: #059669; }
+      &.provider { background: #ECFDF3; color: #067647; }
     }
-    .no-provider { color: #94a3b8; font-size: 13px; }
+    .no-provider { color: #8A93A5; font-size: 13px; }
 
     /* Status badges */
     .status-badge {
       padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
     }
-    .s-pending      { background: #fef3c7; color: #d97706; }
-    .s-funded       { background: #e0e7ff; color: #4f46e5; }
-    .s-accepted     { background: #dbeafe; color: #2563eb; }
-    .s-in_progress  { background: #cffafe; color: #0891b2; }
-    .s-submitted    { background: #fef9c3; color: #ca8a04; }
-    .s-completed    { background: #d1fae5; color: #059669; }
-    .s-cancelled    { background: #fee2e2; color: #dc2626; }
-    .s-disputed     { background: #fce7f3; color: #be185d; }
-    .s-draft        { background: #f1f5f9; color: #64748b; }
-    .s-expired      { background: #e5e7eb; color: #6b7280; }
+    .s-pending      { background: #FFFAEB; color: #B54708; }
+    .s-funded       { background: #EEF3FF; color: #1849D6; }
+    .s-accepted     { background: #EEF3FF; color: #2F6BFF; }
+    .s-in_progress  { background: #cffafe; color: #2F6BFF; }
+    .s-submitted    { background: #FFFAEB; color: #ca8a04; }
+    .s-completed    { background: #ECFDF3; color: #067647; }
+    .s-cancelled    { background: #FEF3F2; color: #B42318; }
+    .s-disputed     { background: #EEF3FF; color: #1849D6; }
+    .s-draft        { background: #F2F4F7; color: #5B6475; }
+    .s-expired      { background: #E6E8EE; color: #5B6475; }
 
     /* Priority badges */
     .priority-badge {
       padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
     }
-    .p-urgent { background: #fee2e2; color: #dc2626; }
-    .p-high   { background: #fed7aa; color: #c2410c; }
-    .p-normal { background: #e0e7ff; color: #4f46e5; }
-    .p-low    { background: #f1f5f9; color: #64748b; }
+    .p-urgent { background: #FEF3F2; color: #B42318; }
+    .p-high   { background: #FEDF89; color: #B54708; }
+    .p-normal { background: #EEF3FF; color: #1849D6; }
+    .p-low    { background: #F2F4F7; color: #5B6475; }
 
     /* Action menu */
     .actions-cell { white-space: nowrap; width: 56px; }
-    .btn-more { color: #64748b; }
+    .btn-more { color: #5B6475; }
 
     /* Detail panel */
     .detail-panel {
@@ -502,35 +504,36 @@ interface Mission {
       flex-shrink: 0;
       background: #fff;
       border-radius: 14px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      border: 1px solid #E6E8EE;
+      box-shadow: var(--bt-shadow-soft);
       overflow: hidden;
     }
     .panel-header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 16px 18px;
-      border-bottom: 1px solid #f1f5f9;
-      background: #f8fafc;
-      h3 { margin: 0; font-size: 15px; font-weight: 700; color: #1a1a2e; }
+      border-bottom: 1px solid #F2F4F7;
+      background: #F7F8FA;
+      h3 { margin: 0; font-size: 15px; font-weight: 700; color: #101828; }
     }
     .btn-close {
-      background: none; border: none; cursor: pointer; border-radius: 8px; padding: 4px;
-      mat-icon { color: #94a3b8; }
-      &:hover { background: #f1f5f9; }
+      background: none; border: none; cursor: pointer; border-radius: 12px; padding: 4px;
+      mat-icon { color: #8A93A5; }
+      &:hover { background: #F2F4F7; }
     }
     .panel-body { padding: 18px; }
-    .panel-title { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #1a1a2e; }
+    .panel-title { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: #101828; }
     .panel-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 
     .info-row {
       display: flex; align-items: flex-start; gap: 10px;
       margin-bottom: 12px;
-      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #3CB371; margin-top: 2px; flex-shrink: 0; }
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #2F6BFF; margin-top: 2px; flex-shrink: 0; }
       div { display: flex; flex-direction: column; }
     }
-    .info-label { font-size: 11px; color: #94a3b8; font-weight: 500; }
-    .info-val { font-size: 13px; color: #1a1a2e; font-weight: 500; }
-    .budget-val { color: #059669; font-size: 15px; font-weight: 700; }
+    .info-label { font-size: 11px; color: #8A93A5; font-weight: 500; }
+    .info-val { font-size: 13px; color: #101828; font-weight: 500; }
+    .budget-val { color: var(--bt-ink); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
     .panel-actions { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .action-cancel-btn,
@@ -538,21 +541,21 @@ interface Mission {
     .action-release-btn,
     .action-complete-btn {
       width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
-      border: none; border-radius: 10px; padding: 10px; cursor: pointer; font-weight: 600; font-size: 13px;
+      border: none; border-radius: 14px; padding: 10px; cursor: pointer; font-weight: 600; font-size: 13px;
       mat-icon { font-size: 18px; width: 18px; height: 18px; }
       &:disabled { opacity: 0.6; cursor: not-allowed; }
     }
     .action-cancel-btn {
-      background: #fee2e2; color: #dc2626;
-      &:hover:not(:disabled) { background: #fecaca; }
+      background: #FEF3F2; color: #B42318;
+      &:hover:not(:disabled) { background: #FECDCA; }
     }
     .action-fund-btn {
-      background: #e0e7ff; color: #4338ca;
-      &:hover:not(:disabled) { background: #c7d2fe; }
+      background: #EEF3FF; color: #163FB0;
+      &:hover:not(:disabled) { background: #D6E2FF; }
     }
     .action-release-btn, .action-complete-btn {
-      background: #d1fae5; color: #047857;
-      &:hover:not(:disabled) { background: #a7f3d0; }
+      background: #ECFDF3; color: #067647;
+      &:hover:not(:disabled) { background: #ABEFC6; }
     }
 
     @media (max-width: 900px) {
@@ -639,11 +642,11 @@ export class AdminMissionsComponent implements OnInit, AfterViewInit {
     const disputed = missions.filter(m => m.status === 'disputed').length;
 
     this.statCards = [
-      { label: 'Total', value: total, icon: 'list_alt', color: '#6C5CE7', bg: '#ede9fe' },
-      { label: 'Actives', value: active, icon: 'play_circle', color: '#0891b2', bg: '#cffafe' },
-      { label: 'Terminées', value: completed, icon: 'check_circle', color: '#059669', bg: '#d1fae5' },
-      { label: 'Annulées', value: cancelled, icon: 'cancel', color: '#dc2626', bg: '#fee2e2' },
-      { label: 'Litiges', value: disputed, icon: 'gavel', color: '#be185d', bg: '#fce7f3' }
+      { label: 'Total', value: total, icon: 'list_alt', color: '#2F6BFF', bg: '#E8EFFF' },
+      { label: 'Actives', value: active, icon: 'play_circle', color: '#2F6BFF', bg: '#cffafe' },
+      { label: 'Terminées', value: completed, icon: 'check_circle', color: '#067647', bg: '#ECFDF3' },
+      { label: 'Annulées', value: cancelled, icon: 'cancel', color: '#B42318', bg: '#FEF3F2' },
+      { label: 'Litiges', value: disputed, icon: 'gavel', color: '#1849D6', bg: '#EEF3FF' }
     ];
   }
 
@@ -661,7 +664,7 @@ export class AdminMissionsComponent implements OnInit, AfterViewInit {
           labels: statusGroups.map(s => this.getStatusLabel(s)),
           datasets: [{
             data: statusGroups.map(s => missions.filter(m => m.status === s).length),
-            backgroundColor: ['#fbbf24', '#06b6d4', '#10b981', '#ef4444', '#ec4899', '#8b5cf6', '#3b82f6'],
+            backgroundColor: ['#F79009', '#2F6BFF', '#12B76A', '#F04438', '#2F6BFF', '#2F6BFF', '#2F6BFF'],
             borderWidth: 2, borderColor: '#fff'
           }]
         },
@@ -678,7 +681,7 @@ export class AdminMissionsComponent implements OnInit, AfterViewInit {
           datasets: [{
             label: 'Missions',
             data: ['urgent', 'high', 'normal', 'low'].map(p => missions.filter(m => m.priority === p).length),
-            backgroundColor: ['#ef4444', '#f97316', '#6366f1', '#94a3b8'],
+            backgroundColor: ['#F04438', '#F79009', '#2F6BFF', '#8A93A5'],
             borderRadius: 8, borderWidth: 0
           }]
         },

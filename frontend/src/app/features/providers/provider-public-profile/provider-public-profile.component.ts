@@ -146,7 +146,7 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
       flex-shrink: 0;
     }
     .avatar {
-      background: white; color: #3CB371;
+      background: white; color: #2F6BFF;
       display: flex; align-items: center; justify-content: center;
       font-size: 32px; font-weight: 700;
     }
@@ -170,8 +170,8 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
     }
     .stat {
       background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      border: 1px solid #E6E8EE;
+      border-radius: 18px;
       padding: 16px;
       text-align: center;
     }
@@ -179,9 +179,9 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
     .stat-label { font-size: 12px; color: #6b7280; }
 
     .grid { display: flex; flex-direction: column; gap: 16px; }
-    .section-card { border-radius: 12px; }
+    .section-card { border-radius: 18px; }
     .section-card mat-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-    .section-card mat-card-title mat-icon { color: #3CB371; }
+    .section-card mat-card-title mat-icon { color: #2F6BFF; }
     .bio { color: #4b5563; line-height: 1.7; margin: 0; }
 
     .cta {
@@ -189,7 +189,7 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
       padding: 24px;
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
-      border-radius: 12px;
+      border-radius: 18px;
       text-align: center;
     }
     .cta p { margin: 0 0 16px; color: #374151; }

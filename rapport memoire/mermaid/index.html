@@ -8,7 +8,20 @@
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({
       startOnLoad: true,
-      theme: 'default',
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#ffffff',
+        primaryTextColor: '#111827',
+        primaryBorderColor: '#111827',
+        lineColor: '#111827',
+        secondaryColor: '#ffffff',
+        tertiaryColor: '#ffffff',
+        clusterBkg: '#ffffff',
+        clusterBorder: '#111827',
+        titleColor: '#111827',
+        edgeLabelBackground: '#4b5563',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+      },
       securityLevel: 'loose',
       flowchart: { useMaxWidth: true, htmlLabels: true },
       sequence: { useMaxWidth: true }
@@ -24,18 +37,21 @@
       background: #f5f5f5;
       color: #222;
     }
-    h1 { border-bottom: 3px solid #1976d2; padding-bottom: 8px; }
+    h1 { border-bottom: 3px solid #111827; padding-bottom: 8px; }
     h2 {
       margin-top: 48px;
-      color: #1565c0;
+      color: #111827;
       page-break-before: always;
     }
     .card {
-      background: #fff;
-      border-radius: 8px;
+      background-color: #fff;
+      background-image:
+        radial-gradient(circle, #cbd5e1 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 1px solid #111827;
+      border-radius: 0;
       padding: 24px;
       margin: 16px 0 32px;
-      box-shadow: 0 2px 8px rgba(0,0,0,.08);
       overflow-x: auto;
     }
     .hint {
@@ -65,51 +81,73 @@
 
   <h2>Figure 3.1 — Diagramme de contexte (C4)</h2>
   <div class="card"><pre class="mermaid">
-C4Context
-    title Diagramme de contexte — Plateforme BlockTask (Mali)
-    Person(client, "Client", "Publie des missions, paie en FCFA, valide l'exécution")
-    Person(provider, "Prestataire", "Postule, exécute les tâches physiques, dépose une caution")
-    Person(enterprise, "Entreprise", "Gère des employés-agents et suit la flotte")
-    Person(admin, "Administrateur", "KYC, litiges, supervision blockchain")
-    System(blocktask, "BlockTask", "Plateforme hybride de délégation de tâches sécurisées")
-    System_Ext(mobilemoney, "Mobile Money", "Orange Money / Moov Money — paiements XOF")
-    System_Ext(ethereum, "Ethereum", "Sepolia ou Hardhat — smart contracts escrow")
-    System_Ext(metamask, "MetaMask", "Portefeuille Web3 dans le navigateur")
-    System_Ext(notify, "Notifications", "Email, SMS, Firebase Push")
-    Rel(client, blocktask, "Utilise", "HTTPS / REST")
-    Rel(provider, blocktask, "Utilise", "HTTPS / REST")
-    Rel(enterprise, blocktask, "Utilise", "HTTPS / REST")
-    Rel(admin, blocktask, "Administre", "HTTPS / REST")
-    Rel(blocktask, mobilemoney, "Initie paiements escrow", "API")
-    Rel(client, metamask, "Signe transactions optionnelles")
-    Rel(provider, metamask, "Signe transactions optionnelles")
-    Rel(metamask, ethereum, "RPC JSON")
-    Rel(blocktask, ethereum, "Sync événements, relayer", "Web3.py")
-    Rel(blocktask, notify, "Alertes utilisateurs")
+flowchart TB
+    subgraph Actors["Acteurs"]
+        Client["Client<br/><i>Publie, paie FCFA, valide</i>"]
+        Provider["Prestataire<br/><i>Exécute, caution</i>"]
+        Enterprise["Entreprise<br/><i>Employés, flotte</i>"]
+        Admin["Administrateur<br/><i>KYC, litiges</i>"]
+    end
+    subgraph System["Système"]
+        BT["BlockTask<br/><i>Plateforme hybride web + mobile</i>"]
+    end
+    subgraph External["Systèmes externes"]
+        MM["Mobile Money<br/><i>Orange / Moov — XOF</i>"]
+        ETH["Ethereum Sepolia<br/><i>Escrow · Réputation · Litigation</i>"]
+        Meta["MetaMask<br/><i>Portefeuille Web3 optionnel</i>"]
+        Notif["Notifications<br/><i>Email, in-app, push</i>"]
+        Maps["Cartographie<br/><i>GPS / suivi terrain</i>"]
+    end
+    Client -->|HTTPS / REST| BT
+    Provider -->|HTTPS / REST| BT
+    Enterprise -->|HTTPS / REST| BT
+    Admin -->|HTTPS / REST| BT
+    BT -->|API paiement| MM
+    Client -.->|Optionnel| Meta
+    Provider -.->|Optionnel| Meta
+    Meta -->|RPC| ETH
+    BT -->|Web3.py| ETH
+    BT --> Notif
+    BT --> Maps
+    classDef box fill:#ffffff,stroke:#111827,stroke-width:1.5px,color:#111827
+    class Client,Provider,Enterprise,Admin,BT,MM,ETH,Meta,Notif,Maps box
+    class Actors,System,External box
   </pre></div>
 
   <h2>Figure 3.2 — Diagramme de conteneurs (C4)</h2>
   <div class="card"><pre class="mermaid">
-C4Container
-    title Diagramme de conteneurs — Architecture BlockTask
-    Person(user, "Utilisateur", "Client, Prestataire, Entreprise ou Admin")
-    Container(spa, "Application Web Angular 17", "TypeScript, Material, ethers.js", "SPA multi-rôles, connexion MetaMask")
-    Container(api, "API REST Django", "Python, DRF, SimpleJWT", "Logique métier, authentification, orchestration")
-    Container(ws, "Serveur WebSocket", "Django Channels", "Suivi GPS temps réel")
-    Container(worker, "Worker Celery", "Python", "Tâches asynchrones notifications")
-    ContainerDb(pg, "PostgreSQL", "SGBD", "Utilisateurs, missions, paiements, preuves, litiges")
-    ContainerDb(redis, "Redis", "Cache / broker", "Channels, file Celery")
-    ContainerDb(media, "Stockage média", "Fichiers", "KYC, photos de preuves")
-    ContainerDb(chain, "Smart Contracts", "Solidity / EVM", "Escrow, Réputation, Litigation")
-    Rel(user, spa, "Utilise", "HTTPS")
-    Rel(spa, api, "Appels API", "JSON + JWT")
-    Rel(spa, ws, "Suivi live", "WebSocket")
-    Rel(api, pg, "ORM Django")
-    Rel(api, redis, "Pub/Sub Channels")
-    Rel(api, media, "Upload fichiers")
-    Rel(api, chain, "Ancrage / sync", "Web3.py")
-    Rel(worker, redis, "Broker")
-    Rel(worker, api, "Jobs async")
+flowchart TB
+    subgraph Users["Utilisateurs"]
+        User["Utilisateur<br/><i>Client · Prestataire · Entreprise · Admin</i>"]
+    end
+    subgraph BlockTask["BlockTask"]
+        SPA["Application Web Angular 17<br/><i>TypeScript · Material · ethers.js</i>"]
+        Mobile["Application Mobile Expo<br/><i>React Native · Expo Router</i>"]
+        API["API REST Django<br/><i>DRF · SimpleJWT</i>"]
+        WS["Serveur WebSocket<br/><i>Django Channels</i>"]
+        Worker["Worker Celery + Beat<br/><i>Expiration · auto-validation · sync</i>"]
+        PG[("PostgreSQL<br/><i>Données métier</i>")]
+        RD[("Redis<br/><i>Cache / broker</i>")]
+        Media[("Stockage média<br/><i>KYC · preuves</i>")]
+        Chain["Smart Contracts Sepolia<br/><i>Escrow · Reputation · Litigation</i>"]
+    end
+    User -->|HTTPS| SPA
+    User -->|HTTPS| Mobile
+    SPA -->|JSON + JWT| API
+    Mobile -->|JSON + JWT| API
+    SPA -->|WebSocket| WS
+    Mobile -->|WebSocket| WS
+    API --> PG
+    API --> RD
+    API --> Media
+    API -->|Web3.py| Chain
+    Worker --> RD
+    Worker --> PG
+    Worker --> Chain
+    WS --> RD
+    classDef box fill:#ffffff,stroke:#111827,stroke-width:1.5px,color:#111827
+    class User,SPA,Mobile,API,WS,Worker,Chain,PG,RD,Media box
+    class Users,BlockTask box
   </pre></div>
 
   <h2>Figure 3.3 — Composants backend Django</h2>
@@ -140,31 +178,51 @@ flowchart TB
     users & missions --> PG
   </pre></div>
 
-  <h2>Figure 3.4 — Cas d'utilisation</h2>
+  <h2>Figure 3.4 — Cas d'utilisation global</h2>
   <div class="card"><pre class="mermaid">
-flowchart TB
-    subgraph Acteurs
-        C((Client))
-        P((Prestataire))
-        E((Entreprise))
-        A((Admin))
-    end
-    subgraph UC["Cas d'utilisation BlockTask"]
-        UC01["UC01 Authentification"]
-        UC03["UC03 Créer mission"]
-        UC04["UC04 Payer escrow"]
+flowchart LR
+    C((Client))
+    P((Prestataire))
+    E((Entreprise))
+    A((Admin))
+
+    subgraph BlockTask["Système BlockTask"]
+        UC01["UC01 Connexion / inscription"]
+        UC21["UC21 Vérifier email"]
+        UC02["UC02 KYC NINA"]
+        UC19["UC19 2FA TOTP"]
+        UC03["UC03 Créer mission adaptative"]
+        UC04["UC04 Payer escrow FCFA"]
+        UC05["UC05 Consulter missions"]
         UC06["UC06 Postuler"]
-        UC08["UC08 Caution"]
-        UC10["UC10 Preuves"]
-        UC12["UC12 Valider"]
-        UC14["UC14 Arbitrer"]
-        UC15["UC15 Ancrage on-chain"]
-        UC17["UC17 Supervision"]
+        UC22["UC22 Solliciter prestataire"]
+        UC07["UC07 Accepter candidature"]
+        UC08["UC08 Déposer caution"]
+        UC09["UC09 Exécuter + preuves"]
+        UC11["UC11 Suivre GPS"]
+        UC18["UC18 Chat"]
+        UC12["UC12 Valider mission"]
+        UC13["UC13 Ouvrir litige"]
+        UC14["UC14 Arbitrer litige"]
+        UC15["UC15 Ancrage on-chain optionnel"]
+        UC16["UC16 Gérer employés"]
+        UC23["UC23 Inviter prestataire"]
+        UC24["UC24 Accepter / refuser invitation"]
+        UC17["UC17 Superviser plateforme"]
+        UC20["UC20 Analyser preuves"]
     end
-    C --> UC01 & UC03 & UC04 & UC12 & UC15
-    P --> UC01 & UC06 & UC08 & UC10 & UC15
-    E --> UC03
-    A --> UC14 & UC17
+
+    C --- UC01 & UC21 & UC02 & UC19 & UC03 & UC04 & UC22 & UC07 & UC11 & UC18 & UC12 & UC13 & UC15
+    P --- UC01 & UC21 & UC02 & UC19 & UC05 & UC06 & UC24 & UC08 & UC09 & UC18 & UC13 & UC15
+    E --- UC01 & UC02 & UC03 & UC22 & UC16 & UC23 & UC11 & UC18
+    A --- UC14 & UC17 & UC20
+
+    UC03 -.-> UC04
+    UC07 -.-> UC08
+    UC22 -.-> UC08
+    UC08 -.-> UC09
+    UC09 -.-> UC12
+    UC23 -.-> UC24
   </pre></div>
 
   <h2>Figure 3.5 — Diagramme de classes</h2>
@@ -297,23 +355,49 @@ flowchart TB
   <h2>Figure 3.10 — Déploiement</h2>
   <div class="card"><pre class="mermaid">
 flowchart TB
-    subgraph User["Utilisateur"]
-        SPA["Angular :4200"]
-        MM["MetaMask"]
+    subgraph Users["Utilisateurs"]
+        Browser["Navigateur"]
+        Phone["App Expo<br/>iOS / Android"]
+        MetaMask["MetaMask"]
     end
-    subgraph Server["Serveur"]
-        DJ["Django :8000"]
-        WS["Channels WS"]
-        PG[("PostgreSQL")]
-        RD[("Redis")]
+    subgraph Render["Render — production démo"]
+        FE["Frontend statique<br/>Angular dist/"]
+        BE["Web Service Django<br/>bloctaskmali.onrender.com"]
+        WK["Celery Worker + Beat"]
+        PG[("PostgreSQL managé")]
+        RD[("Redis managé")]
     end
-    subgraph Ext["Externe"]
-        ETH["Ethereum"]
-        OM["Mobile Money"]
+    subgraph Local["Développement local"]
+        SPA["ng serve :4200"]
+        API["Django :8000"]
+        DEVPG[("PostgreSQL / SQLite tests")]
     end
-    SPA --> DJ & WS
-    MM --> ETH
-    DJ --> PG & RD & ETH & OM
+    subgraph External["Externes"]
+        MM["Orange / Moov<br/>sandbox"]
+        ETH["Sepolia RPC<br/>publicnode / Infura"]
+        SC["Contrats déployés<br/>Escrow / Reputation / Litigation"]
+    end
+    Browser --> FE
+    Browser --> SPA
+    Phone --> BE
+    Phone --> API
+    FE -->|HTTPS REST| BE
+    SPA -->|REST| API
+    MetaMask -->|RPC| ETH
+    BE --> PG
+    BE --> RD
+    BE -->|Web3.py| ETH
+    BE --> MM
+    WK --> RD
+    WK --> PG
+    WK --> ETH
+    ETH --- SC
+    API --> DEVPG
+    API --> ETH
+    API --> MM
+    classDef box fill:#ffffff,stroke:#111827,stroke-width:1.5px,color:#111827
+    class Browser,Phone,MetaMask,FE,BE,WK,SPA,API,MM,ETH,SC,PG,RD,DEVPG box
+    class Users,Render,Local,External box
   </pre></div>
 
   <h2>Figure 3.11 — Architecture hybride</h2>

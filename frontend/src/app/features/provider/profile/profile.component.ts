@@ -27,7 +27,6 @@ import {
   VEHICLE_TYPE_OPTIONS,
   SelectOption,
 } from '../../../core/constants/provider-profile.constants';
-import { colors, typography, spacing, shadows, radius } from '../../../core/design-system';
 
 interface MissionCategory {
   id: number;
@@ -360,12 +359,12 @@ interface ProviderProfile {
           <div class="tab-content">
             <div class="activity-stats">
               <div class="act-card">
-                <mat-icon style="color:#6C5CE7">assignment</mat-icon>
+                <mat-icon style="color:#2F6BFF">assignment</mat-icon>
                 <span class="act-value">{{ stats.total_missions }}</span>
                 <span class="act-label">Missions totales</span>
               </div>
               <div class="act-card">
-                <mat-icon style="color:#00b894">check_circle</mat-icon>
+                <mat-icon style="color:#10B981">check_circle</mat-icon>
                 <span class="act-value">{{ stats.completed_missions }}</span>
                 <span class="act-label">Terminées</span>
               </div>
@@ -375,7 +374,7 @@ interface ProviderProfile {
                 <span class="act-label">En cours</span>
               </div>
               <div class="act-card">
-                <mat-icon style="color:#00b894">payments</mat-icon>
+                <mat-icon style="color:#10B981">payments</mat-icon>
                 <span class="act-value">{{ stats.total_earned | number:'1.0-0' }}</span>
                 <span class="act-label">Revenus (XOF)</span>
               </div>
@@ -406,7 +405,7 @@ interface ProviderProfile {
               </div>
               <div class="info-row">
                 <span class="info-key">Email vérifié</span>
-                <mat-icon [style.color]="user.email_verified ? '#00b894' : '#e17055'">
+                <mat-icon [style.color]="user.email_verified ? '#10B981' : '#e17055'">
                   {{ user.email_verified ? 'check_circle' : 'cancel' }}
                 </mat-icon>
               </div>
@@ -429,21 +428,14 @@ interface ProviderProfile {
     </div>
   `,
   styles: [`
-    @use '../../../core/design-system/spacing' as spacing;
-    @use '../../../core/design-system/radius' as radius;
-    @use '../../../core/design-system/colors' as colors;
-    @use '../../../core/design-system/typography' as typography;
-    @use '../../../core/design-system/shadows' as shadows;
-    @use '../../../core/design-system/component-radius' as componentRadius;
-
     .profile-container {
-      padding: spacing.$space-8;
+      padding: 2rem;
       max-width: 1000px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: spacing.$space-8;
-      font-family: typography.$font-family-sans;
+      gap: 2rem;
+      font-family: system-ui, -apple-system, sans-serif;
     }
 
     .profile-container.has-onboarding-bar {
@@ -456,9 +448,9 @@ interface ProviderProfile {
     /* Header - Fiverr Style */
     .profile-header {
       position: relative;
-      border-radius: radius.$size-2xl;
+      border-radius: 1.5rem;
       overflow: hidden;
-      box-shadow: shadows.$lg;
+      box-shadow: var(--bt-shadow-soft);
     }
 
     .header-bg {
@@ -467,15 +459,15 @@ interface ProviderProfile {
       left: 0;
       right: 0;
       height: 120px;
-      background: linear-gradient(135deg, colors.$primary-500 0%, colors.$secondary-500 100%);
+      background: linear-gradient(135deg, #2F6BFF 0%, #7FA6FF 100%);
     }
 
     .header-content {
       position: relative;
-      padding: spacing.$space-8;
+      padding: 2rem;
       display: flex;
       align-items: flex-start;
-      gap: spacing.$space-6;
+      gap: 1.5rem;
       flex-wrap: wrap;
     }
 
@@ -493,55 +485,55 @@ interface ProviderProfile {
     .avatar-img {
       width: 6rem;
       height: 6rem;
-      border-radius: componentRadius.$full;
+      border-radius: 9999px;
       object-fit: cover;
-      border: 4px solid colors.$background-primary;
-      box-shadow: shadows.$md;
+      border: 4px solid #ffffff;
+      box-shadow: var(--bt-shadow-soft);
     }
 
     .avatar-initials {
       width: 6rem;
       height: 6rem;
-      border-radius: componentRadius.$full;
-      background: linear-gradient(135deg, colors.$primary-400, colors.$secondary-400);
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #7FA6FF, #7FA6FF);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: typography.$font-size-3xl;
-      font-weight: typography.$font-weight-extrabold;
-      color: colors.$text-inverse;
-      border: 4px solid colors.$background-primary;
-      box-shadow: shadows.$md;
+      font-size: 1.875rem;
+      font-weight: 800;
+      color: #ffffff;
+      border: 4px solid #ffffff;
+      box-shadow: var(--bt-shadow-soft);
     }
 
     .avatar-edit-btn {
       position: absolute;
-      bottom: spacing.$space-1;
-      right: spacing.$space-1;
+      bottom: 0.25rem;
+      right: 0.25rem;
       width: 2rem;
       height: 2rem;
-      background: colors.$primary-500 !important;
-      box-shadow: shadows.$base;
+      background: #2F6BFF !important;
+      box-shadow: var(--bt-shadow-soft);
 
       mat-icon {
         font-size: 1rem;
         width: 1rem;
         height: 1rem;
-        color: colors.$text-inverse;
+        color: #ffffff;
       }
     }
 
     .status-badge {
-      margin-top: spacing.$space-2;
+      margin-top: 0.5rem;
       display: flex;
       align-items: center;
-      gap: spacing.$space-1;
+      gap: 0.25rem;
       padding: 0.375rem 0.875rem;
-      background: colors.$success-100;
-      border-radius: componentRadius.$full;
-      font-size: typography.$font-size-xs;
-      font-weight: typography.$font-weight-semibold;
-      color: colors.$success-600;
+      background: #dcfce7;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #16a34a;
 
       mat-icon {
         font-size: 0.875rem;
@@ -556,120 +548,120 @@ interface ProviderProfile {
     }
 
     .header-info h1 {
-      margin: 0 0 spacing.$space-2;
-      font-size: typography.$font-size-3xl;
-      font-weight: typography.$font-weight-extrabold;
-      color: colors.$text-primary;
+      margin: 0 0 0.5rem;
+      font-size: 1.875rem;
+      font-weight: 800;
+      color: #111827;
     }
 
     .header-badges {
       display: flex;
-      gap: spacing.$space-2;
-      margin-bottom: spacing.$space-3;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
     }
 
     .user-type-badge {
-      background: colors.$primary-100;
-      border: 1px solid colors.$primary-300;
-      color: colors.$primary-600;
+      background: #EEF3FF;
+      border: 1px solid #c7d2fe;
+      color: #1849D6;
       padding: 0.25rem 0.75rem;
-      border-radius: componentRadius.$full;
-      font-size: typography.$font-size-xs;
-      font-weight: typography.$font-weight-extrabold;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 800;
       letter-spacing: 0.05em;
     }
 
     .online-badge {
       display: flex;
       align-items: center;
-      gap: spacing.$space-1;
+      gap: 0.25rem;
       padding: 0.25rem 0.75rem;
-      background: colors.$success-100;
-      color: colors.$success-600;
-      border-radius: componentRadius.$full;
-      font-size: typography.$font-size-xs;
-      font-weight: typography.$font-weight-semibold;
+      background: #dcfce7;
+      color: #16a34a;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
 
       mat-icon {
         font-size: 0.5rem;
         width: 0.5rem;
         height: 0.5rem;
-        color: colors.$success-500;
+        color: #22c55e;
       }
     }
 
     .header-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: spacing.$space-4;
-      margin-bottom: spacing.$space-4;
-      font-size: typography.$font-size-sm;
-      color: colors.$text-secondary;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+      color: #6b7280;
 
       span {
         display: flex;
         align-items: center;
-        gap: spacing.$space-1;
+        gap: 0.25rem;
 
         mat-icon {
           font-size: 1rem;
           width: 1rem;
           height: 1rem;
-          color: colors.$text-tertiary;
+          color: #9ca3af;
         }
       }
     }
 
     .header-stats {
       display: flex;
-      gap: spacing.$space-6;
+      gap: 1.5rem;
     }
 
     .stat-item {
       display: flex;
       flex-direction: column;
-      gap: spacing.$space-1;
+      gap: 0.25rem;
     }
 
     .stat-value {
-      font-size: typography.$font-size-xl;
-      font-weight: typography.$font-weight-extrabold;
-      color: colors.$text-primary;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #111827;
     }
 
     .stat-label {
-      font-size: typography.$font-size-xs;
-      color: colors.$text-tertiary;
-      font-weight: typography.$font-weight-medium;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      font-weight: 500;
     }
 
     /* Tabs */
     .profile-tabs {
-      background: colors.$background-primary;
-      border-radius: radius.$size-2xl;
-      box-shadow: shadows.$base;
+      background: #ffffff;
+      border-radius: 1.5rem;
+      box-shadow: var(--bt-shadow-soft);
       overflow: hidden;
     }
 
     :host ::ng-deep .profile-tabs .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label {
-      color: colors.$primary-600 !important;
-      font-weight: typography.$font-weight-semibold;
+      color: #1849D6 !important;
+      font-weight: 600;
     }
 
     :host ::ng-deep .profile-tabs .mat-mdc-tab-indicator .mdc-tab-indicator__content--underline {
-      border-color: colors.$primary-600 !important;
+      border-color: #1849D6 !important;
     }
 
     .tab-content {
-      padding: spacing.$space-8;
+      padding: 2rem;
     }
 
     /* Form Styles */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: spacing.$space-5;
-      margin-bottom: spacing.$space-5;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
     }
 
     .full-row {
@@ -679,78 +671,78 @@ interface ProviderProfile {
     .field-wrap {
       display: flex;
       flex-direction: column;
-      gap: spacing.$space-2;
+      gap: 0.5rem;
     }
 
     .field-label {
-      font-size: typography.$font-size-sm;
-      font-weight: typography.$font-weight-semibold;
-      color: colors.$text-secondary;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #6b7280;
     }
 
     .req {
-      color: colors.$error-500;
+      color: #ef4444;
     }
 
     .field-input {
       width: 100%;
       padding: 0.75rem 1rem;
-      border: 2px solid colors.$border-primary;
-      border-radius: radius.$lg;
-      font-size: typography.$font-size-sm;
+      border: 2px solid #E6E8EE;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
       outline: none;
-      font-family: typography.$font-family-sans;
+      font-family: system-ui, -apple-system, sans-serif;
       transition: all 0.2s ease;
 
       &:focus {
-        border-color: colors.$border-focus;
-        box-shadow: 0 0 0 3px rgba(colors.$primary-500, 0.1);
+        border-color: #2F6BFF;
+        box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.1);
       }
     }
 
     .field-wrap.field-missing .field-label {
-      color: colors.$error-600;
+      color: #dc2626;
     }
 
     .field-wrap.field-missing .field-input {
-      border-color: colors.$error-500;
-      box-shadow: 0 0 0 3px rgba(colors.$error-500, 0.1);
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
     }
 
     .field-wrap.field-missing::after {
       content: 'À compléter';
       display: block;
-      font-size: typography.$font-size-xs;
-      color: colors.$error-600;
-      margin-top: spacing.$space-1;
-      font-weight: typography.$font-weight-semibold;
+      font-size: 0.75rem;
+      color: #dc2626;
+      margin-top: 0.25rem;
+      font-weight: 600;
     }
 
     .payment-method-alert {
       display: flex;
       align-items: center;
-      gap: spacing.$space-3;
+      gap: 0.75rem;
       flex-wrap: wrap;
-      background: colors.$error-50;
-      border: 1px solid colors.$error-200;
-      border-radius: radius.$lg;
-      padding: spacing.$space-4;
-      margin-bottom: spacing.$space-5;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
 
       mat-icon {
-        color: colors.$error-600;
+        color: #dc2626;
       }
 
       strong {
         display: block;
-        font-size: typography.$font-size-sm;
-        color: colors.$error-700;
+        font-size: 0.875rem;
+        color: #991b1b;
       }
 
       p {
-        margin: spacing.$space-1 0 0;
-        font-size: typography.$font-size-xs;
-        color: colors.$error-600;
+        margin: 0.25rem 0 0;
+        font-size: 0.75rem;
+        color: #dc2626;
       }
     }
 
@@ -760,315 +752,309 @@ interface ProviderProfile {
     }
 
     .field-hint {
-      margin: spacing.$space-1 0 0;
-      font-size: typography.$font-size-xs;
-      color: colors.$text-tertiary;
+      margin: 0.25rem 0 0;
+      font-size: 0.75rem;
+      color: #9ca3af;
     }
 
     .select-field {
       width: 100%;
     }
 
-    :host ::ng-deep .select-field .mat-mdc-form-field-subscript-wrapper {
-      display: none;
-    }
-
     :host ::ng-deep .select-field .mat-mdc-text-field-wrapper {
-      background: colors.$background-primary;
-      border-radius: radius.$lg;
+      background: #ffffff;
+      border-radius: 0.75rem;
     }
 
     .form-actions {
       display: flex;
       justify-content: flex-end;
-      margin-top: spacing.$space-4;
+      margin-top: 1rem;
     }
 
     .pwd-fields {
       display: flex;
       flex-direction: column;
-      gap: spacing.$space-4;
+      gap: 1rem;
       max-width: 30rem;
-      margin-bottom: spacing.$space-5;
+      margin-bottom: 1.25rem;
     }
 
     /* Section Styles */
     .section-title {
       display: flex;
       align-items: center;
-      gap: spacing.$space-2;
-      font-size: typography.$font-size-lg;
-      font-weight: typography.$font-weight-semibold;
-      color: colors.$text-primary;
-      margin: 0 0 spacing.$space-5;
+      gap: 0.5rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #111827;
+      margin: 0 0 1.25rem;
 
       mat-icon {
-        color: colors.$primary-600;
+        color: #1849D6;
       }
     }
 
     .section-divider {
-      margin: spacing.$space-8 0;
+      margin: 2rem 0;
     }
 
     .availability-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: spacing.$space-4;
-      background: colors.$background-secondary;
-      border-radius: radius.$lg;
-      padding: spacing.$space-5;
+      gap: 1rem;
+      background: #F7F8FA;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
       flex-wrap: wrap;
     }
 
     .avail-title {
-      margin: 0 0 spacing.$space-1;
-      font-weight: typography.$font-weight-semibold;
-      color: colors.$text-primary;
+      margin: 0 0 0.25rem;
+      font-weight: 600;
+      color: #111827;
     }
 
     .avail-desc {
       margin: 0;
-      font-size: typography.$font-size-sm;
-      color: colors.$text-tertiary;
+      font-size: 0.875rem;
+      color: #9ca3af;
     }
 
     .deposit-grid {
       display: flex;
       align-items: center;
-      gap: spacing.$space-4;
+      gap: 1rem;
       flex-wrap: wrap;
     }
 
     .deposit-card {
-      background: colors.$success-50;
-      border-radius: radius.$lg;
-      padding: spacing.$space-5;
+      background: #f0fdf4;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: spacing.$space-1;
+      gap: 0.25rem;
       min-width: 140px;
 
       mat-icon {
-        color: colors.$success-600;
+        color: #2F6BFF;
       }
 
       &.locked {
-        background: colors.$warning-50;
+        background: #fef9c3;
 
         mat-icon {
-          color: colors.$warning-600;
+          color: #d97706;
         }
       }
     }
 
     .dep-value {
-      font-size: typography.$font-size-xl;
-      font-weight: typography.$font-weight-extrabold;
-      color: colors.$text-primary;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #111827;
     }
 
     .dep-label {
-      font-size: typography.$font-size-xs;
-      color: colors.$text-tertiary;
+      font-size: 0.75rem;
+      color: #9ca3af;
     }
 
     .wallet-section, .kyc-section {
-      background: colors.$background-secondary;
-      border-radius: radius.$lg;
-      padding: spacing.$space-5;
+      background: #F7F8FA;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
     }
 
     .wallet-connected {
       display: flex;
       align-items: center;
-      gap: spacing.$space-3;
+      gap: 0.75rem;
       flex-wrap: wrap;
 
       .connected-icon {
-        color: colors.$success-600;
+        color: #2F6BFF;
         font-size: 2rem;
         width: 2rem;
         height: 2rem;
       }
 
       .wallet-label {
-        margin: 0 0 spacing.$space-1;
-        font-weight: typography.$font-weight-semibold;
+        margin: 0 0 0.25rem;
+        font-weight: 600;
       }
 
       .wallet-full {
-        font-size: typography.$font-size-xs;
-        color: colors.$text-tertiary;
+        font-size: 0.75rem;
+        color: #9ca3af;
         word-break: break-all;
       }
     }
 
-    .wallet-disconnected {
+    .wallet-not-connected {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: spacing.$space-2;
+      gap: 0.5rem;
       text-align: center;
-      color: colors.$text-tertiary;
+      color: #9ca3af;
 
       mat-icon {
         font-size: 2.5rem;
         width: 2.5rem;
         height: 2.5rem;
-        color: colors.$text-tertiary;
+        color: #9ca3af;
       }
     }
 
     .client-space-box {
       display: flex;
       align-items: flex-start;
-      gap: spacing.$space-4;
+      gap: 1rem;
       flex-wrap: wrap;
-      background: colors.$background-secondary;
-      border-radius: radius.$lg;
-      padding: spacing.$space-5;
+      background: #F7F8FA;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
     }
 
     .ok-icon {
-      color: colors.$success-600;
+      color: #16a34a;
       font-size: 2.25rem;
       width: 2.25rem;
       height: 2.25rem;
-      flex-shrink: 0;
     }
 
     .title {
-      font-weight: typography.$font-weight-semibold;
-      margin: 0 0 spacing.$space-2;
-      color: colors.$text-primary;
+      font-weight: 600;
+      margin: 0 0 0.5rem;
+      color: #111827;
     }
 
     .desc {
-      color: colors.$text-secondary;
+      color: #6b7280;
       margin: 0;
-      line-height: typography.$line-height-relaxed;
-      font-size: typography.$font-size-sm;
+      line-height: 1.625;
+      font-size: 0.875rem;
     }
 
     .gps-section {
-      background: colors.$background-secondary;
-      border-radius: radius.$lg;
-      padding: spacing.$space-5;
+      background: #F7F8FA;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
     }
 
     .gps-desc {
-      margin: 0 0 spacing.$space-4;
-      font-size: typography.$font-size-sm;
-      color: colors.$text-secondary;
+      margin: 0 0 1rem;
+      font-size: 0.875rem;
+      color: #6b7280;
     }
 
     .gps-toggle-btn {
       display: flex;
       align-items: center;
-      gap: spacing.$space-3;
+      gap: 0.75rem;
       padding: 0.75rem 1.5rem;
-      background: colors.$background-primary;
-      border: 2px solid colors.$border-primary;
-      border-radius: componentRadius.$full;
+      background: #ffffff;
+      border: 2px solid #E6E8EE;
+      border-radius: 9999px;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: colors.$border-focus;
+        border-color: #2F6BFF;
       }
 
       &.active {
-        background: colors.$success-500;
-        border-color: colors.$success-500;
-        color: colors.$text-inverse;
+        background: #2F6BFF;
+        border-color: #2F6BFF;
+        color: #ffffff;
       }
     }
 
     .activity-stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: spacing.$space-4;
+      gap: 1rem;
     }
 
     .act-card {
-      background: colors.$background-secondary;
-      border-radius: radius.$lg;
-      padding: spacing.$space-5;
+      background: #F7F8FA;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: spacing.$space-2;
+      gap: 0.5rem;
 
       mat-icon {
         font-size: 1.5rem;
-        width: 1.5rem;
-        height: 1.5rem;
+        color: #2F6BFF;
       }
     }
 
     .act-value {
-      font-size: typography.$font-size-2xl;
-      font-weight: typography.$font-weight-extrabold;
-      color: colors.$text-primary;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #111827;
     }
 
     .act-label {
-      font-size: typography.$font-size-xs;
-      color: colors.$text-tertiary;
-      font-weight: typography.$font-weight-medium;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      font-weight: 500;
     }
 
     .reputation-box {
-      background: colors.$background-secondary;
-      border-radius: radius.$lg;
-      padding: spacing.$space-6;
+      background: #F7F8FA;
+      border-radius: 0.75rem;
+      padding: 1.5rem;
       text-align: center;
     }
 
-    .rep-score {
+    .rep-header {
       display: flex;
       align-items: baseline;
       justify-content: center;
-      gap: spacing.$space-1;
-      margin-bottom: spacing.$space-4;
+      gap: 0.25rem;
+      margin-bottom: 1rem;
     }
 
     .rep-number {
-      font-size: typography.$font-size-5xl;
-      font-weight: typography.$font-weight-extrabold;
-      color: colors.$primary-600;
+      font-size: 3rem;
+      font-weight: 800;
+      color: #1849D6;
     }
 
     .rep-max {
-      font-size: typography.$font-size-xl;
-      color: colors.$text-tertiary;
+      font-size: 1.25rem;
+      color: #9ca3af;
     }
 
     .rep-level {
-      margin: spacing.$space-4 0;
-      font-size: typography.$font-size-sm;
-      color: colors.$text-secondary;
+      margin: 1rem 0;
+      font-size: 0.875rem;
+      color: #6b7280;
 
       strong {
-        color: colors.$text-primary;
+        color: #111827;
       }
     }
 
     .account-info-grid {
       display: flex;
       flex-direction: column;
-      gap: spacing.$space-4;
+      gap: 1rem;
     }
 
     .info-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: spacing.$space-3 0;
-      border-bottom: 1px solid colors.$border-primary;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid #E6E8EE;
 
       &:last-child {
         border-bottom: none;
@@ -1076,20 +1062,20 @@ interface ProviderProfile {
     }
 
     .info-key {
-      font-size: typography.$font-size-sm;
-      color: colors.$text-tertiary;
+      font-size: 0.875rem;
+      color: #9ca3af;
     }
 
     .info-val {
-      font-size: typography.$font-size-sm;
-      font-weight: typography.$font-weight-medium;
-      color: colors.$text-primary;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #111827;
     }
 
     /* Responsive */
     @media (max-width: 768px) {
       .profile-container {
-        padding: spacing.$space-4;
+        padding: 1rem;
       }
 
       .header-content {
@@ -1099,7 +1085,7 @@ interface ProviderProfile {
       }
 
       .header-info {
-        padding-top: spacing.$space-4;
+        padding-top: 1rem;
       }
 
       .header-meta {
@@ -1400,7 +1386,7 @@ export class ProviderProfileComponent implements OnInit {
       }, { headers: this.h() }).subscribe({
         next: () => {
           this.user = { ...this.user, wallet_address };
-          this.snack.open('Wallet connecté ✓', 'Fermer', { duration: 3000 });
+          this.snack.open('Wallet connecté', 'Fermer', { duration: 3000 });
         },
         error: (e) => {
           const msg = e?.error?.wallet_address?.[0] || e?.error?.error || 'Impossible de lier le wallet';

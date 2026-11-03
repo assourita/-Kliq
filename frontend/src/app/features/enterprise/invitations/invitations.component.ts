@@ -29,104 +29,87 @@ type InviteFilter = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired
     MatProgressSpinnerModule, MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>mail_outline</mat-icon> Invitations</h1>
-          <p>Invitations ciblées par email pour rejoindre votre entreprise. Pour un recrutement ouvert, utilisez Appels à candidature.</p>
+          <span class="bt-eyebrow">Équipe</span>
+          <h1>Invitations</h1>
+          <p>Invitations envoyées par email à des prestataires inscrits. Pour un recrutement ouvert, publiez un appel à candidature.</p>
         </div>
-        <div class="header-actions">
-          <a mat-stroked-button routerLink="/enterprise/appels">
-            <mat-icon>campaign</mat-icon> Appels à candidature
-          </a>
-          <a mat-raised-button color="primary" routerLink="/enterprise/employees">
-            <mat-icon>person_add</mat-icon> Inviter à rejoindre
-          </a>
+        <div class="bt-page-head__actions">
+          <a class="bt-btn" routerLink="/enterprise/appels"><mat-icon>campaign</mat-icon> Appels à candidature</a>
+          <a class="bt-btn bt-btn--primary" routerLink="/enterprise/employees"><mat-icon>send</mat-icon> Inviter un prestataire</a>
         </div>
       </header>
 
-      <div class="filters">
-        <button *ngFor="let f of filters" type="button"
-          [class.active]="statusFilter === f.id"
-          (click)="setFilter(f.id)">
-          {{ f.label }}
-        </button>
+      <div class="bt-chips">
+        <button *ngFor="let f of filters" type="button" [class.is-active]="statusFilter === f.id" (click)="setFilter(f.id)">{{ f.label }}</button>
       </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
+      <div class="bt-table-wrap" *ngIf="loading">
+        <div class="iv-skel" *ngFor="let i of [1,2,3]"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
+      </div>
 
-      <div class="list" *ngIf="!loading">
-        <mat-card class="invite-card" *ngFor="let inv of invites">
-          <div class="invite-main">
-            <div>
-              <div class="badges">
-                <span class="badge" [class]="statusClass(inv)">{{ statusLabel(inv) }}</span>
-                <span class="badge muted">{{ roleLabel(inv.role) }}</span>
-              </div>
-              <h3>{{ inv.email }}</h3>
-              <p>
-                {{ inv.position || '—' }}
-                <span *ngIf="inv.invited_by_name"> · par {{ inv.invited_by_name }}</span>
-              </p>
-              <p class="meta">
-                Envoyée le {{ inv.created_at | date:'short' }}
-                <span *ngIf="inv.expires_at && inv.status === 'pending'"> · expire {{ inv.expires_at | date:'short' }}</span>
-                <span *ngIf="inv.responded_at"> · réponse {{ inv.responded_at | date:'short' }}</span>
-              </p>
-              <p class="message" *ngIf="inv.message">« {{ inv.message }} »</p>
-            </div>
-            <div class="actions" *ngIf="inv.status === 'pending'">
-              <button mat-stroked-button color="warn"
-                (click)="cancel(inv)"
-                [disabled]="actionId === inv.id">
-                Annuler
-              </button>
+      <ng-container *ngIf="!loading">
+        <div class="bt-table-wrap" *ngIf="invites.length; else empty">
+          <table class="bt-table">
+            <thead>
+              <tr>
+                <th>Destinataire</th>
+                <th>Rôle proposé</th>
+                <th>Envoyée</th>
+                <th>Statut</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let inv of invites">
+                <td>
+                  <strong class="iv-mail">{{ inv.email }}</strong>
+                  <small class="iv-sub">
+                    {{ inv.position || 'Poste non précisé' }}<ng-container *ngIf="inv.invited_by_name"> · par {{ inv.invited_by_name }}</ng-container>
+                  </small>
+                  <small class="iv-msg" *ngIf="inv.message">« {{ inv.message }} »</small>
+                </td>
+                <td><span class="bt-badge bt-badge--neutral is-plain">{{ roleLabel(inv.role) }}</span></td>
+                <td>
+                  <span class="iv-date">{{ inv.created_at | date:'d MMM y' }}</span>
+                  <small class="iv-sub" *ngIf="inv.expires_at && inv.status === 'pending'">Expire le {{ inv.expires_at | date:'d MMM' }}</small>
+                  <small class="iv-sub" *ngIf="inv.responded_at">Réponse le {{ inv.responded_at | date:'d MMM' }}</small>
+                </td>
+                <td><span class="bt-badge" [ngClass]="'bt-badge--' + tone(inv)">{{ statusLabel(inv) }}</span></td>
+                <td class="iv-actions">
+                  <button type="button" class="bt-btn bt-btn--sm bt-btn--danger" *ngIf="inv.status === 'pending'" (click)="cancel(inv)" [disabled]="actionId === inv.id">
+                    Annuler
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #empty>
+          <div class="bt-panel">
+            <div class="bt-empty">
+              <div class="bt-empty__icon"><mat-icon>mail_outline</mat-icon></div>
+              <strong>Aucune invitation</strong>
+              <p>Aucune invitation ne correspond à ce filtre.</p>
             </div>
           </div>
-        </mat-card>
-
-        <div class="empty" *ngIf="!invites.length">
-          <mat-icon>inbox</mat-icon>
-          <h3>Aucune invitation</h3>
-          <p>Aucune invitation pour ce filtre.</p>
-        </div>
-      </div>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .page { max-width: 920px; margin: 0 auto; padding-bottom: 40px; }
-    .page-header {
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
-      h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 22px; }
-      p { margin: 0; color: #64748b; font-size: 14px; max-width: 480px; }
-    }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .filters button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-      border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-      &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
-    }
-    .loading { display: flex; justify-content: center; padding: 40px; }
-    .invite-card { padding: 16px 18px; margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 12px; }
-    .invite-main { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .badge {
-      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
-      &.pending { background: #fef3c7; color: #92400e; }
-      &.accepted { background: #dcfce7; color: #166534; }
-      &.rejected { background: #fee2e2; color: #991b1b; }
-      &.cancelled, &.expired { background: #f1f5f9; color: #64748b; }
-      &.muted { background: #eef2ff; color: #3730a3; }
-    }
-    h3 { margin: 0 0 4px; font-size: 16px; }
-    p { margin: 0; font-size: 13px; color: #64748b; }
-    .meta { margin-top: 4px !important; font-size: 12px !important; color: #94a3b8 !important; }
-    .message { margin-top: 8px !important; font-style: italic; color: #475569 !important; }
-    .empty { text-align: center; padding: 48px 16px; color: #94a3b8;
-      mat-icon { font-size: 40px; width: 40px; height: 40px; }
-      h3 { color: #334155; margin: 8px 0 4px; }
-    }
+    .bt-page { gap: 16px; }
+    .bt-chips { margin-bottom: 0; align-self: flex-start; }
+    .iv-mail { display: block; font-weight: 600; color: var(--bt-ink); }
+    .iv-sub { display: block; font-size: 12px; color: var(--bt-muted); margin-top: 1px; }
+    .iv-msg { display: block; font-size: 12px; color: var(--bt-text); font-style: italic; margin-top: 4px; max-width: 420px; }
+    .iv-date { white-space: nowrap; }
+    .iv-actions { text-align: right; white-space: nowrap; }
+    .iv-skel { padding: 14px 16px; border-bottom: 1px solid var(--bt-border); display: flex; flex-direction: column; gap: 6px;
+      &:last-child { border-bottom: none; }
+      .bt-skeleton { height: 10px; width: 30%; } .bt-skeleton + .bt-skeleton { width: 18%; } }
   `],
 })
 export class EnterpriseInvitationsComponent implements OnInit {
@@ -188,6 +171,13 @@ export class EnterpriseInvitationsComponent implements OnInit {
       expired: 'Expirée',
     };
     return map[inv.status] || inv.status;
+  }
+
+  tone(inv: EnterpriseInvite): string {
+    const tones: Record<string, string> = {
+      pending: 'warning', accepted: 'success', rejected: 'danger', cancelled: 'neutral', expired: 'neutral',
+    };
+    return tones[this.statusClass(inv)] || 'neutral';
   }
 
   statusClass(inv: EnterpriseInvite): string {

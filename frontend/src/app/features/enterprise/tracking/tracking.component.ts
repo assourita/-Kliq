@@ -9,6 +9,8 @@ import { forkJoin, Subscription, interval, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import * as L from 'leaflet';
 import { environment } from '../../../../environments/environment';
+import { loadGoogleMaps } from '../../../core/utils/google-maps-loader';
+import { blocktaskGoogleMapOptions } from '../../../core/constants/google-maps';
 import { AuthService } from '../../../core/services/auth.service';
 import {
   EnterpriseService,
@@ -56,8 +58,8 @@ const STATUS_LABELS: Record<string, string> = {
       <header class="page-header">
         <div>
           <p class="eyebrow">Terrain</p>
-          <h1>Carte GPS</h1>
-          <p class="sub">Tous les employés de l’entreprise — positions live et dernières connues</p>
+          <h1>Interventions en direct</h1>
+          <p class="sub">Position GPS de vos collaborateurs : en direct pendant une mission, sinon la dernière position connue.</p>
         </div>
         <div class="header-actions">
           <span class="pill ok" *ngIf="wsConnected"><span class="dot"></span> Temps réel</span>
@@ -126,10 +128,8 @@ const STATUS_LABELS: Record<string, string> = {
     </div>
   `,
   styles: [`
-    @import 'leaflet/dist/leaflet.css';
-
     .page {
-      max-width: 1200px; margin: 0 auto; padding: 28px 24px 56px; color: #0f172a;
+      max-width: 1200px; margin: 0 auto; padding: 0 0 56px; color: #101828;
     }
     .page-header {
       display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
@@ -137,84 +137,84 @@ const STATUS_LABELS: Record<string, string> = {
     }
     .eyebrow {
       margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #64748b;
+      text-transform: uppercase; color: #5B6475;
     }
     h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .sub { margin: 0; color: #64748b; font-size: 14px; max-width: 480px; }
+    .sub { margin: 0; color: #5B6475; font-size: 14px; max-width: 480px; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
-      font-size: 12px; font-weight: 600; color: #475569;
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 6px; padding: 6px 10px;
-      &.ok { color: #166534; border-color: #bbf7d0; background: #f0fdf4; }
-      &.muted { color: #94a3b8; }
+      font-size: 12px; font-weight: 600; color: #344054;
+      border: 1px solid #E6E8EE; background: #fff; border-radius: 6px; padding: 6px 10px;
+      &.ok { color: #067647; border-color: #ABEFC6; background: #ECFDF3; }
+      &.muted { color: #8A93A5; }
     }
     .dot {
-      width: 7px; height: 7px; border-radius: 50%; background: #16a34a;
+      width: 7px; height: 7px; border-radius: 50%; background: #2F6BFF;
     }
 
     .layout {
       display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 16px; align-items: stretch;
     }
     .map-panel, .side-panel {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; overflow: hidden;
+      border: 1px solid #E6E8EE; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: var(--bt-shadow-xs);
     }
     .map-wrapper { position: relative; }
     .map-container { height: 520px; z-index: 0; }
     .map-placeholder, .map-error {
       position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 10px; color: #64748b; background: #f8fafc;
+      align-items: center; justify-content: center; gap: 10px; color: #5B6475; background: #F7F8FA;
     }
-    .map-error mat-icon { color: #991b1b; }
+    .map-error mat-icon { color: #B42318; }
     .legend {
       display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 14px;
-      border-top: 1px solid #f1f5f9; font-size: 12px; color: #64748b;
+      border-top: 1px solid #F2F4F7; font-size: 12px; color: #5B6475;
       .swatch {
         display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-        margin-right: 6px; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1;
-        &.live { background: #16a34a; }
-        &.known { background: #0f172a; }
-        &.estimated { background: #94a3b8; }
+        margin-right: 6px; border: 2px solid #fff; box-shadow: 0 0 0 1px #D5D9E2;
+        &.live { background: #12B76A; }
+        &.known { background: #101828; }
+        &.estimated { background: #8A93A5; }
       }
     }
 
     .side-panel { display: flex; flex-direction: column; max-height: 580px; }
     .side-head {
-      padding: 14px 16px; border-bottom: 1px solid #f1f5f9;
+      padding: 14px 16px; border-bottom: 1px solid #F2F4F7;
       h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
     }
     .filters { display: flex; flex-wrap: wrap; gap: 6px; }
     .filters button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+      border: 1px solid #E6E8EE; background: #fff; color: #5B6475;
       border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-      &.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+      &.active { background: #101828; border-color: #101828; color: #fff; }
     }
     .loading { display: flex; justify-content: center; padding: 32px; }
     .emp-list { overflow: auto; flex: 1; }
     .emp-row {
       width: 100%; display: flex; align-items: flex-start; gap: 10px;
-      padding: 12px 14px; border: 0; border-bottom: 1px solid #f1f5f9;
+      padding: 12px 14px; border: 0; border-bottom: 1px solid #F2F4F7;
       background: #fff; text-align: left; cursor: pointer;
-      &:hover { background: #f8fafc; }
+      &:hover { background: #F7F8FA; }
     }
     .avatar {
-      width: 32px; height: 32px; border-radius: 8px; background: #0f172a; color: #fff;
+      width: 32px; height: 32px; border-radius: 50%; background: #0B1B3F; color: #fff;
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 11px; font-weight: 700; flex-shrink: 0;
     }
     .emp-info { flex: 1; min-width: 0;
       strong { display: block; font-size: 13px; font-weight: 650; }
-      .meta { display: block; font-size: 12px; color: #94a3b8; margin-top: 2px; }
+      .meta { display: block; font-size: 12px; color: #8A93A5; margin-top: 2px; }
       .coords { font-family: ui-monospace, monospace; font-size: 11px; }
     }
     .badge {
       font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 4px;
-      background: #f1f5f9; color: #64748b; white-space: nowrap;
-      &[data-source="live"] { background: #ecfdf5; color: #166534; }
-      &[data-source="availability"] { background: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
-      &[data-source="estimated"] { background: #f1f5f9; color: #94a3b8; }
+      background: #F2F4F7; color: #5B6475; white-space: nowrap;
+      &[data-source="live"] { background: #ECFDF3; color: #067647; }
+      &[data-source="availability"] { background: #F7F8FA; color: #344054; border: 1px solid #E6E8EE; }
+      &[data-source="estimated"] { background: #F2F4F7; color: #8A93A5; }
     }
-    .empty { margin: 0; padding: 28px 16px; text-align: center; color: #94a3b8; font-size: 13px; }
+    .empty { margin: 0; padding: 28px 16px; text-align: center; color: #8A93A5; font-size: 13px; }
 
     @media (max-width: 960px) {
       .layout { grid-template-columns: 1fr; }
@@ -237,6 +237,11 @@ export class EnterpriseTrackingComponent implements OnInit, AfterViewInit, OnDes
 
   private map?: L.Map;
   private markers = new Map<string, L.Marker>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private googleMap?: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private googleMarkers = new Map<string, any>();
+  private useGoogleMaps = false;
   private refreshSub?: Subscription;
   private ws?: WebSocket;
   private wsFailed = false;
@@ -276,6 +281,8 @@ export class EnterpriseTrackingComponent implements OnInit, AfterViewInit, OnDes
     this.refreshSub?.unsubscribe();
     this.ws?.close();
     this.map?.remove();
+    this.googleMarkers.clear();
+    this.googleMap = undefined;
   }
 
   load(showSpinner = true): void {
@@ -306,6 +313,20 @@ export class EnterpriseTrackingComponent implements OnInit, AfterViewInit, OnDes
   }
 
   focusEmployee(emp: MapEmployee): void {
+    if (this.useGoogleMaps && this.googleMap) {
+      const gMarker = this.googleMarkers.get(emp.id);
+      if (gMarker) {
+        const pos = gMarker.getPosition();
+        if (pos) {
+          this.googleMap.setCenter(pos);
+          this.googleMap.setZoom(emp.hasRealPosition ? 15 : 12);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const g = (window as any).google;
+          g?.maps?.event?.trigger(gMarker, 'click');
+        }
+      }
+      return;
+    }
     const marker = this.markers.get(emp.id);
     if (marker && this.map) {
       this.map.setView(marker.getLatLng(), emp.hasRealPosition ? 15 : 12);
@@ -473,14 +494,36 @@ export class EnterpriseTrackingComponent implements OnInit, AfterViewInit, OnDes
   }
 
   private initMap(): void {
-    if (!this.mapContainer?.nativeElement || this.map) return;
+    if (!this.mapContainer?.nativeElement || this.map || this.googleMap) return;
+
+    const apiKey = environment.googleMapsApiKey;
+    if (apiKey) {
+      loadGoogleMaps(apiKey).then((maps) => {
+        this.useGoogleMaps = true;
+        this.googleMap = new maps.Map(
+          this.mapContainer.nativeElement,
+          { ...blocktaskGoogleMapOptions(), zoomControl: true },
+        );
+        this.mapLoaded = true;
+        this.mapError = false;
+        this.updateMarkers();
+      }).catch(() => this.initLeafletMap());
+      return;
+    }
+
+    this.initLeafletMap();
+  }
+
+  private initLeafletMap(): void {
     try {
+      this.useGoogleMaps = false;
       this.map = L.map(this.mapContainer.nativeElement, { zoomControl: true }).setView(BAMAKO_CENTER, 12);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap',
       }).addTo(this.map);
       this.mapLoaded = true;
+      this.mapError = false;
       this.updateMarkers();
     } catch {
       this.mapError = true;
@@ -488,12 +531,17 @@ export class EnterpriseTrackingComponent implements OnInit, AfterViewInit, OnDes
   }
 
   private markerColor(source: PositionSource): string {
-    if (source === 'live') return '#16a34a';
-    if (source === 'availability') return '#0f172a';
-    return '#94a3b8';
+    if (source === 'live') return '#12B76A';
+    if (source === 'availability') return '#101828';
+    return '#8A93A5';
   }
 
   private updateMarkers(): void {
+    if (this.useGoogleMaps && this.googleMap) {
+      this.updateGoogleMarkers();
+      return;
+    }
+
     if (!this.map) return;
 
     const activeIds = new Set(this.employees.map((e) => e.id));
@@ -537,6 +585,82 @@ export class EnterpriseTrackingComponent implements OnInit, AfterViewInit, OnDes
       this.map.setView(bounds[0], 13);
     } else if (bounds.length > 1) {
       this.map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 13 });
+    }
+  }
+
+  private updateGoogleMarkers(): void {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const g = (window as any).google;
+    if (!this.googleMap || !g?.maps) return;
+    const maps = g.maps;
+
+    const activeIds = new Set(this.employees.map((e) => e.id));
+    for (const [id, marker] of this.googleMarkers) {
+      if (!activeIds.has(id)) {
+        marker.setMap(null);
+        this.googleMarkers.delete(id);
+      }
+    }
+
+    const bounds = new maps.LatLngBounds();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let infoWindow: any;
+
+    for (const emp of this.employees) {
+      const color = this.markerColor(emp.source);
+      const status = this.statusLabel(emp.status);
+      const source = this.sourceLabel(emp.source);
+      const html = `
+        <strong>${emp.name}</strong><br>
+        ${emp.position || ''}<br>
+        ${status} · ${source}
+        ${emp.missionTitle ? `<br>${emp.missionTitle}` : ''}
+        ${!emp.hasRealPosition ? '<br><em>Position estimée (GPS absent)</em>' : ''}
+      `;
+      const position = { lat: emp.latitude, lng: emp.longitude };
+      bounds.extend(position);
+
+      const existing = this.googleMarkers.get(emp.id);
+      if (existing) {
+        existing.setPosition(position);
+        existing.setIcon({
+          path: maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: color,
+          fillOpacity: 1,
+          strokeColor: '#fff',
+          strokeWeight: 2,
+        });
+        existing.__btPopupHtml = html;
+      } else {
+        const marker = new maps.Marker({
+          position,
+          map: this.googleMap,
+          icon: {
+            path: maps.SymbolPath.CIRCLE,
+            scale: 8,
+            fillColor: color,
+            fillOpacity: 1,
+            strokeColor: '#fff',
+            strokeWeight: 2,
+          },
+          title: emp.name,
+        });
+        marker.__btPopupHtml = html;
+        marker.addListener('click', () => {
+          if (!infoWindow) infoWindow = new maps.InfoWindow();
+          infoWindow.setContent(marker.__btPopupHtml || emp.name);
+          infoWindow.open({ map: this.googleMap, anchor: marker });
+        });
+        this.googleMarkers.set(emp.id, marker);
+      }
+    }
+
+    if (this.employees.length === 1) {
+      this.googleMap.setCenter({ lat: this.employees[0].latitude, lng: this.employees[0].longitude });
+      this.googleMap.setZoom(13);
+    } else if (!bounds.isEmpty()) {
+      this.googleMap.fitBounds(bounds, 48);
     }
   }
 }

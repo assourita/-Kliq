@@ -1,6 +1,23 @@
 ---
 title: Figure 3.10 — Diagramme de déploiement — Prototype et production
 ---
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Segoe UI, Arial, sans-serif",
+    "fontSize": "14px",
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#111827",
+    "primaryBorderColor": "#111827",
+    "lineColor": "#111827",
+    "secondaryColor": "#ffffff",
+    "tertiaryColor": "#ffffff",
+    "clusterBkg": "#ffffff",
+    "clusterBorder": "#111827",
+    "titleColor": "#111827",
+    "edgeLabelBackground": "#4b5563"
+  }
+}}%%
 flowchart TB
     subgraph Users["Utilisateurs"]
         Browser["Navigateur"]
@@ -46,3 +63,8 @@ flowchart TB
     API --> DEVPG
     API --> ETH
     API --> MM
+
+    classDef box fill:#ffffff,stroke:#111827,stroke-width:1.5px,color:#111827
+    class Browser,Phone,MetaMask,FE,BE,WK,SPA,API,MM,ETH,SC box
+    class PG,RD,DEVPG box
+    class Users,Render,Local,External box

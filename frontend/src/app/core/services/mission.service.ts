@@ -39,6 +39,12 @@ export interface Mission {
   deposit_tx_hash?: string;
   expiry_decision_pending?: boolean;
   expiry_decision_due_at?: string;
+  late_notified_at?: string | null;
+  cancel_request_status?: '' | 'pending' | 'accepted' | 'refused';
+  cancel_requested_at?: string | null;
+  cancel_request_due_at?: string | null;
+  cancel_request_reason?: string;
+  refund_pending?: boolean;
   is_applied?: boolean;
   can_apply?: boolean;
   apply_block_reason?: string | null;
@@ -230,6 +236,10 @@ export class MissionService {
     );
   }
 
+  deleteMissionMedia(missionId: string, mediaId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${missionId}/media/${mediaId}/`, { headers: this.headers() });
+  }
+
   validateMission(id: string): Observable<unknown> {
     return this.http.post(`${this.apiUrl}/${id}/validate/`, {}, { headers: this.headers() });
   }
@@ -250,6 +260,18 @@ export class MissionService {
     return this.http.post<{ status: string; deadline?: string; mission?: Mission }>(
       `${this.apiUrl}/${id}/expire_decision/`,
       body,
+      { headers: this.headers() },
+    );
+  }
+
+  respondCancelRequest(
+    id: string,
+    accept: boolean,
+    message = '',
+  ): Observable<{ status: string; accepted: boolean; dispute_id?: string | null; mission?: Mission }> {
+    return this.http.post<{ status: string; accepted: boolean; dispute_id?: string | null; mission?: Mission }>(
+      `${this.apiUrl}/${id}/respond_cancel/`,
+      { accept, message },
       { headers: this.headers() },
     );
   }

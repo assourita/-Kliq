@@ -250,7 +250,7 @@ import { AuthService } from '../../../core/services/auth.service';
       margin-top: 24px;
       padding: 16px;
       background: #fee2e2;
-      border-radius: 8px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -268,8 +268,8 @@ import { AuthService } from '../../../core/services/auth.service';
     }
 
     .wallet-details {
-      background: #f9fafb;
-      border-radius: 12px;
+      background: #F7F8FA;
+      border-radius: 18px;
       padding: 20px;
       margin: 24px 0;
       text-align: left;
@@ -279,7 +279,7 @@ import { AuthService } from '../../../core/services/auth.service';
       display: flex;
       justify-content: space-between;
       padding: 8px 0;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid #E6E8EE;
     }
 
     .detail-row:last-child {

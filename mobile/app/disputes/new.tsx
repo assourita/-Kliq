@@ -6,7 +6,8 @@ import { Input, PrimaryButton } from '../../src/components/buttons';
 import { ChipGroup, FieldLabel } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { PageHeader } from '../../src/components/widgets';
-import { colors, spacing } from '../../src/constants/theme';
+import { InfoBanner, Panel } from '../../src/components/premium';
+import { colors } from '../../src/constants/theme';
 import { ApiError } from '../../src/api/client';
 
 const REASON_OPTIONS = DISPUTE_REASONS.map((r) => ({ id: r.id, label: r.label }));
@@ -46,38 +47,47 @@ export default function NewDisputeScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <PageHeader title="Ouvrir un litige" subtitle={missionTitle || 'Signalez un problème sur la mission'} />
 
-        <FieldLabel>Motif</FieldLabel>
-        <ChipGroup options={REASON_OPTIONS} value={reason} onChange={setReason} />
-
-        <FieldLabel>Description du problème *</FieldLabel>
-        <Input
-          placeholder="Expliquez ce qui s'est passé…"
-          multiline
-          numberOfLines={5}
-          style={{ minHeight: 120, textAlignVertical: 'top' }}
-          value={description}
-          onChangeText={setDescription}
+        <InfoBanner
+          icon="lock-closed"
+          title="Le paiement est gelé"
+          text="Les fonds en escrow restent bloqués jusqu'à la décision du médiateur, qui examinera les preuves des deux parties."
         />
 
-        <FieldLabel>Résolution souhaitée</FieldLabel>
-        <Input
-          placeholder="Ce que vous attendez (remboursement, reprise…)"
-          multiline
-          numberOfLines={3}
-          style={{ minHeight: 80, textAlignVertical: 'top' }}
-          value={resolution}
-          onChangeText={setResolution}
-        />
+        <Panel>
+          <Text style={styles.step}>1. Motif</Text>
+          <ChipGroup options={REASON_OPTIONS} value={reason} onChange={setReason} />
+        </Panel>
+
+        <Panel>
+          <Text style={styles.step}>2. Ce qui s'est passé</Text>
+          <FieldLabel>Description du problème *</FieldLabel>
+          <Input
+            placeholder="Dates, échanges, ce qui n'a pas été respecté…"
+            multiline
+            numberOfLines={5}
+            style={{ minHeight: 120, textAlignVertical: 'top' }}
+            value={description}
+            onChangeText={setDescription}
+          />
+          <FieldLabel>Résolution souhaitée</FieldLabel>
+          <Input
+            placeholder="Remboursement, reprise du travail…"
+            multiline
+            numberOfLines={3}
+            style={{ minHeight: 80, textAlignVertical: 'top' }}
+            value={resolution}
+            onChangeText={setResolution}
+          />
+        </Panel>
 
         <PrimaryButton label="Soumettre le litige" onPress={onSubmit} loading={loading} />
-        <Text style={styles.note}>
-          Un médiateur examinera votre dossier. Les fonds en escrow restent bloqués jusqu'à la résolution.
-        </Text>
+        <Text style={styles.note}>Vous pourrez ajouter des photos et documents juste après l'ouverture.</Text>
       </ScrollView>
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  note: { color: colors.textMuted, fontSize: 12, marginTop: spacing.md, lineHeight: 18 },
+  step: { fontSize: 14.5, fontWeight: '800', color: colors.text, marginBottom: 10, letterSpacing: -0.2 },
+  note: { color: colors.textMuted, fontSize: 12, marginTop: 12, lineHeight: 18, textAlign: 'center' },
 });

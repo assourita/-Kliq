@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import type { MapUser } from '../api/map';
 import { openMapsAt, openNavigationTo } from '../utils/mapNavigation';
 import { colors, radius, spacing } from '../constants/theme';
@@ -39,7 +40,7 @@ export function MapUserSheet({ user, myLocation, onClose, onFocus }: MapUserShee
               <Text style={styles.name}>{user.name}</Text>
               <Text style={styles.meta}>{typeLabel}{user.city ? ` · ${user.city}` : ''}</Text>
               <Text style={[styles.precision, exact ? styles.precisionExact : styles.precisionApprox]}>
-                {exact ? '📍 Position exacte (mission en cours)' : 'Zone approximative'}
+                {exact ? 'Position exacte (mission en cours)' : 'Zone approximative'}
               </Text>
             </View>
           </View>
@@ -70,14 +71,14 @@ export function MapUserSheet({ user, myLocation, onClose, onFocus }: MapUserShee
           <View style={styles.actions}>
             <ActionBtn
               label="Voir sur la carte"
-              icon="🎯"
+              icon="locate"
               onPress={() => { onFocus(user); onClose(); }}
             />
 
             {linked && link?.can_navigate ? (
               <ActionBtn
                 label="Lancer l'itinéraire"
-                icon="🧭"
+                icon="navigate"
                 primary
                 onPress={() => {
                   openNavigationTo(user.latitude, user.longitude, user.name, myLocation);
@@ -89,7 +90,7 @@ export function MapUserSheet({ user, myLocation, onClose, onFocus }: MapUserShee
             {linked && link?.can_navigate && exact ? (
               <ActionBtn
                 label="Ouvrir dans Maps"
-                icon="🗺️"
+                icon="map"
                 onPress={() => {
                   openMapsAt(user.latitude, user.longitude, user.name);
                   onClose();
@@ -100,7 +101,7 @@ export function MapUserSheet({ user, myLocation, onClose, onFocus }: MapUserShee
             {linked && link?.can_contact ? (
               <ActionBtn
                 label="Contacter (chat mission)"
-                icon="💬"
+                icon="chatbubble-ellipses"
                 primary
                 onPress={() => {
                   onClose();
@@ -116,7 +117,7 @@ export function MapUserSheet({ user, myLocation, onClose, onFocus }: MapUserShee
             {user.user_type === 'provider' ? (
               <ActionBtn
                 label="Voir le profil"
-                icon="👤"
+                icon="person"
                 onPress={() => {
                   onClose();
                   router.push(`/provider/${user.id}`);
@@ -136,13 +137,15 @@ export function MapUserSheet({ user, myLocation, onClose, onFocus }: MapUserShee
 
 function ActionBtn({
   label, icon, onPress, primary,
-}: { label: string; icon: string; onPress: () => void; primary?: boolean }) {
+}: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void; primary?: boolean }) {
   return (
     <Pressable
       style={[styles.actionBtn, primary && styles.actionBtnPrimary]}
       onPress={onPress}
     >
-      <Text style={styles.actionIcon}>{icon}</Text>
+      <View style={[styles.actionIcon, primary && styles.actionIconPrimary]}>
+        <Ionicons name={icon} size={17} color={primary ? '#fff' : colors.primary} />
+      </View>
       <Text style={[styles.actionLabel, primary && styles.actionLabelPrimary]}>{label}</Text>
     </Pressable>
   );
@@ -216,10 +219,10 @@ const styles = StyleSheet.create({
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -228,7 +231,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  actionIcon: { fontSize: 18 },
+  actionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionIconPrimary: { backgroundColor: 'rgba(255,255,255,0.2)' },
   actionLabel: { fontSize: 15, fontWeight: '700', color: colors.text },
   actionLabelPrimary: { color: '#fff' },
   contactHint: { fontSize: 12, color: colors.warning, paddingVertical: 8, textAlign: 'center' },

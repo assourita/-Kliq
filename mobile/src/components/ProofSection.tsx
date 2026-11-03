@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 import {
   getChecklist,
   getProofs,
@@ -140,7 +141,7 @@ export function ProofSection({ missionId, canUpload, onUpdated }: Props) {
                       <Image source={{ uri }} style={styles.thumbImg} resizeMode="cover" />
                     ) : (
                       <View style={[styles.thumbImg, styles.thumbPlaceholder]}>
-                        <Text style={styles.thumbPlaceholderText}>📄</Text>
+                        <Ionicons name="document-text" size={22} color={colors.primary} />
                       </View>
                     )}
                     <Text style={styles.thumbType} numberOfLines={1}>
@@ -167,7 +168,10 @@ export function ProofSection({ missionId, canUpload, onUpdated }: Props) {
                   {uploading === type ? (
                     <ActivityIndicator color={colors.primary} size="small" />
                   ) : (
-                    <Text style={styles.uploadText}>📷 {PROOF_LABELS[type]}</Text>
+                    <View style={styles.uploadInner}>
+                      <Ionicons name={type === 'receipt' ? 'receipt-outline' : 'camera-outline'} size={16} color={colors.primary} />
+                      <Text style={styles.uploadText}>{PROOF_LABELS[type]}</Text>
+                    </View>
                   )}
                 </Pressable>
               ))}
@@ -196,12 +200,14 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 10.5, fontWeight: '700' },
   uploadGrid: { marginTop: spacing.md, gap: 8 },
   uploadBtn: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 10,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#C4B5FD',
+    borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    backgroundColor: '#f0faf4',
+    backgroundColor: colors.primaryLight,
   },
-  uploadText: { color: colors.primary, fontWeight: '600', textAlign: 'center' },
+  uploadInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  uploadText: { color: colors.primary, fontWeight: '700', textAlign: 'center' },
 });

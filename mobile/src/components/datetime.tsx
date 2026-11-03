@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker, { type DateTimePickerChangeEvent } from '@react-native-community/datetimepicker';
 import { colors, radius, spacing } from '../constants/theme';
 
 function pad(n: number): string {
@@ -49,9 +49,8 @@ export function DateField({
 }) {
   const [open, setOpen] = useState(false);
 
-  const handleChange = (event: DateTimePickerEvent, selected?: Date) => {
+  const handleChange = (_event: DateTimePickerChangeEvent, selected: Date) => {
     if (Platform.OS === 'android') setOpen(false);
-    if (event.type === 'dismissed' || !selected) return;
     onChange(`${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`);
   };
 
@@ -71,7 +70,8 @@ export function DateField({
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'calendar'}
             minimumDate={minimumDate}
-            onChange={handleChange}
+            onValueChange={handleChange}
+            onDismiss={() => setOpen(false)}
           />
           {Platform.OS === 'ios' && (
             <Pressable style={styles.doneBtn} onPress={() => setOpen(false)}>
@@ -96,9 +96,8 @@ export function TimeField({
 }) {
   const [open, setOpen] = useState(false);
 
-  const handleChange = (event: DateTimePickerEvent, selected?: Date) => {
+  const handleChange = (_event: DateTimePickerChangeEvent, selected: Date) => {
     if (Platform.OS === 'android') setOpen(false);
-    if (event.type === 'dismissed' || !selected) return;
     onChange(`${pad(selected.getHours())}:${pad(selected.getMinutes())}`);
   };
 
@@ -116,7 +115,8 @@ export function TimeField({
             mode="time"
             is24Hour
             display={Platform.OS === 'ios' ? 'spinner' : 'clock'}
-            onChange={handleChange}
+            onValueChange={handleChange}
+            onDismiss={() => setOpen(false)}
           />
           {Platform.OS === 'ios' && (
             <Pressable style={styles.doneBtn} onPress={() => setOpen(false)}>

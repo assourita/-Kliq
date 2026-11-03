@@ -37,31 +37,26 @@ type InviteFilter = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired
     MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="page bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>mail_outline</mat-icon> Invitations</h1>
-          <p>Invitations ciblées reçues d'entreprises. Pour postuler à un appel ouvert, allez dans Appels à candidature.</p>
+          <span class="bt-eyebrow">Entreprises</span>
+          <h1>Invitations</h1>
+          <p>Invitations reçues d'entreprises qui souhaitent vous intégrer à leur équipe. Pour un recrutement ouvert, consultez les appels à candidature.</p>
         </div>
-        <div class="header-actions">
-          <a mat-stroked-button routerLink="/provider/appels">
-            <mat-icon>campaign</mat-icon> Appels à candidature
-          </a>
-          <a mat-stroked-button routerLink="/provider/enterprises">
-            <mat-icon>business</mat-icon> Mes entreprises
-          </a>
+        <div class="bt-page-head__actions">
+          <a class="bt-btn" routerLink="/provider/appels"><mat-icon>campaign</mat-icon> Appels à candidature</a>
+          <a class="bt-btn" routerLink="/provider/enterprises"><mat-icon>business</mat-icon> Mes entreprises</a>
         </div>
       </header>
 
-      <div class="filters">
-        <button *ngFor="let f of filters" type="button"
-          [class.active]="statusFilter === f.id"
-          (click)="setFilter(f.id)">
-          {{ f.label }}
-        </button>
+      <div class="bt-chips">
+        <button *ngFor="let f of filters" type="button" [class.is-active]="statusFilter === f.id" (click)="setFilter(f.id)">{{ f.label }}</button>
       </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
+      <div class="list" *ngIf="loading">
+        <div class="invite-card sk-card" *ngFor="let i of [1,2]"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
+      </div>
 
       <div class="list" *ngIf="!loading">
         <mat-card class="invite-card" *ngFor="let inv of invites" [class.open]="expandedId === inv.id">
@@ -90,15 +85,15 @@ type InviteFilter = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired
               </div>
             </div>
             <div class="actions">
-              <button mat-stroked-button (click)="toggleDetails(inv)">
-                {{ expandedId === inv.id ? 'Masquer' : 'Détails' }}
+              <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm" (click)="toggleDetails(inv)">
+                <mat-icon>{{ expandedId === inv.id ? 'expand_less' : 'expand_more' }}</mat-icon> {{ expandedId === inv.id ? 'Masquer' : 'Entreprise' }}
               </button>
               <ng-container *ngIf="inv.status === 'pending' && !isExpired(inv)">
-                <button mat-raised-button class="accept-btn" (click)="accept(inv)" [disabled]="actionId === inv.id">
-                  Accepter
-                </button>
-                <button mat-stroked-button color="warn" (click)="reject(inv)" [disabled]="actionId === inv.id">
+                <button type="button" class="bt-btn bt-btn--danger bt-btn--sm" (click)="reject(inv)" [disabled]="actionId === inv.id">
                   Refuser
+                </button>
+                <button type="button" class="bt-btn bt-btn--primary bt-btn--sm" (click)="accept(inv)" [disabled]="actionId === inv.id">
+                  <mat-icon>check</mat-icon> Accepter
                 </button>
               </ng-container>
             </div>
@@ -134,60 +129,50 @@ type InviteFilter = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired
     </div>
   `,
   styles: [`
-    .page { max-width: 920px; margin: 0 auto; padding: 24px; padding-bottom: 48px; }
-    .page-header {
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
-      h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 22px; }
-      p { margin: 0; color: #64748b; font-size: 14px; max-width: 480px; }
-    }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .filters button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-      border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-      &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
-    }
-    .loading { display: flex; justify-content: center; padding: 40px; }
+    .page { max-width: 960px; padding-bottom: 48px; gap: 16px; }
+    .bt-chips { margin-bottom: 0; align-self: flex-start; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
     .invite-card {
-      padding: 16px 18px; margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 12px;
-      &.open { box-shadow: 0 4px 16px rgba(15,23,42,0.06); }
+      display: block; padding: 16px 18px; border: 1px solid #E6E8EE; border-radius: 14px; background: #fff; box-shadow: var(--bt-shadow-xs) !important;
+      &.open { border-color: var(--bt-blue-border); }
     }
+    .sk-card { display: flex; flex-direction: column; gap: 8px;
+      .bt-skeleton { height: 10px; width: 35%; } .bt-skeleton + .bt-skeleton { width: 55%; } }
     .invite-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
     .identity { display: flex; gap: 12px; flex: 1; min-width: 220px; }
     .logo, .logo-img {
-      width: 48px; height: 48px; border-radius: 10px; flex-shrink: 0;
+      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
     }
     .logo {
-      background: #ecfdf3; color: #16a34a; display: flex; align-items: center; justify-content: center;
+      background: var(--bt-navy-900); color: #fff; display: flex; align-items: center; justify-content: center;
     }
     .logo-img { object-fit: cover; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
     .badge {
       font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
-      &.pending { background: #fef3c7; color: #92400e; }
-      &.accepted { background: #dcfce7; color: #166534; }
-      &.rejected { background: #fee2e2; color: #991b1b; }
-      &.cancelled, &.expired { background: #f1f5f9; color: #64748b; }
-      &.muted { background: #eef2ff; color: #3730a3; }
+      &.pending { background: #FFFAEB; color: #B54708; }
+      &.accepted { background: #ECFDF3; color: #067647; }
+      &.rejected { background: #FEF3F2; color: #B42318; }
+      &.cancelled, &.expired { background: #F2F4F7; color: #5B6475; }
+      &.muted { background: #EEF3FF; color: #1849D6; }
     }
     h3 { margin: 0 0 2px; font-size: 16px; display: flex; align-items: center; gap: 4px; }
-    .verified { font-size: 18px !important; width: 18px !important; height: 18px !important; color: #2563eb; }
-    p { margin: 0; font-size: 13px; color: #64748b; }
-    .meta { margin-top: 4px !important; font-size: 12px !important; color: #94a3b8 !important; }
-    .message { margin-top: 6px !important; font-style: italic; color: #475569 !important; }
+    .verified { font-size: 18px !important; width: 18px !important; height: 18px !important; color: #2F6BFF; }
+    p { margin: 0; font-size: 13px; color: #5B6475; }
+    .meta { margin-top: 4px !important; font-size: 12px !important; color: #8A93A5 !important; }
+    .message { margin-top: 6px !important; font-style: italic; color: #344054 !important; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .accept-btn { background: #16a34a !important; color: #fff !important; }
-    .details { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+    .details { margin-top: 14px; padding-top: 14px; border-top: 1px solid #E6E8EE; }
     .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
     .block {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px;
-      h4 { margin: 0 0 6px; font-size: 13px; color: #334155; }
+      background: #F7F8FA; border: 1px solid #E6E8EE; border-radius: 10px; padding: 12px;
+      h4 { margin: 0 0 6px; font-size: 13px; color: #344054; }
       p { margin: 0 0 4px; }
-      a { font-size: 13px; color: #16a34a; word-break: break-all; }
+      a { font-size: 13px; color: #2F6BFF; word-break: break-all; }
     }
-    .empty { text-align: center; padding: 48px 16px; color: #94a3b8;
+    .empty { text-align: center; padding: 48px 16px; color: #8A93A5;
       mat-icon { font-size: 40px; width: 40px; height: 40px; }
-      h3 { color: #334155; margin: 8px 0 4px; }
+      h3 { color: #344054; margin: 8px 0 4px; }
     }
   `],
 })

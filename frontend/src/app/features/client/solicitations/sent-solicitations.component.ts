@@ -154,7 +154,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     .sol-card {
       padding: 20px;
       border-radius: 14px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
     }
 
     .sol-header {
@@ -187,7 +187,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
     }
 
     .verified {
-      color: #3CB371;
+      color: #2F6BFF;
       font-size: 14px !important;
       width: 14px !important;
       height: 14px !important;
@@ -226,7 +226,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
       font-size: 16px;
       width: 16px;
       height: 16px;
-      color: #3CB371;
+      color: #2F6BFF;
     }
 
     .message {
@@ -235,8 +235,8 @@ import { formatXOF } from '../../../core/constants/africa.constants';
       font-style: italic;
       margin: 0 0 16px;
       padding: 10px 12px;
-      background: #f8fafc;
-      border-radius: 8px;
+      background: #F7F8FA;
+      border-radius: 12px;
     }
 
     .actions {
@@ -315,7 +315,7 @@ export class ClientSentSolicitationsComponent implements OnInit {
 
   formatBudget(s: MissionSolicitation): string {
     const amount = Number(s.mission_budget);
-    return `${formatXOF(amount)} ${s.mission_currency || 'XOF'}`;
+    return formatXOF(amount);
   }
 
   statusLabel(status: string): string {

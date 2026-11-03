@@ -154,6 +154,36 @@ class Mission(models.Model):
         null=True,
         help_text='Date limite pour la décision client avant annulation automatique',
     )
+    late_notified_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text='Retard signalé aux deux parties (mission en cours, échéance dépassée)',
+    )
+
+    class CancelRequestStatus(models.TextChoices):
+        NONE = '', 'Aucune'
+        PENDING = 'pending', 'En attente du prestataire'
+        ACCEPTED = 'accepted', 'Acceptée'
+        REFUSED = 'refused', 'Refusée (litige ouvert)'
+
+    cancel_request_status = models.CharField(
+        max_length=10,
+        choices=CancelRequestStatus.choices,
+        blank=True,
+        default='',
+    )
+    cancel_requested_at = models.DateTimeField(blank=True, null=True)
+    cancel_request_due_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text='Sans réponse du prestataire à cette date, un litige est ouvert',
+    )
+    cancel_request_reason = models.TextField(blank=True, default='')
+
+    # Remboursement client en échec : relancé automatiquement
+    refund_pending = models.BooleanField(default=False)
+    refund_attempts = models.PositiveSmallIntegerField(default=0)
+    refund_last_error = models.TextField(blank=True, default='')
     
     # Statut
     status = models.CharField(

@@ -23,6 +23,7 @@ export interface CategoryRules {
   location_label: string;
   date_label: string;
   show_time_range: boolean;
+  show_contacts?: boolean;
 }
 
 export interface Category {

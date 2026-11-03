@@ -54,6 +54,12 @@ export interface Mission {
   deposit_deadline?: string;
   expiry_decision_pending?: boolean;
   expiry_decision_due_at?: string;
+  late_notified_at?: string | null;
+  cancel_request_status?: '' | 'pending' | 'accepted' | 'refused';
+  cancel_requested_at?: string | null;
+  cancel_request_due_at?: string | null;
+  cancel_request_reason?: string;
+  refund_pending?: boolean;
   final_price?: number;
   progress?: number;
   expected_duration?: number;

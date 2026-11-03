@@ -34,366 +34,87 @@ const ROLE_LABELS: Record<string, string> = {
     MatProgressSpinnerModule,
   ],
   template: `
-    <div class="page">
-      <div class="page-header">
+    <div class="bt-page pe">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>business</mat-icon> Mes entreprises</h1>
-          <p>Consultez vos entreprises liées — cliquez une carte pour le détail (poste, équipes, missions).</p>
+          <span class="bt-eyebrow">Entreprises</span>
+          <h1>Mes entreprises</h1>
+          <p>Les entreprises auxquelles vous êtes rattaché. Les missions qu'elles vous confient apparaissent dans « Mes missions ».</p>
         </div>
-        <div class="header-actions">
-          <a mat-stroked-button routerLink="/provider/invitations">
-            <mat-icon>inbox</mat-icon> Invitations
-          </a>
-          <a mat-stroked-button routerLink="/provider/missions">
-            <mat-icon>assignment</mat-icon> Mes missions
-          </a>
+        <div class="bt-page-head__actions">
+          <a class="bt-btn" routerLink="/provider/invitations"><mat-icon>mail_outline</mat-icon> Invitations</a>
+          <a class="bt-btn" routerLink="/provider/missions"><mat-icon>work_outline</mat-icon> Mes missions</a>
         </div>
-      </div>
+      </header>
 
-      <mat-card *ngIf="pendingInvites.length" class="invite-banner" routerLink="/provider/invitations">
-        <div class="invite-banner-content">
-          <mat-icon>mail_outline</mat-icon>
-          <div>
-            <strong>{{ pendingInvites.length }} invitation(s) en attente</strong>
-            <span class="invite-meta"> — ouvrez la page Invitations pour accepter ou refuser</span>
-          </div>
+      <a class="bt-banner is-info" *ngIf="pendingInvites.length" routerLink="/provider/invitations">
+        <span class="bt-banner__icon"><mat-icon>mail</mat-icon></span>
+        <div>
+          <strong>{{ pendingInvites.length }} invitation(s) en attente</strong>
+          <span>Ouvrez vos invitations pour accepter ou refuser.</span>
         </div>
         <mat-icon>chevron_right</mat-icon>
-      </mat-card>
+      </a>
 
-      <p class="hint">
-        <mat-icon>info</mat-icon>
-        Les missions assignées via une entreprise apparaissent dans <strong>Mes missions assignées</strong>.
-      </p>
+      <div class="bt-panel pe-list" *ngIf="loading">
+        <div class="pe-skel" *ngFor="let i of [1,2]"><div class="bt-skeleton pe-skel__logo"></div><div class="pe-skel__lines"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div></div>
+      </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
-
-      <div class="list" *ngIf="!loading">
-        <h2 *ngIf="memberships.length">Entreprises liées</h2>
-        <mat-card class="enterprise-card clickable"
-          *ngFor="let m of memberships"
-          [routerLink]="['/provider/enterprises', m.enterprise_id]">
-          <div class="enterprise-top">
-            <div class="enterprise-info">
-              <div class="logo" *ngIf="!logoOk(m)">
-                {{ initials(m.enterprise_name) }}
-              </div>
-              <img *ngIf="logoOk(m)"
-                class="logo-img"
-                [src]="enterpriseOf(m)?.logo!"
-                [alt]="m.enterprise_name"
-                (error)="onLogoError(m.id)" />
-              <div>
-                <h3>
+      <ng-container *ngIf="!loading">
+        <div class="bt-panel pe-list" *ngIf="memberships.length; else empty">
+          <div class="pe-row" *ngFor="let m of memberships">
+            <a class="pe-main" [routerLink]="['/provider/enterprises', m.enterprise_id]">
+              <img *ngIf="logoOk(m)" class="pe-logo" [src]="enterpriseOf(m)?.logo!" [alt]="m.enterprise_name" (error)="onLogoError(m.id)" />
+              <span class="pe-logo pe-logo--txt" *ngIf="!logoOk(m)">{{ initials(m.enterprise_name) }}</span>
+              <span class="pe-txt">
+                <strong>
                   {{ m.enterprise_name }}
-                  <mat-icon class="verified" *ngIf="enterpriseOf(m)?.is_verified">verified</mat-icon>
-                </h3>
-                <p>{{ m.position || roleLabel(m.role) }} · {{ m.is_active ? 'Actif' : 'Inactif' }}</p>
-                <span class="hired-at" *ngIf="m.hired_at">Membre depuis {{ m.hired_at | date:'mediumDate' }}</span>
-              </div>
-            </div>
-            <div class="membership-actions" (click)="$event.stopPropagation()">
-              <a mat-stroked-button
-                [routerLink]="['/provider/enterprises', m.enterprise_id, 'salaires']"
-                class="salary-btn">
-                <mat-icon>payments</mat-icon> Salaires
-              </a>
-              <span class="open-hint">Voir le détail <mat-icon>chevron_right</mat-icon></span>
-              <mat-chip [class]="m.is_active ? 'active-chip' : 'inactive-chip'">
-                {{ m.is_active ? 'Lié' : 'Inactif' }}
-              </mat-chip>
+                  <mat-icon class="pe-verified" *ngIf="enterpriseOf(m)?.is_verified" title="Entreprise vérifiée">verified</mat-icon>
+                </strong>
+                <small>
+                  {{ m.position || roleLabel(m.role) }}
+                  <ng-container *ngIf="m.hired_at"> · membre depuis {{ m.hired_at | date:'MMM y' }}</ng-container>
+                </small>
+              </span>
+            </a>
+            <span class="bt-badge" [ngClass]="m.is_active ? 'bt-badge--success' : 'bt-badge--neutral'">{{ m.is_active ? 'Actif' : 'Inactif' }}</span>
+            <div class="pe-actions">
+              <a class="bt-btn bt-btn--sm" [routerLink]="['/provider/enterprises', m.enterprise_id, 'salaires']"><mat-icon>payments</mat-icon> Rémunération</a>
+              <a class="bt-btn bt-btn--ghost bt-btn--sm" [routerLink]="['/provider/enterprises', m.enterprise_id]">Détail <mat-icon>chevron_right</mat-icon></a>
             </div>
           </div>
-        </mat-card>
-
-        <p class="empty" *ngIf="!memberships.length && !pendingInvites.length">
-          Aucune entreprise liée pour le moment.
-        </p>
-      </div>
+        </div>
+        <ng-template #empty>
+          <div class="bt-panel" *ngIf="!pendingInvites.length">
+            <div class="bt-empty">
+              <div class="bt-empty__icon"><mat-icon>business</mat-icon></div>
+              <strong>Aucune entreprise liée</strong>
+              <p>Une entreprise peut vous inviter à rejoindre son équipe, ou vous pouvez répondre à ses appels à candidature.</p>
+              <a class="bt-btn bt-btn--primary" routerLink="/provider/appels"><mat-icon>campaign</mat-icon> Voir les appels</a>
+            </div>
+          </div>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .page {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 24px;
-      padding-bottom: 48px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .page-header h1 {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 0 4px;
-      font-size: 22px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-
-    .page-header p {
-      margin: 0;
-      color: #64748b;
-      font-size: 14px;
-    }
-
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-    .invite-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 16px;
-      border-left: 4px solid #16a34a;
-      background: #f0fdf4;
-      cursor: pointer;
-      text-decoration: none;
-      color: inherit;
-    }
-    .invite-banner-content {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      mat-icon { color: #16a34a; }
-    }
-    .invite-meta { font-size: 13px; color: #6b7280; }
-
-    .list h2 {
-      margin: 0 0 10px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #334155;
-    }
-
-    .invite-card,
-    .enterprise-card {
-      padding: 16px 18px;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      margin-bottom: 10px;
-    }
-
-    .invite-card {
-      border-left: 4px solid #16a34a;
-      background: #f0fdf4;
-    }
-
-    .invite-card.open,
-    .enterprise-card.open {
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-    }
-
-    .invite-top,
-    .enterprise-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .invite-identity,
-    .enterprise-info {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      flex: 1;
-      min-width: 220px;
-    }
-
-    .logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      background: #16a34a;
-      color: #fff;
-      font-weight: 700;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .enterprise-card.clickable {
-      cursor: pointer;
-      transition: border-color .15s, box-shadow .15s;
-      &:hover {
-        border-color: #86efac;
-        box-shadow: 0 4px 14px rgba(22, 163, 74, 0.08);
-      }
-    }
-
-    .open-hint {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #16a34a;
-      mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    }
-
-    .logo-img {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      object-fit: cover;
-      flex-shrink: 0;
-    }
-
-    .invite-summary h3,
-    .enterprise-info h3 {
-      margin: 0 0 2px;
-      font-size: 16px;
-      color: #0f172a;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .verified {
-      font-size: 18px !important;
-      width: 18px !important;
-      height: 18px !important;
-      color: #2563eb;
-    }
-
-    .invite-summary p,
-    .enterprise-info p {
-      margin: 0;
-      font-size: 13px;
-      color: #64748b;
-    }
-
-    .message {
-      margin-top: 6px !important;
-      font-style: italic;
-      color: #475569 !important;
-    }
-
-    .invite-actions,
-    .membership-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .salary-btn {
-      font-size: 12px !important;
-      mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 2px; }
-    }
-
-    .accept-btn { background: #16a34a !important; color: #fff !important; }
-
-    .invite-details {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid #dcfce7;
-    }
-
-    .enterprise-card .invite-details {
-      border-top-color: #e2e8f0;
-    }
-
-    .detail-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-
-    .detail-block {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 12px;
-    }
-
-    .detail-block h4 {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin: 0 0 8px;
-      font-size: 13px;
-      color: #334155;
-    }
-
-    .detail-block h4 mat-icon {
-      font-size: 16px;
-      width: 16px;
-      height: 16px;
-      color: #16a34a;
-    }
-
-    .detail-block p {
-      margin: 0 0 4px;
-      font-size: 13px;
-      color: #475569;
-      line-height: 1.45;
-    }
-
-    .detail-block a {
-      font-size: 13px;
-      color: #16a34a;
-      word-break: break-all;
-    }
-
-    .empty-detail {
-      margin: 0;
-      color: #94a3b8;
-      font-size: 13px;
-    }
-
-    .hint {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: #f8fafc;
-      color: #475569;
-      font-size: 13px;
-    }
-
-    .hint mat-icon { font-size: 18px; width: 18px; height: 18px; color: #16a34a; }
-
-    .loading { display: flex; justify-content: center; padding: 40px; }
-
-    .list { display: flex; flex-direction: column; gap: 10px; }
-
-    .hired-at {
-      display: block;
-      margin-top: 2px;
-      font-size: 12px;
-      color: #94a3b8;
-    }
-
-    .active-chip { background: #dcfce7 !important; color: #166534 !important; }
-    .inactive-chip { background: #f1f5f9 !important; color: #64748b !important; }
-
-    .empty {
-      text-align: center;
-      color: #94a3b8;
-      padding: 36px 12px;
-    }
-
-    @media (max-width: 640px) {
-      .page { padding: 16px; }
-      .invite-actions { width: 100%; }
-      .invite-actions button { flex: 1; }
-    }
+    .pe { max-width: 960px; gap: 16px; }
+    .pe-list { padding: 0; overflow: hidden; }
+    .pe-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--bt-border); flex-wrap: wrap;
+      &:last-child { border-bottom: none; } }
+    .pe-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; text-decoration: none; color: inherit;
+      &:hover strong { color: var(--bt-blue-strong); } }
+    .pe-logo { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--bt-border); }
+    .pe-logo--txt { display: inline-flex; align-items: center; justify-content: center; background: var(--bt-navy-900); color: #fff;
+      font-weight: 650; font-size: 13px; border-color: var(--bt-navy-900); }
+    .pe-txt { min-width: 0;
+      strong { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--bt-ink); }
+      small { display: block; font-size: 12.5px; color: var(--bt-muted); margin-top: 1px; } }
+    .pe-verified { font-size: 16px; width: 16px; height: 16px; color: var(--bt-blue); }
+    .pe-actions { display: flex; gap: 6px; }
+    .pe-skel { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--bt-border); &:last-child { border-bottom: none; } }
+    .pe-skel__logo { width: 42px; height: 42px; border-radius: 10px; }
+    .pe-skel__lines { flex: 1; display: flex; flex-direction: column; gap: 6px; .bt-skeleton { height: 10px; width: 30%; } .bt-skeleton + .bt-skeleton { width: 45%; } }
   `],
 })
 export class ProviderEnterprisesComponent implements OnInit {

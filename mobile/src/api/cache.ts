@@ -9,6 +9,7 @@ const store = new Map<string, CacheEntry>();
 const inflight = new Map<string, Promise<unknown>>();
 
 function ttlForPath(path: string): number {
+  if (path.includes('/places/')) return 0;
   if (path.includes('/config/landing')) return 120_000;
   if (path.includes('/notifications')) return 25_000;
   if (path.includes('/users/me') || path.includes('/enterprise/profile')) return 60_000;
@@ -42,9 +43,10 @@ export function getInflight<T>(key: string): Promise<T> | undefined {
 
 export function setInflight(key: string, promise: Promise<unknown>): void {
   inflight.set(key, promise);
-  promise.finally(() => {
+  const clear = () => {
     if (inflight.get(key) === promise) inflight.delete(key);
-  });
+  };
+  promise.then(clear, clear);
 }
 
 export function invalidateCache(prefix?: string): void {

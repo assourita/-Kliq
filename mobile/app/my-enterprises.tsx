@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import {
   getMyEnterpriseInvites,
@@ -8,9 +9,11 @@ import {
   type ProviderEnterpriseMembership,
 } from '../src/api/enterprise';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../src/components/widgets';
+import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
-import { colors, spacing } from '../src/constants/theme';
+import { SecondaryButton } from '../src/components/buttons';
+import { Avatar, EmptyState as PremiumEmpty, Panel, SoftButton, StatusPill } from '../src/components/premium';
+import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { useAuth } from '../src/context/AuthContext';
 
@@ -34,7 +37,9 @@ export default function MyEnterprisesScreen() {
   if (activeRole !== 'provider') {
     return (
       <AppLayout title="Mes entreprises" showBack>
-        <Text style={styles.empty}>Réservé aux prestataires.</Text>
+        <Panel>
+          <PremiumEmpty icon="business" title="Réservé aux prestataires" />
+        </Panel>
       </AppLayout>
     );
   }
@@ -43,7 +48,7 @@ export default function MyEnterprisesScreen() {
     <AppLayout title="Mes entreprises" showBack refreshing={refreshing} onRefresh={refresh}>
       <PageHeader
         title="Mes entreprises"
-        subtitle="Entreprises auxquelles vous êtes lié"
+        subtitle="Les entreprises dont vous faites partie. Leurs missions apparaissent dans « Mes missions »."
       />
 
       {loading ? (
@@ -51,69 +56,63 @@ export default function MyEnterprisesScreen() {
       ) : (
         <>
           {invites.length > 0 ? (
-            <Pressable onPress={() => router.push('/invitations')}>
-              <SoftCard style={{ marginBottom: spacing.md }}>
-                <Text style={styles.sectionTitle}>
-                  {invites.length} invitation(s) en attente
-                </Text>
-                <Text style={styles.meta}>Ouvrir pour accepter ou refuser →</Text>
-              </SoftCard>
+            <Pressable
+              onPress={() => router.push('/invitations')}
+              style={({ pressed }) => [styles.inviteBanner, pressed && { opacity: 0.9 }]}
+            >
+              <View style={styles.inviteIcon}>
+                <Ionicons name="mail-unread" size={18} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.inviteTitle}>{invites.length} invitation{invites.length > 1 ? 's' : ''} en attente</Text>
+                <Text style={styles.inviteText}>Ouvrez pour accepter ou refuser</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
             </Pressable>
           ) : null}
 
-          <SoftCard>
-            <Text style={styles.sectionTitle}>Entreprises liées</Text>
-            {memberships.length === 0 ? (
-              <Text style={styles.emptyInline}>Aucune entreprise liée pour le moment.</Text>
-            ) : (
-              memberships.map((m) => {
-                const logo = m.enterprise?.logo;
-                return (
-                  <View key={m.id} style={styles.rowWrap}>
-                    <Pressable
-                      style={styles.row}
-                      onPress={() => router.push(`/my-enterprise/${m.enterprise_id}`)}
-                    >
-                      {logo ? (
-                        <Image source={{ uri: logo }} style={styles.logoImg} />
-                      ) : (
-                        <View style={styles.logo}>
-                          <Text style={styles.logoText}>
-                            {(m.enterprise_name || 'E')[0]}
-                          </Text>
-                        </View>
-                      )}
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.title}>{m.enterprise_name}</Text>
-                        <Text style={styles.meta}>
-                          {m.position || m.role}
-                          {m.hired_at
-                            ? ` · depuis ${new Date(m.hired_at).toLocaleDateString('fr-FR')}`
-                            : ''}
-                        </Text>
-                        <Text style={[styles.meta, { color: colors.primary }]}>Voir le détail →</Text>
-                      </View>
-                      <View style={styles.badge}>
-                        <Text style={styles.badgeText}>Lié</Text>
-                      </View>
-                    </Pressable>
-                    <Pressable
-                      style={styles.salaryLink}
-                      onPress={() => router.push(`/my-enterprise/${m.enterprise_id}/salaires`)}
-                    >
-                      <Text style={styles.salaryLinkText}>Mes salaires</Text>
-                    </Pressable>
+          {memberships.length === 0 ? (
+            <Panel>
+              <PremiumEmpty
+                icon="business"
+                title="Aucune entreprise liée"
+                text="Une entreprise peut vous inviter, ou vous pouvez répondre à ses appels à candidature."
+                actionLabel="Voir les appels"
+                onAction={() => router.push('/appels')}
+              />
+            </Panel>
+          ) : (
+            memberships.map((m) => {
+              const logo = m.enterprise?.logo;
+              return (
+                <View key={m.id} style={[styles.card, shadowSoft]}>
+                  <Pressable style={styles.cardHead} onPress={() => router.push(`/my-enterprise/${m.enterprise_id}`)}>
+                    <Avatar name={m.enterprise_name} uri={logo} icon={logo ? undefined : 'business'} size={48} />
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={styles.title} numberOfLines={1}>{m.enterprise_name}</Text>
+                      <Text style={styles.meta}>
+                        {m.position || m.role}
+                        {m.hired_at
+                          ? ` · depuis ${new Date(m.hired_at).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}`
+                          : ''}
+                      </Text>
+                    </View>
+                    <StatusPill label="Membre" tone="success" />
+                  </Pressable>
+                  <View style={styles.actions}>
+                    <View style={{ flex: 1 }}>
+                      <SoftButton label="Détail" icon="information-circle" onPress={() => router.push(`/my-enterprise/${m.enterprise_id}`)} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SoftButton label="Mes salaires" icon="cash" onPress={() => router.push(`/my-enterprise/${m.enterprise_id}/salaires`)} />
+                    </View>
                   </View>
-                );
-              })
-            )}
-            <Text style={[styles.meta, { marginTop: spacing.md }]}>
-              Les missions assignées via une entreprise apparaissent dans Mes missions.
-            </Text>
-            <Pressable style={styles.cta} onPress={() => router.push('/(tabs)/missions')}>
-              <Text style={styles.ctaText}>Voir mes missions</Text>
-            </Pressable>
-          </SoftCard>
+                </View>
+              );
+            })
+          )}
+
+          <SecondaryButton label="Voir mes missions" onPress={() => router.push('/(tabs)/missions')} />
         </>
       )}
     </AppLayout>
@@ -121,56 +120,30 @@ export default function MyEnterprisesScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  title: { fontWeight: '700', color: colors.text, fontSize: 15 },
-  meta: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
-  row: {
+  inviteBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
+    gap: 12,
+    backgroundColor: colors.primarySoft,
+    borderRadius: 20,
+    padding: 14,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: '#E4E0FA',
   },
-  rowWrap: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  salaryLink: {
-    alignSelf: 'flex-start',
-    marginLeft: 56,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: colors.primaryLight,
-  },
-  salaryLinkText: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
+  inviteIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoImg: { width: 40, height: 40, borderRadius: 10 },
-  logoText: { color: colors.primary, fontWeight: '800' },
-  badge: {
-    backgroundColor: '#dcfce7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  badgeText: { fontSize: 11, fontWeight: '700', color: '#166534' },
-  empty: { textAlign: 'center', color: colors.textMuted, marginTop: spacing.xl },
-  emptyInline: { color: colors.textMuted, fontSize: 13, marginTop: spacing.sm },
-  cta: {
-    marginTop: spacing.md,
-    alignSelf: 'flex-start',
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 12,
-    borderRadius: 10,
-  },
-  ctaText: { color: '#fff', fontWeight: '700' },
+  inviteTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
+  inviteText: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, marginBottom: spacing.sm },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { fontWeight: '800', color: colors.text, fontSize: 15, letterSpacing: -0.2 },
+  meta: { fontSize: 12, color: colors.textMuted },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: 12 },
 });

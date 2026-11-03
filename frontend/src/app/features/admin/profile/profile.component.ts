@@ -96,7 +96,7 @@ import { AuthService, User } from '../../../core/services/auth.service';
     }
 
     .page-header {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      background: var(--bt-surface-strong);
       color: white;
       padding: 32px;
       border-radius: 16px;
@@ -134,14 +134,14 @@ import { AuthService, User } from '../../../core/services/auth.service';
       gap: 20px;
       margin-bottom: 32px;
       padding-bottom: 24px;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid #E6E8EE;
     }
 
     .profile-avatar {
       font-size: 80px;
       width: 80px;
       height: 80px;
-      color: #3CB371;
+      color: #2F6BFF;
     }
 
     .profile-info {
@@ -155,7 +155,7 @@ import { AuthService, User } from '../../../core/services/auth.service';
 
     .profile-role {
       display: inline-block;
-      background: #3CB371;
+      background: #2F6BFF;
       color: white;
       padding: 4px 12px;
       border-radius: 20px;
@@ -184,8 +184,8 @@ import { AuthService, User } from '../../../core/services/auth.service';
       align-items: center;
       gap: 16px;
       padding: 16px;
-      background: #f9fafb;
-      border-radius: 8px;
+      background: #F7F8FA;
+      border-radius: 12px;
 
       mat-icon {
         color: #6b7280;
@@ -230,7 +230,7 @@ import { AuthService, User } from '../../../core/services/auth.service';
       gap: 12px;
       justify-content: flex-end;
       padding-top: 24px;
-      border-top: 1px solid #e5e7eb;
+      border-top: 1px solid #E6E8EE;
 
       button {
         display: flex;

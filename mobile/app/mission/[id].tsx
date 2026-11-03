@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Location from 'expo-location';
 import { useAuth } from '../../src/context/AuthContext';
 import {
@@ -9,6 +8,7 @@ import {
   cancelMission,
   expireMissionDecision,
   getMission,
+  respondCancelRequest,
   submitProof,
   validateMission,
 } from '../../src/api/missions';
@@ -18,13 +18,17 @@ import { confirmPayment } from '../../src/api/payments';
 import { sendLocation } from '../../src/api/tracking';
 import { ProofSection } from '../../src/components/ProofSection';
 import { MissionChat } from '../../src/components/MissionChat';
+import { MissionMediaGallery } from '../../src/components/MissionMediaGallery';
 import { PrimaryButton, SecondaryButton, Input } from '../../src/components/buttons';
 import { DateField, TimeField } from '../../src/components/datetime';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { Card } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { ProgressStepper } from '../../src/components/widgets';
+import { MissionThumb } from '../../src/components/premium';
 import { formatXOF } from '../../src/constants/africa';
-import { colors, radius, spacing, STATUS_META } from '../../src/constants/theme';
+import { colors, gradients, radius, shadowHero, spacing, STATUS_META } from '../../src/constants/theme';
 import type { Mission } from '../../src/types';
 import { applyBlockMessage, missionApplicationsOpen } from '../../src/utils/missionApply';
 import { ApiError } from '../../src/api/client';
@@ -137,6 +141,9 @@ export default function MissionDetailScreen() {
   const [showExtendForm, setShowExtendForm] = useState(false);
   const [extendDate, setExtendDate] = useState(defaultExtendDate);
   const [extendTime, setExtendTime] = useState('18:00');
+  const [showCancelReason, setShowCancelReason] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [refuseMessage, setRefuseMessage] = useState('');
 
   const load = useCallback(async (fresh = false) => {
     if (!id) return;
@@ -219,19 +226,63 @@ export default function MissionDetailScreen() {
     }
   };
 
-  const cancelAfterExpiry = () => {
+  const cancelAfterExpiry = (mode: 'no_provider' | 'not_started') => {
     if (!mission) return;
     Alert.alert(
-      'Annuler la mission',
-      'Vos fonds seront remboursés et la caution du prestataire restituée.',
+      mode === 'no_provider' ? 'Annuler et être remboursé' : 'Annuler la mission',
+      mode === 'no_provider'
+        ? 'Vos fonds bloqués en escrow vous seront remboursés.'
+        : 'Vos fonds vous seront remboursés. Le prestataire récupère sa caution moins une pénalité de 20 % pour non-démarrage.',
       [
         { text: 'Non', style: 'cancel' },
         {
           text: 'Annuler la mission',
           style: 'destructive',
           onPress: () =>
-            runAction('Mission annulée — remboursement effectué', () =>
+            runAction('Mission annulée — remboursement lancé', () =>
               expireMissionDecision(mission.id, 'cancel'),
+            ),
+        },
+      ],
+    );
+  };
+
+  const requestLateCancel = async () => {
+    if (!mission) return;
+    setActing(true);
+    try {
+      const updated = await expireMissionDecision(mission.id, 'cancel', {
+        reason: cancelReason.trim() || undefined,
+      });
+      setMission(updated);
+      setShowCancelReason(false);
+      setCancelReason('');
+      Alert.alert(
+        'Demande envoyée',
+        "Le prestataire a 24 h pour répondre. S'il refuse ou ne répond pas, un litige est ouvert.",
+      );
+    } catch (e) {
+      Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Demande impossible');
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const respondCancel = (accept: boolean) => {
+    if (!mission) return;
+    Alert.alert(
+      accept ? "Accepter l'annulation" : "Refuser l'annulation",
+      accept
+        ? 'Le client est remboursé et 20 % de votre caution sont retenus.'
+        : 'Un litige sera ouvert et le paiement restera gelé jusqu’à la décision du médiateur.',
+      [
+        { text: 'Retour', style: 'cancel' },
+        {
+          text: accept ? 'Accepter' : 'Refuser et ouvrir un litige',
+          style: accept ? 'default' : 'destructive',
+          onPress: () =>
+            runAction(accept ? 'Annulation acceptée' : 'Annulation refusée — litige ouvert', () =>
+              respondCancelRequest(mission.id, accept, accept ? '' : refuseMessage.trim()),
             ),
         },
       ],
@@ -303,7 +354,8 @@ export default function MissionDetailScreen() {
   const isEnterprise = activeRole === 'enterprise';
   const isEnterpriseOrdered = isEnterprise && mission.client?.id === user?.id;
   const isEnterpriseReceived = isEnterprise && !!mission.assigned_enterprise_id && mission.client?.id !== user?.id;
-  const isClient = activeRole === 'client' || isEnterpriseOrdered;
+  const isMissionOwner = !!user?.id && mission.client?.id === user.id;
+  const isClient = (activeRole === 'client' && isMissionOwner) || isEnterpriseOrdered;
   const showProofs =
     ['in_progress', 'submitted', 'completed', 'provider_done'].includes(mission.status) ||
     (isClient && !!mission.provider);
@@ -317,14 +369,50 @@ export default function MissionDetailScreen() {
     !!mission.deadline &&
     new Date(mission.deadline).getTime() < Date.now() &&
     !['completed', 'cancelled', 'expired', 'disputed'].includes(mission.status);
-  const showExpiryDecision =
-    isClient &&
-    mission.status === 'accepted' &&
-    !!mission.provider &&
-    (!!mission.expiry_decision_pending || deadlinePassed);
-  const fundedOverdueNoProvider =
-    isClient && mission.status === 'funded' && !mission.provider && deadlinePassed;
+  const hasAssignee = !!(mission.provider || mission.assigned_enterprise_id);
+  const overdue = !!mission.expiry_decision_pending || deadlinePassed;
+  const expiryMode: 'no_provider' | 'not_started' | 'late' | 'cancel_pending' | null = !isClient || !overdue
+    ? null
+    : mission.status === 'funded' && !hasAssignee
+      ? 'no_provider'
+      : mission.status === 'accepted' && hasAssignee
+        ? 'not_started'
+        : mission.status === 'in_progress'
+          ? mission.cancel_request_status === 'pending'
+            ? 'cancel_pending'
+            : 'late'
+          : null;
+  const isAssigneeSide = (!!user?.id && mission.provider?.id === user.id) || isEnterpriseReceived;
+  const showCancelResponse = isAssigneeSide && mission.cancel_request_status === 'pending';
+  const showLateNotice =
+    isAssigneeSide && mission.status === 'in_progress' && deadlinePassed && !showCancelResponse;
   const isExpired = mission.status === 'expired';
+  const formatDue = (iso?: string | null) =>
+    iso
+      ? new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+      : '';
+  const expiryCopy = {
+    no_provider: {
+      title: 'Échéance dépassée sans prestataire',
+      text: 'Personne n’a été assigné à temps. Prolongez pour laisser plus de temps aux prestataires, ou annulez : vos fonds sont remboursés. Sans décision sous 24 h, le remboursement est automatique.',
+      cancelLabel: 'Annuler et être remboursé',
+    },
+    not_started: {
+      title: 'Mission non démarrée',
+      text: 'Le prestataire n’a pas démarré avant l’échéance. Prolongez, ou annulez : vous êtes remboursé et le prestataire récupère sa caution moins 20 %. Sans décision sous 48 h, l’annulation est automatique.',
+      cancelLabel: 'Annuler et rembourser',
+    },
+    late: {
+      title: 'Mission en retard',
+      text: 'La mission est en cours mais l’échéance est dépassée. Prolongez, ou demandez l’annulation : le prestataire a 24 h pour accepter. S’il refuse ou ne répond pas, un litige est ouvert.',
+      cancelLabel: 'Demander l’annulation',
+    },
+    cancel_pending: {
+      title: 'Demande d’annulation envoyée',
+      text: 'Le prestataire doit accepter ou refuser. Sans réponse, un litige est ouvert automatiquement. Vous pouvez encore prolonger la mission, ce qui retire la demande.',
+      cancelLabel: '',
+    },
+  } as const;
 
   const isOpenForApplications = missionApplicationsOpen(mission);
   const isEnterpriseApplicant = isEnterprise && !isEnterpriseOrdered;
@@ -409,15 +497,47 @@ export default function MissionDetailScreen() {
   return (
     <AppLayout title="Mission" showBack>
         {/* En-tête mission */}
-        <View style={styles.hero}>
-          {category ? (
-            <View style={styles.categoryPill}>
-              <Text style={styles.categoryText}>{category}</Text>
+        <LinearGradient
+          colors={gradients.hero}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, shadowHero]}
+        >
+          <View style={styles.heroOrb} />
+          <View style={styles.heroTop}>
+            <View style={styles.heroThumb}>
+              <MissionThumb category={category} title={mission.title} size={52} />
             </View>
-          ) : null}
+            <View style={{ flex: 1, gap: 6 }}>
+              {category ? (
+                <View style={styles.categoryPill}>
+                  <Text style={styles.categoryText} numberOfLines={1}>{category}</Text>
+                </View>
+              ) : null}
+              <View style={[styles.statusBadge, { backgroundColor: statusMeta.bg }]}>
+                <Text style={[styles.statusText, { color: statusMeta.fg }]}>{statusMeta.label}</Text>
+              </View>
+            </View>
+          </View>
           <Text style={styles.title}>{mission.title}</Text>
           {mission.description ? <Text style={styles.desc}>{mission.description}</Text> : null}
-        </View>
+          {mission.status === 'in_progress' && mission.progress != null ? (
+            <View style={styles.heroProgress}>
+              <View style={styles.heroProgressHead}>
+                <Text style={styles.heroProgressLabel}>Progression</Text>
+                <Text style={styles.heroProgressPct}>{Math.round(mission.progress)}%</Text>
+              </View>
+              <View style={styles.heroProgressTrack}>
+                <View
+                  style={[
+                    styles.heroProgressFill,
+                    { width: `${Math.max(0, Math.min(100, mission.progress))}%` },
+                  ]}
+                />
+              </View>
+            </View>
+          ) : null}
+        </LinearGradient>
 
         {allRequirementChips.length > 0 ? (
           <View style={styles.reqRow}>
@@ -478,10 +598,8 @@ export default function MissionDetailScreen() {
 
         {/* Statut + stepper */}
         <Card>
-          <View style={[styles.statusBadge, { backgroundColor: statusMeta.bg }]}>
-            <Text style={[styles.statusText, { color: statusMeta.fg }]}>{statusMeta.label}</Text>
-          </View>
-          <View style={{ marginTop: spacing.md }}>
+          <Text style={styles.section}>Avancement</Text>
+          <View style={{ marginTop: 4 }}>
             <ProgressStepper
               steps={isProvider || isEnterpriseReceived ? PROVIDER_STEPS : CLIENT_STEPS}
               current={workflowStep(
@@ -664,31 +782,12 @@ export default function MissionDetailScreen() {
           </Card>
         ) : null}
 
-        {/* Photos client */}
-        {mission.media && mission.media.length > 0 ? (
-          <Card>
-            <Text style={styles.section}>Photos / documents du client</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mediaRow}>
-              {mission.media.map((m) => (
-                <Pressable
-                  key={m.id}
-                  onPress={() => Linking.openURL(m.url)}
-                  style={styles.mediaItem}
-                >
-                  {m.mime_type?.startsWith('image/') || /\.(jpe?g|png|gif|webp)$/i.test(m.url) ? (
-                    <Image source={{ uri: m.url }} style={styles.mediaImage} />
-                  ) : (
-                    <View style={styles.mediaDoc}>
-                      <Text style={styles.mediaDocText}>📄</Text>
-                      <Text style={styles.mediaDocName} numberOfLines={2}>{m.file_name}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.mediaCaption} numberOfLines={1}>{m.label || m.field_name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </Card>
-        ) : null}
+        <MissionMediaGallery
+          mission={mission}
+          editable={isClient}
+          title={isClient ? 'Photos / documents' : 'Photos / documents du client'}
+          onChanged={() => load(true)}
+        />
 
         {mission.executing_employee && isEnterpriseReceived ? (
           <Card>
@@ -757,45 +856,86 @@ export default function MissionDetailScreen() {
           </Card>
         ) : null}
 
-        {fundedOverdueNoProvider ? (
-          <Card style={styles.expiryAlertInfo}>
-            <Text style={styles.expiryAlertTitle}>ℹ️ Échéance dépassée</Text>
+        {isClient && mission.refund_pending ? (
+          <Card style={styles.expiryAlert}>
+            <Text style={styles.expiryAlertTitle}>Remboursement en cours</Text>
             <Text style={styles.expiryAlertText}>
-              Aucun prestataire n'a été assigné à temps. Vos fonds bloqués en escrow vous seront
-              remboursés automatiquement.
+              Le remboursement Mobile Money n'a pas encore abouti. Une nouvelle tentative est faite
+              automatiquement.
             </Text>
           </Card>
         ) : null}
 
         {isClient && isExpired ? (
           <Card style={styles.expiredInfo}>
-            <Text style={styles.expiryAlertTitle}>✓ Mission expirée</Text>
-            <Text style={styles.expiryAlertText}>
-              Cette mission a expiré sans prestataire. Vos fonds ont été remboursés.
+            <Text style={[styles.expiryAlertTitle, styles.expiredTitle]}>Mission expirée</Text>
+            <Text style={[styles.expiryAlertText, styles.expiredTitle]}>
+              {mission.refund_pending
+                ? "L'échéance est passée sans prestataire. Votre remboursement est en cours."
+                : "L'échéance est passée sans prestataire. Les fonds éventuellement versés vous ont été remboursés."}
             </Text>
           </Card>
         ) : null}
 
-        {showExpiryDecision ? (
+        {showCancelResponse ? (
           <Card style={styles.expiryAlert}>
-            <Text style={styles.expiryAlertTitle}>⏰ Échéance dépassée</Text>
+            <Text style={styles.expiryAlertTitle}>Le client demande l'annulation</Text>
             <Text style={styles.expiryAlertText}>
-              Prolongez la mission ou annulez pour récupérer vos fonds. La caution du prestataire sera
-              restituée en cas d'annulation.
+              L'échéance est dépassée. Si vous acceptez, la mission est annulée, le client est remboursé
+              et votre caution vous est restituée moins 20 %. Si vous refusez, un litige est ouvert.
             </Text>
-            {mission.expiry_decision_due_at ? (
+            {mission.cancel_request_reason ? (
+              <Text style={styles.expiryReason}>« {mission.cancel_request_reason} »</Text>
+            ) : null}
+            {mission.cancel_request_due_at ? (
               <Text style={styles.expiryDue}>
-                Décision avant le{' '}
-                {new Date(mission.expiry_decision_due_at).toLocaleString('fr-FR', {
-                  day: '2-digit',
-                  month: 'short',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                Répondez avant le {formatDue(mission.cancel_request_due_at)} — sinon litige automatique
               </Text>
             ) : null}
+            <Input
+              value={refuseMessage}
+              onChangeText={setRefuseMessage}
+              placeholder="Votre position en cas de refus (optionnel)"
+              multiline
+            />
+            <PrimaryButton label="Accepter l'annulation" loading={acting} onPress={() => respondCancel(true)} />
+            <SecondaryButton label="Refuser et ouvrir un litige" onPress={() => respondCancel(false)} />
+          </Card>
+        ) : null}
 
-            {showExtendForm ? (
+        {showLateNotice ? (
+          <Card style={styles.expiryAlert}>
+            <Text style={styles.expiryAlertTitle}>Mission en retard</Text>
+            <Text style={styles.expiryAlertText}>
+              L'échéance est dépassée. Terminez la mission ou demandez au client de la prolonger : il peut
+              aussi demander l'annulation.
+            </Text>
+          </Card>
+        ) : null}
+
+        {expiryMode ? (
+          <Card style={styles.expiryAlert}>
+            <Text style={styles.expiryAlertTitle}>{expiryCopy[expiryMode].title}</Text>
+            <Text style={styles.expiryAlertText}>{expiryCopy[expiryMode].text}</Text>
+            {expiryMode === 'cancel_pending' && mission.cancel_request_due_at ? (
+              <Text style={styles.expiryDue}>Réponse attendue avant le {formatDue(mission.cancel_request_due_at)}</Text>
+            ) : mission.expiry_decision_due_at && expiryMode !== 'late' ? (
+              <Text style={styles.expiryDue}>Décision avant le {formatDue(mission.expiry_decision_due_at)}</Text>
+            ) : null}
+
+            {showCancelReason ? (
+              <>
+                <Text style={styles.extendLabel}>Motif de l'annulation</Text>
+                <Input
+                  value={cancelReason}
+                  onChangeText={setCancelReason}
+                  placeholder="Ex. : prestation non livrée à temps"
+                  multiline
+                />
+                <PrimaryButton label="Envoyer la demande" loading={acting} onPress={requestLateCancel} />
+                <SecondaryButton label="Retour" onPress={() => setShowCancelReason(false)} />
+              </>
+            ) : showExtendForm ? (
               <>
                 <Text style={styles.extendLabel}>Nouvelle échéance</Text>
                 <DateField
@@ -821,7 +961,14 @@ export default function MissionDetailScreen() {
                     setShowExtendForm(true);
                   }}
                 />
-                <SecondaryButton label="Annuler et rembourser" onPress={cancelAfterExpiry} />
+                {expiryMode === 'late' ? (
+                  <SecondaryButton label={expiryCopy.late.cancelLabel} onPress={() => setShowCancelReason(true)} />
+                ) : expiryMode === 'no_provider' || expiryMode === 'not_started' ? (
+                  <SecondaryButton
+                    label={expiryCopy[expiryMode].cancelLabel}
+                    onPress={() => cancelAfterExpiry(expiryMode)}
+                  />
+                ) : null}
               </>
             )}
           </Card>
@@ -952,7 +1099,10 @@ export default function MissionDetailScreen() {
 
         {isEnterpriseReceived && mission.status === 'accepted' && !mission.deposit_paid && (
           <Card style={styles.depositAlert}>
-            <Text style={styles.depositAlertTitle}>🕒 Caution entreprise requise</Text>
+            <View style={styles.alertHead}>
+              <Ionicons name="time" size={16} color="#9A3412" />
+              <Text style={styles.depositAlertTitle}>Caution entreprise requise</Text>
+            </View>
             <Text style={styles.depositAlertText}>
               Déposez la caution depuis le solde entreprise avant d'assigner un employé.
             </Text>
@@ -974,7 +1124,10 @@ export default function MissionDetailScreen() {
 
         {isProvider && mission.status === 'accepted' && !mission.deposit_paid && (
           <Card style={styles.depositAlert}>
-            <Text style={styles.depositAlertTitle}>🕒 Caution requise</Text>
+            <View style={styles.alertHead}>
+              <Ionicons name="time" size={16} color="#9A3412" />
+              <Text style={styles.depositAlertTitle}>Caution requise</Text>
+            </View>
             <Text style={styles.depositAlertText}>
               Votre candidature a été acceptée. Déposez{' '}
               {mission.required_deposit ? formatXOF(mission.required_deposit) : 'la caution'}
@@ -1065,41 +1218,88 @@ export default function MissionDetailScreen() {
 
 const styles = StyleSheet.create({
   hero: {
-    backgroundColor: colors.accentLight,
-    borderRadius: radius.lg,
-    padding: spacing.md,
+    borderRadius: 26,
+    padding: spacing.lg,
     marginBottom: spacing.md,
+    overflow: 'hidden',
+  },
+  heroOrb: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    top: -90,
+    right: -70,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    gap: 12,
+  },
+  heroThumb: {
+    padding: 3,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.25)',
   },
   categoryPill: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    marginBottom: spacing.sm,
   },
-  categoryText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
-  title: { fontSize: 20, fontWeight: '800', color: colors.text },
-  desc: { marginTop: spacing.sm, color: colors.textMuted, lineHeight: 21, fontSize: 14 },
+  categoryText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  title: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: -0.3 },
+  desc: { marginTop: spacing.sm, color: 'rgba(255,255,255,0.85)', lineHeight: 21, fontSize: 14 },
+  heroProgress: { marginTop: spacing.md },
+  heroProgressHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  heroProgressLabel: { color: 'rgba(255,255,255,0.8)', fontSize: 12, fontWeight: '600' },
+  heroProgressPct: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  heroProgressTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    overflow: 'hidden',
+  },
+  heroProgressFill: { height: '100%', borderRadius: 3, backgroundColor: '#fff' },
   reqRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.md },
-  reqChip: { fontSize: 10, fontWeight: '700', color: colors.primary, backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  reqChip: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
   metricBox: {
     flex: 1,
     minWidth: '30%',
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-    padding: spacing.md,
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  metricHighlight: { borderColor: colors.accent },
-  metricLabel: { fontSize: 10, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  metricHighlight: {
+    borderColor: '#DDD6FE',
+    backgroundColor: colors.primaryLight,
+  },
+  metricLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
   metricValue: { fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 4 },
   metricSub: { fontSize: 10.5, color: colors.danger, fontWeight: '700', marginTop: 2 },
   statusBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   statusText: { fontSize: 11, fontWeight: '700' },
-  section: { fontWeight: '700', marginBottom: spacing.sm, color: colors.text, fontSize: 15 },
+  section: { fontWeight: '800', marginBottom: spacing.sm, color: colors.text, fontSize: 15, letterSpacing: -0.2 },
   routeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
   routeLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase' },
@@ -1115,73 +1315,97 @@ const styles = StyleSheet.create({
   },
   detailLabel: { flex: 1, fontSize: 13, color: colors.textMuted, fontWeight: '600' },
   detailValue: { flex: 1.2, fontSize: 14, color: colors.text, textAlign: 'right' },
-  mediaRow: { gap: 10, paddingVertical: 4 },
-  mediaItem: { width: 140 },
-  mediaImage: { width: 140, height: 110, borderRadius: 10, backgroundColor: colors.border },
-  mediaDoc: {
-    width: 140,
-    height: 110,
-    borderRadius: 10,
-    backgroundColor: colors.border,
+  providerName: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
+  secRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 8,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
-  mediaDocText: { fontSize: 22 },
-  mediaDocName: { fontSize: 11, color: colors.textMuted, textAlign: 'center' },
-  mediaCaption: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
-  providerName: { fontSize: 15, fontWeight: '600', color: colors.text, marginBottom: spacing.sm },
-  secRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   secLabel: { color: colors.textMuted, fontSize: 14 },
   secValue: { color: colors.text, fontWeight: '700', fontSize: 14 },
   secOk: { color: colors.success },
   secHash: { color: colors.textMuted, fontSize: 11, flex: 1, textAlign: 'right', marginLeft: spacing.md },
-  waitBox: { backgroundColor: colors.warningLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md, borderWidth: 1, borderColor: '#f59e0b' },
+  waitBox: {
+    backgroundColor: colors.warningLight,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: '#f59e0b',
+  },
   waitTitle: { fontWeight: '800', color: '#92400e', fontSize: 15, marginBottom: 4 },
   clientCard: { marginBottom: spacing.md },
   clientLock: { fontSize: 12, color: colors.textMuted, marginTop: 4, lineHeight: 17 },
   applyCard: {
     marginBottom: spacing.md,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.primary,
-    backgroundColor: '#f0fdf4',
+    backgroundColor: colors.primarySoft,
   },
   applyTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginBottom: 6 },
   applyHint: { fontSize: 13, color: colors.textMuted, lineHeight: 19, marginBottom: spacing.md },
   applyMultiHint: { fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: spacing.sm },
   applyBlocked: { fontSize: 12, color: colors.danger, fontWeight: '600', marginBottom: spacing.sm },
   appliedBox: {
-    backgroundColor: '#ecfdf5',
-    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.lg,
     padding: spacing.md,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: '#6ee7b7',
+    borderColor: colors.primary,
   },
   appliedBoxInline: {
-    backgroundColor: '#ecfdf5',
+    backgroundColor: colors.primaryLight,
     borderWidth: 1,
-    borderColor: '#6ee7b7',
+    borderColor: colors.primary,
     marginBottom: spacing.sm,
   },
-  appliedTitle: { fontWeight: '800', color: '#047857', fontSize: 15, marginBottom: 4 },
-  appliedText: { fontSize: 13, color: '#065f46', lineHeight: 18 },
+  appliedTitle: { fontWeight: '800', color: colors.primaryDark, fontSize: 15, marginBottom: 4 },
+  appliedText: { fontSize: 13, color: colors.primaryDark, lineHeight: 18 },
   waitText: { color: '#92400e', fontSize: 13, lineHeight: 19, marginBottom: spacing.sm },
   waitActions: { gap: spacing.sm, marginTop: spacing.xs },
   payHint: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginBottom: spacing.sm },
   clientRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  clientAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  clientAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   clientInitials: { color: colors.primary, fontWeight: '800', fontSize: 15 },
   clientPhone: { fontSize: 13, color: colors.textMuted },
-  actions: { marginTop: spacing.sm },
-  depositAlert: { backgroundColor: colors.warningLight, borderWidth: 1, borderColor: '#f59e0b' },
-  depositAlertTitle: { fontWeight: '800', color: '#92400e', fontSize: 15, marginBottom: 4 },
-  depositAlertText: { color: '#92400e', fontSize: 13, lineHeight: 19, marginBottom: spacing.sm },
-  expiryAlert: { backgroundColor: colors.warningLight, borderWidth: 1, borderColor: '#f59e0b', marginBottom: spacing.md },
+  actions: { marginTop: spacing.sm, gap: 4 },
+  depositAlert: { backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA' },
+  alertHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  depositAlertTitle: { fontWeight: '800', color: '#9A3412', fontSize: 15 },
+  depositAlertText: { color: '#C2410C', fontSize: 13, lineHeight: 19, marginBottom: spacing.sm },
+  expiryAlert: {
+    backgroundColor: colors.warningLight,
+    borderWidth: 1,
+    borderColor: '#f59e0b',
+    marginBottom: spacing.md,
+  },
   expiryAlertTitle: { fontWeight: '800', color: '#92400e', fontSize: 15, marginBottom: 4 },
   expiryAlertText: { color: '#92400e', fontSize: 13, lineHeight: 19, marginBottom: spacing.sm },
   expiryDue: { color: '#92400e', fontSize: 12, fontWeight: '700', marginBottom: spacing.sm },
-  extendLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 4, textTransform: 'uppercase' },
-  expiryAlertInfo: { backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#3b82f6', marginBottom: spacing.md },
-  expiredInfo: { backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#059669', marginBottom: spacing.md },
+  expiryReason: { color: '#92400e', fontSize: 13, fontStyle: 'italic', marginBottom: spacing.sm },
+  expiredTitle: { color: '#065f46' },
+  extendLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textMuted,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
+  expiredInfo: {
+    backgroundColor: colors.successLight,
+    borderWidth: 1,
+    borderColor: colors.success,
+    marginBottom: spacing.md,
+  },
 });

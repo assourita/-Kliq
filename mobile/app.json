@@ -7,11 +7,6 @@
     "scheme": "blocktask",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.blocktask.mobile",
@@ -23,10 +18,9 @@
     },
     "android": {
       "package": "com.blocktask.mobile",
-      "usesCleartextTraffic": true,
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B1B3F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -46,6 +40,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0B1B3F"
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "BlockTask utilise votre position pour les missions à proximité."
@@ -63,11 +65,19 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
-          "color": "#3CB371"
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#2F6BFF"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "extra": {
       "router": {},

@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Subscription, interval } from 'rxjs';
 import * as L from 'leaflet';
 import { loadGoogleMaps } from '../../../core/utils/google-maps-loader';
+import { blocktaskGoogleMapOptions } from '../../../core/constants/google-maps';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -181,8 +182,6 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
     </div>
   `,
   styles: [`
-    @import 'leaflet/dist/leaflet.css';
-
     .tracking-container {
       padding: 16px; max-width: 100%; margin: 0 auto;
       width: 100%; min-width: 0; box-sizing: border-box; overflow-x: hidden;
@@ -204,15 +203,15 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
       
       .provider-bar {
         display: flex; justify-content: space-between; align-items: center;
-        background: #fff; padding: 16px; border-radius: 12px;
-        margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        background: #fff; padding: 16px; border-radius: 18px;
+        margin-bottom: 20px; box-shadow: var(--bt-shadow-soft);
         gap: 12px; flex-wrap: wrap; min-width: 0;
         
         .provider-info {
           display: flex; align-items: center; gap: 12px;
           .avatar {
             width: 40px; height: 40px; border-radius: 50%;
-            background: linear-gradient(135deg, #6C5CE7, #a29bfe);
+            background: linear-gradient(135deg, #2F6BFF, #7FA6FF);
             display: flex; align-items: center; justify-content: center;
             color: #fff; font-weight: 600;
           }
@@ -259,14 +258,14 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
           position: absolute; top: 16px; right: 16px;
           display: flex; flex-direction: column; gap: 8px;
           button {
-            background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background: #fff; box-shadow: var(--bt-shadow-soft);
           }
         }
         
         .map-legend {
           position: absolute; bottom: 16px; left: 16px;
-          background: #fff; padding: 12px 16px; border-radius: 8px;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          background: #fff; padding: 12px 16px; border-radius: 12px;
+          box-shadow: var(--bt-shadow-soft);
           
           .legend-item {
             display: flex; align-items: center; gap: 8px;
@@ -292,12 +291,12 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
         width: 100%;
         
         .stat-item {
-          background: #fff; padding: 16px; border-radius: 12px;
+          background: #fff; padding: 16px; border-radius: 18px;
           display: flex; align-items: center; gap: 12px;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+          box-shadow: var(--bt-shadow-soft);
           min-width: 0;
           
-          mat-icon { font-size: 28px; width: 28px; height: 28px; color: #6C5CE7; flex-shrink: 0; }
+          mat-icon { font-size: 28px; width: 28px; height: 28px; color: #2F6BFF; flex-shrink: 0; }
           
           > div { min-width: 0; }
           .value {
@@ -327,7 +326,7 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
     @media (max-width: 960px) {
       .tracking-container {
         padding: 0;
-        .map-container { height: 320px; border-radius: 12px; }
+        .map-container { height: 320px; border-radius: 18px; }
         .map-legend { max-width: calc(100% - 24px); font-size: 11px; }
         .tracking-stats {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -345,6 +344,45 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
         grid-template-columns: 1fr 1fr;
         .stat-item { flex-direction: column; align-items: flex-start; gap: 6px; }
       }
+    }
+
+    /* Design system BlockTask — suivi façon « course en direct » */
+    .tracking-container .tracking-header { display: none; }
+    .tracking-container .tracking-header .status-badge {
+      border-radius: 6px; font-size: 12px; font-weight: 600; padding: 2px 8px;
+      &.in_progress, &.accepted { background: #EEF3FF; color: #1849D6; }
+      &.completed { background: #ECFDF3; color: #067647; }
+    }
+    .tracking-container .provider-bar {
+      border: 1px solid var(--bt-border); border-radius: 14px; box-shadow: var(--bt-shadow-xs);
+      padding: 12px 14px; margin-bottom: 12px;
+      .provider-info .avatar { background: var(--bt-navy-900); font-size: 13px; }
+      .provider-info h4 { font-size: 14px; font-weight: 600; color: var(--bt-ink); }
+      .provider-info .live-badge { color: var(--bt-success-strong); font-weight: 600; }
+      .provider-info .live-badge .pulse { background: var(--bt-success); }
+      .eta { padding: 6px 10px; border-radius: 8px; background: var(--bt-navy-900); color: #fff; font-weight: 600; font-size: 13px; }
+      .eta mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    }
+    .tracking-container .map-wrapper {
+      margin-bottom: 12px;
+      .map-container { border-radius: 14px; border: 1px solid var(--bt-border); background: #EEF0F3; }
+      .map-controls button { border-radius: 10px; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-card); }
+      .map-legend { border-radius: 10px; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-card); padding: 10px 12px; }
+      .map-legend .marker.pickup { background: var(--bt-blue); }
+      .map-legend .marker.delivery { background: var(--bt-success); }
+      .map-legend .marker.current { background: var(--bt-navy-900); }
+    }
+    .tracking-container .tracking-stats {
+      gap: 0; margin-bottom: 16px; border: 1px solid var(--bt-border); border-radius: 14px;
+      background: #fff; box-shadow: var(--bt-shadow-xs); overflow: hidden;
+      .stat-item { border-radius: 0; box-shadow: none; border-right: 1px solid var(--bt-border); padding: 14px 16px; }
+      .stat-item:last-child { border-right: none; }
+      .stat-item mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--bt-subtle); }
+      .stat-item .value { font-size: 17px; font-weight: 650; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+      .stat-item .label { color: var(--bt-muted); }
+    }
+    @media (max-width: 960px) {
+      .tracking-container .tracking-stats .stat-item { border-right: none; border-bottom: 1px solid var(--bt-border); }
     }
   `]
 })
@@ -544,17 +582,14 @@ export class GpsTrackingComponent implements OnInit, OnDestroy, OnChanges, After
     if (apiKey) {
       loadGoogleMaps(apiKey).then((maps) => {
         this.useGoogleMaps = true;
-        this.googleMap = new maps.Map(this.mapContainer.nativeElement, {
-          center: { lat: 12.6392, lng: -8.0029 },
-          zoom: 12,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-        });
+        this.googleMap = new maps.Map(
+          this.mapContainer.nativeElement,
+          blocktaskGoogleMapOptions(),
+        );
         this.googleDirections = new maps.DirectionsRenderer({
           map: this.googleMap,
           suppressMarkers: true,
-          polylineOptions: { strokeColor: '#6C5CE7', strokeWeight: 5 },
+          polylineOptions: { strokeColor: '#2F6BFF', strokeWeight: 5 },
         });
         this.mapLoaded = true;
         this.mapError = false;
@@ -641,7 +676,7 @@ export class GpsTrackingComponent implements OnInit, OnDestroy, OnChanges, After
     if (path && path.length > 1) {
       this.pathLine = L.polyline(
         path.map(p => [p.latitude, p.longitude] as L.LatLngExpression),
-        { color: '#6C5CE7', weight: 4, opacity: 0.9 },
+        { color: '#2F6BFF', weight: 4, opacity: 0.9 },
       ).addTo(this.map);
     }
 
@@ -683,7 +718,7 @@ export class GpsTrackingComponent implements OnInit, OnDestroy, OnChanges, After
       this.googlePath = new maps.Polyline({
         path: path.map((p) => ({ lat: p.latitude, lng: p.longitude })),
         geodesic: true,
-        strokeColor: '#6C5CE7',
+        strokeColor: '#2F6BFF',
         strokeOpacity: 0.9,
         strokeWeight: 4,
         map: this.googleMap,

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface AdminStats {
@@ -21,6 +21,27 @@ export interface AdminActivity {
   text: string;
   time: string;
   time_display: string;
+}
+
+export interface AdminFinances {
+  currency: string;
+  platform_fees_total: number;
+  platform_fees_this_month: number;
+  payment_volume_total: number;
+  payment_volume_this_month: number;
+  escrow_locked: number;
+  provider_deposits_locked: number;
+  enterprise_deposits_locked: number;
+  provider_deposits_available: number;
+  enterprise_deposits_available: number;
+  total_deposits_locked: number;
+  total_funds_blocked: number | string;
+  active_funded_missions: number;
+  active_in_progress_missions: number;
+  payments_pending: number;
+  payments_failed: number;
+  escrow_transactions_pending: number;
+  sandbox_mode: boolean;
 }
 
 export interface PlatformSettings {
@@ -48,6 +69,12 @@ export class AdminService {
 
   getRecentActivity(): Observable<AdminActivity[]> {
     return this.http.get<AdminActivity[]>(`${this.apiUrl}/users/admin/activity/`);
+  }
+
+  getFinances(): Observable<AdminFinances | null> {
+    return this.http
+      .get<{ finances?: AdminFinances }>(`${this.apiUrl}/analytics/dashboard/`)
+      .pipe(map((r) => r?.finances ?? null));
   }
 
   getPlatformSettings(): Observable<PlatformSettings> {

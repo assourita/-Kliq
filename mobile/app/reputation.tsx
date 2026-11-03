@@ -1,29 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import {
   getMyReputation,
   getReputationHistory,
   REPUTATION_LEVEL_COLORS,
   REPUTATION_LEVEL_LABELS,
 } from '../src/api/reputation';
-import { Card, EmptyState, Loader } from '../src/components/ui';
+import { Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader } from '../src/components/widgets';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  GradientProgress,
+  ListRow,
+  Panel,
+  ProgressRing,
+  SectionHeader,
+  StatStrip,
+} from '../src/components/premium';
 import { colors, spacing } from '../src/constants/theme';
 import type { ReputationHistoryItem, ReputationScore } from '../src/types';
 
-function Bar({ label, value, max }: { label: string; value: number; max: number }) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
-  return (
-    <View style={styles.barRow}>
-      <Text style={styles.barLabel}>{label}</Text>
-      <View style={styles.barTrack}>
-        <View style={[styles.barFill, { width: `${pct}%` }]} />
-      </View>
-      <Text style={styles.barValue}>{value.toFixed(0)}/{max}</Text>
-    </View>
-  );
-}
+const PARTS: { key: keyof ReputationScore; label: string; max: number; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: 'success_rate_score', label: 'Taux de réussite', max: 40, icon: 'trophy' },
+  { key: 'rating_score', label: 'Évaluations clients', max: 30, icon: 'star' },
+  { key: 'dispute_score', label: 'Absence de litiges', max: 20, icon: 'shield-checkmark' },
+  { key: 'volume_score', label: 'Volume de missions', max: 10, icon: 'layers' },
+];
 
 export default function ReputationScreen() {
   const [score, setScore] = useState<ReputationScore | null>(null);
@@ -59,13 +64,21 @@ export default function ReputationScreen() {
   if (!score) {
     return (
       <AppLayout showBack title="Réputation">
-        <PageHeader title="Réputation" subtitle="Votre score de confiance BlockTask" />
-        <EmptyState message="Aucun score pour le moment. Terminez des missions pour bâtir votre réputation." />
+        <Panel>
+          <PremiumEmpty
+            icon="star"
+            title="Pas encore de score"
+            text="Terminez des missions et recevez des évaluations pour bâtir votre réputation."
+            actionLabel="Trouver une mission"
+            onAction={() => router.push('/(tabs)/available')}
+          />
+        </Panel>
       </AppLayout>
     );
   }
 
-  const levelColor = REPUTATION_LEVEL_COLORS[score.level] || colors.accent;
+  const levelColor = REPUTATION_LEVEL_COLORS[score.level] || colors.primary;
+  const levelLabel = REPUTATION_LEVEL_LABELS[score.level] || score.level;
 
   return (
     <AppLayout
@@ -74,84 +87,93 @@ export default function ReputationScreen() {
       refreshing={refreshing}
       onRefresh={() => { setRefreshing(true); load(); }}
     >
-      <PageHeader title="Réputation" subtitle="Votre score de confiance BlockTask" />
-
-      <Card style={[styles.hero, { borderColor: levelColor }]}>
-          <Text style={[styles.score, { color: levelColor }]}>{Math.round(score.overall_score)}</Text>
-          <Text style={styles.scoreMax}>/ 100</Text>
-          <View style={[styles.levelBadge, { backgroundColor: levelColor }]}>
-            <Text style={styles.levelText}>{REPUTATION_LEVEL_LABELS[score.level] || score.level}</Text>
+      <Panel style={styles.hero}>
+        <ProgressRing percent={score.overall_score} size={112} stroke={11} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.heroLabel}>Score de confiance</Text>
+          <Text style={styles.heroScore}>{Math.round(score.overall_score)}<Text style={styles.heroMax}> /100</Text></Text>
+          <View style={[styles.level, { backgroundColor: `${levelColor}1F` }]}>
+            <Ionicons name="medal" size={13} color={levelColor} />
+            <Text style={[styles.levelText, { color: levelColor }]}>{levelLabel}</Text>
           </View>
-        </Card>
-
-        <Card>
-          <Text style={styles.section}>Composantes du score</Text>
-          <Bar label="Taux de réussite" value={score.success_rate_score ?? 0} max={40} />
-          <Bar label="Évaluations" value={score.rating_score ?? 0} max={30} />
-          <Bar label="Litiges" value={score.dispute_score ?? 0} max={20} />
-          <Bar label="Volume" value={score.volume_score ?? 0} max={10} />
-        </Card>
-
-        <View style={styles.grid}>
-          <Card style={styles.stat}>
-            <Text style={styles.statValue}>{score.successful_missions}</Text>
-            <Text style={styles.statLabel}>Missions réussies</Text>
-          </Card>
-          <Card style={styles.stat}>
-            <Text style={styles.statValue}>{score.average_rating.toFixed(1)}</Text>
-            <Text style={styles.statLabel}>{score.rating_count} avis</Text>
-          </Card>
-          <Card style={styles.stat}>
-            <Text style={styles.statValue}>{Math.round(score.on_time_rate)}%</Text>
-            <Text style={styles.statLabel}>Ponctualité</Text>
-          </Card>
-          <Card style={styles.stat}>
-            <Text style={styles.statValue}>{score.dispute_count}</Text>
-            <Text style={styles.statLabel}>Litiges</Text>
-          </Card>
+          <Text style={styles.heroHint}>Plus votre score est élevé, plus vos candidatures sont mises en avant.</Text>
         </View>
+      </Panel>
 
-        {history.length > 0 && (
-          <>
-            <Text style={styles.section}>Historique récent</Text>
-            {history.slice(0, 15).map((h) => (
-              <Card key={h.id} style={styles.histItem}>
-                <View style={styles.row}>
-                  <Text style={styles.histDesc} numberOfLines={2}>{h.description}</Text>
-                  <Text style={[styles.histChange, h.change_amount >= 0 ? styles.up : styles.down]}>
-                    {h.change_amount >= 0 ? '+' : ''}{h.change_amount.toFixed(1)}
-                  </Text>
-                </View>
-                <Text style={styles.histDate}>{new Date(h.created_at).toLocaleDateString('fr-FR')}</Text>
-              </Card>
-            ))}
-          </>
-        )}
+      <StatStrip
+        items={[
+          { icon: 'checkmark-done', value: score.successful_missions, label: 'Réussies' },
+          { icon: 'star', value: score.average_rating ? score.average_rating.toFixed(1) : '—', label: `${score.rating_count} avis` },
+          { icon: 'time', value: `${Math.round(score.on_time_rate)}%`, label: 'Ponctualité' },
+          { icon: 'alert-circle', value: score.dispute_count, label: 'Litiges' },
+        ]}
+      />
+
+      <SectionHeader title="Composantes du score" />
+      <Panel style={{ gap: 14 }}>
+        {PARTS.map((p) => {
+          const value = Number(score[p.key] ?? 0);
+          return (
+            <View key={p.key} style={{ gap: 6 }}>
+              <View style={styles.partHead}>
+                <Ionicons name={p.icon} size={14} color={colors.primary} />
+                <Text style={styles.partLabel}>{p.label}</Text>
+                <Text style={styles.partValue}>{value.toFixed(0)}<Text style={styles.partMax}>/{p.max}</Text></Text>
+              </View>
+              <GradientProgress percent={(value / p.max) * 100} />
+            </View>
+          );
+        })}
+      </Panel>
+
+      {history.length > 0 ? (
+        <>
+          <SectionHeader title="Historique récent" />
+          <Panel style={{ paddingVertical: 2 }}>
+            {history.slice(0, 15).map((h, i, arr) => {
+              const up = h.change_amount >= 0;
+              return (
+                <ListRow
+                  key={h.id}
+                  leading={<Avatar icon={up ? 'trending-up' : 'trending-down'} size={38} />}
+                  title={h.description}
+                  meta={new Date(h.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  pill={(
+                    <Text style={[styles.change, { color: up ? '#15803D' : colors.danger }]}>
+                      {up ? '+' : ''}{h.change_amount.toFixed(1)}
+                    </Text>
+                  )}
+                  last={i === arr.length - 1}
+                  chevron={false}
+                />
+              );
+            })}
+          </Panel>
+        </>
+      ) : null}
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', borderWidth: 2 },
-  score: { fontSize: 56, fontWeight: '900', lineHeight: 60 },
-  scoreMax: { color: colors.textMuted, marginTop: -6 },
-  levelBadge: { marginTop: spacing.sm, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
-  levelText: { color: '#fff', fontWeight: '800', textTransform: 'uppercase', fontSize: 12 },
-  section: { fontWeight: '700', fontSize: 16, color: colors.text, marginTop: spacing.sm, marginBottom: spacing.sm },
-  barRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10, gap: 8 },
-  barLabel: { width: 110, fontSize: 12, color: colors.textMuted },
-  barTrack: { flex: 1, height: 8, backgroundColor: '#eef2f7', borderRadius: 999, overflow: 'hidden' },
-  barFill: { height: 8, backgroundColor: colors.primary, borderRadius: 999 },
-  barValue: { width: 48, textAlign: 'right', fontSize: 11, color: colors.textMuted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm },
-  stat: { width: '47%' },
-  statValue: { fontSize: 20, fontWeight: '800', color: colors.accent },
-  statLabel: { color: colors.textMuted, marginTop: 4, fontSize: 12 },
-  histItem: { paddingVertical: spacing.sm },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  histDesc: { flex: 1, color: colors.text, fontSize: 14 },
-  histChange: { fontWeight: '800', fontSize: 15 },
-  up: { color: '#059669' },
-  down: { color: colors.danger },
-  histDate: { color: colors.textMuted, fontSize: 11, marginTop: 4 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 18 },
+  heroLabel: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
+  heroScore: { fontSize: 30, fontWeight: '800', color: colors.text, letterSpacing: -0.8 },
+  heroMax: { fontSize: 14, fontWeight: '700', color: colors.textMuted },
+  level: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  levelText: { fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  heroHint: { fontSize: 11.5, color: colors.textMuted, lineHeight: 16, marginTop: 2 },
+  partHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  partLabel: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
+  partValue: { fontSize: 13, fontWeight: '800', color: colors.text },
+  partMax: { fontSize: 11.5, fontWeight: '600', color: colors.textMuted },
+  change: { fontSize: 14, fontWeight: '800', marginBottom: spacing.xs },
 });

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { changePassword, submitKyc, updateProfile, updateProviderProfile, toggleAvailability, uploadProfilePicture, requestPhoneVerification, confirmPhoneVerification } from '../../src/api/profile';
 import { getProviderProfile } from '../../src/api/deposits';
@@ -12,9 +14,19 @@ import { PrimaryButton, SecondaryButton, Input, PasswordInput } from '../../src/
 import { ChipGroup, FieldLabel, MultiChipGroup } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { SoftCard, TabBar } from '../../src/components/widgets';
+import {
+  Avatar,
+  ListRow,
+  Panel,
+  SectionHeader,
+  SoftButton,
+  StatStrip,
+  StatusPill,
+  type IconName,
+} from '../../src/components/premium';
 import { DEFAULT_ID_LABEL, DEFAULT_PHONE_PREFIX, MOBILE_MONEY_OPERATORS, formatXOF } from '../../src/constants/africa';
 import { PROVIDER_SKILL_OPTIONS, profileFieldLabel, KYC_FIELDS } from '../../src/constants/profileFields';
-import { colors, radius, shadow, spacing } from '../../src/constants/theme';
+import { colors, gradients, radius, shadow, shadowHero, spacing } from '../../src/constants/theme';
 import { ApiError } from '../../src/api/client';
 import { mediaUrl } from '../../src/constants/config';
 import { isAdminAccount, isEnterpriseAccount } from '../../src/utils/roles';
@@ -406,7 +418,13 @@ export default function ProfileScreen() {
       }
     >
       {/* En-tête identité */}
-      <View style={styles.banner}>
+      <LinearGradient
+        colors={gradients.hero}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.banner, shadowHero]}
+      >
+        <View style={styles.bannerOrb} />
         <Pressable
           style={styles.avatarWrap}
           onPress={pickProfilePhoto}
@@ -420,7 +438,11 @@ export default function ProfileScreen() {
             </View>
           )}
           <View style={styles.avatarEdit}>
-            <Text style={styles.avatarEditText}>{uploadingPhoto ? '…' : '📷'}</Text>
+            {uploadingPhoto ? (
+              <Text style={styles.avatarEditText}>…</Text>
+            ) : (
+              <Ionicons name="camera" size={14} color={colors.primary} />
+            )}
           </View>
         </Pressable>
         <Text style={styles.name}>{user?.first_name} {user?.last_name}</Text>
@@ -445,14 +467,14 @@ export default function ProfileScreen() {
             </Text>
           </View>
         </View>
-      </View>
+      </LinearGradient>
 
       <TabBar
         tabs={[
-          { id: 'info', label: isEnterprise ? 'Informations entreprise' : 'Informations personnelles' },
-          { id: 'identity', label: 'Vérification identité' },
-          ...(isProvider ? [{ id: 'provider', label: 'Profil prestataire' }] : []),
-          { id: 'security', label: isEnterprise ? 'Compte administrateur' : 'Sécurité' },
+          { id: 'info', label: 'Infos' },
+          { id: 'identity', label: 'Identité' },
+          ...(isProvider ? [{ id: 'provider', label: 'Prestataire' }] : []),
+          { id: 'security', label: 'Sécurité' },
           { id: 'activity', label: 'Activité' },
         ]}
         value={tab}
@@ -640,7 +662,9 @@ export default function ProfileScreen() {
                   <Text style={styles.slotLabel}>
                     {slot === 'idFront' ? "Pièce d'identité (recto)" : slot === 'idBack' ? "Pièce d'identité (verso)" : 'Selfie de vérification'}
                   </Text>
-                  <Text style={styles.slotStatus}>{photos[slot] ? 'Photo ajoutée' : 'Aucune photo'}</Text>
+                  <View style={{ marginBottom: 6 }}>
+                    <StatusPill label={photos[slot] ? 'Photo ajoutée' : 'À ajouter'} tone={photos[slot] ? 'success' : 'warning'} />
+                  </View>
                   <View style={styles.slotBtns}>
                     <View style={{ flex: 1 }}>
                       <SecondaryButton label="Photo" onPress={() => pickPhoto(slot, true)} />
@@ -675,16 +699,23 @@ export default function ProfileScreen() {
       {/* ─────────── Onglet 4 : Activité ─────────── */}
       {tab === 'activity' && (
         <>
-          <View style={styles.statsGrid}>
-            <StatCard value={stats?.active_missions ?? 0} label={isProvider ? 'Missions actives' : 'Missions en cours'} tint={colors.info} />
-            <StatCard value={stats?.completed_missions ?? 0} label="Terminées" tint={colors.success} />
-            <StatCard value={stats?.pending_missions ?? 0} label="En attente" tint={colors.warning} />
-            <StatCard
-              value={`${((isProvider ? stats?.total_earned : stats?.total_spent) ?? 0).toLocaleString('fr-FR')}`}
-              label={isProvider ? 'Gagné (FCFA)' : 'Dépensé (FCFA)'}
-              tint={colors.accent}
+          <StatStrip
+            items={[
+              { icon: 'flash', value: stats?.active_missions ?? 0, label: 'En cours' },
+              { icon: 'checkmark-done', value: stats?.completed_missions ?? 0, label: 'Terminées' },
+              { icon: 'time', value: stats?.pending_missions ?? 0, label: 'En attente' },
+            ]}
+          />
+          <Panel style={{ paddingVertical: 2 }}>
+            <ListRow
+              leading={<Avatar icon={isProvider ? 'wallet' : 'card'} size={40} />}
+              title={isProvider ? 'Total gagné' : 'Total dépensé'}
+              subtitle={isProvider ? 'Revenus versés sur BlockTask' : 'Paiements sécurisés par escrow'}
+              value={formatXOF((isProvider ? stats?.total_earned : stats?.total_spent) ?? 0)}
+              last
+              onPress={() => router.push(isProvider ? '/earnings' : '/payments')}
             />
-          </View>
+          </Panel>
 
           <SoftCard>
             <Text style={styles.section}>Informations du compte</Text>
@@ -697,28 +728,31 @@ export default function ProfileScreen() {
       )}
 
       {/* Raccourcis & espace */}
-      <SoftCard>
-        <Text style={styles.section}>Raccourcis</Text>
+      <SectionHeader title="Raccourcis" />
+      <Panel style={{ paddingVertical: 2 }}>
         {isProvider ? (
           <>
-            <ShortcutRow label="Mes revenus" onPress={() => router.push('/earnings')} />
-            <ShortcutRow label="Ma caution" onPress={() => router.push('/deposit')} />
+            <ShortcutRow icon="cash" label="Mes revenus" onPress={() => router.push('/earnings')} />
+            <ShortcutRow icon="shield-checkmark" label="Ma caution" onPress={() => router.push('/deposit')} />
+            <ShortcutRow icon="star" label="Réputation" onPress={() => router.push('/reputation')} />
           </>
         ) : isEnterprise ? (
           <>
-            <ShortcutRow label="Mon entreprise" onPress={() => router.push('/enterprise-profile')} />
-            <ShortcutRow label="Employés" onPress={() => router.push('/employees')} />
-            <ShortcutRow label="Affectations" onPress={() => router.push('/assignments')} />
-            <ShortcutRow label="Finances" onPress={() => router.push('/finances')} />
-            <ShortcutRow label="Caution entreprise" onPress={() => router.push('/deposit')} />
+            <ShortcutRow icon="business" label="Mon entreprise" onPress={() => router.push('/enterprise-profile')} />
+            <ShortcutRow icon="people" label="Employés" onPress={() => router.push('/employees')} />
+            <ShortcutRow icon="clipboard" label="Affectations" onPress={() => router.push('/assignments')} />
+            <ShortcutRow icon="wallet" label="Finances" onPress={() => router.push('/finances')} />
+            <ShortcutRow icon="shield-checkmark" label="Caution entreprise" onPress={() => router.push('/deposit')} />
           </>
         ) : (
-          <ShortcutRow label="Paiements" onPress={() => router.push('/payments')} />
+          <>
+            <ShortcutRow icon="card" label="Paiements" onPress={() => router.push('/payments')} />
+            <ShortcutRow icon="navigate" label="Suivi en temps réel" onPress={() => router.push('/tracking')} />
+          </>
         )}
-        {isProvider && <ShortcutRow label="Réputation" onPress={() => router.push('/reputation')} />}
-        <ShortcutRow label="Sollicitations" onPress={() => router.push('/solicitations')} />
-        <ShortcutRow label="Litiges" onPress={() => router.push('/disputes')} />
-      </SoftCard>
+        <ShortcutRow icon="paper-plane" label="Sollicitations" onPress={() => router.push('/solicitations')} />
+        <ShortcutRow icon="alert-circle" label="Litiges" onPress={() => router.push('/disputes')} last />
+      </Panel>
 
       {targetRole ? (
         <SoftCard>
@@ -736,7 +770,7 @@ export default function ProfileScreen() {
         </SoftCard>
       ) : null}
 
-      <PrimaryButton label="Déconnexion" onPress={handleLogout} />
+      <SoftButton label="Se déconnecter" icon="log-out-outline" danger onPress={handleLogout} />
       <View style={{ height: blocked ? 96 : spacing.md }} />
     </AppLayout>
   );
@@ -771,9 +805,8 @@ function Field({
 
 function StatCard({ value, label, tint }: { value: number | string; label: string; tint: string }) {
   return (
-    <View style={[styles.statCard, shadow]}>
-      <View style={[styles.statAccent, { backgroundColor: tint }]} />
-      <Text style={styles.statValue}>{value}</Text>
+    <View style={[styles.statCard, shadow, { backgroundColor: `${tint}14` }]}>
+      <Text style={[styles.statValue, { color: tint }]}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
@@ -792,22 +825,36 @@ function InfoLine({ label, value, ok }: { label: string; value?: string; ok?: bo
   );
 }
 
-function ShortcutRow({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable style={styles.shortcut} onPress={onPress}>
-      <Text style={styles.shortcutLabel}>{label}</Text>
-      <Text style={styles.shortcutArrow}>›</Text>
-    </Pressable>
-  );
+function ShortcutRow({
+  label,
+  icon,
+  onPress,
+  last,
+}: {
+  label: string;
+  icon: IconName;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return <ListRow leading={<Avatar icon={icon} size={36} />} title={label} onPress={onPress} last={last} />;
 }
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: '#1a1a2e',
-    borderRadius: radius.lg,
+    borderRadius: 26,
     padding: spacing.lg,
     alignItems: 'center',
     marginBottom: spacing.md,
+    overflow: 'hidden',
+  },
+  bannerOrb: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    top: -90,
+    right: -70,
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   avatarWrap: {
     position: 'relative',
@@ -817,7 +864,9 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: colors.primary,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -825,27 +874,27 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.6)',
     backgroundColor: colors.primary,
   },
   avatarEdit: {
     position: 'absolute',
     right: 0,
     bottom: 0,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#1a1a2e',
   },
-  avatarEditText: { fontSize: 13 },
-  avatarText: { color: '#fff', fontWeight: '800', fontSize: 24 },
-  name: { fontSize: 19, fontWeight: '800', color: '#fff', marginBottom: 8, textAlign: 'center' },
+  avatarEditText: { fontSize: 12, color: colors.primary, fontWeight: '800' },
+  avatarText: { color: '#fff', fontWeight: '800', fontSize: 26 },
+  name: { fontSize: 21, fontWeight: '800', color: '#fff', marginBottom: 8, textAlign: 'center', letterSpacing: -0.4 },
   roleWrap: { alignItems: 'center', width: '100%', marginBottom: 4 },
   roleBadge: {
-    backgroundColor: 'rgba(34,197,94,0.22)',
+    backgroundColor: 'rgba(255,255,255,0.18)',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.6,
@@ -854,19 +903,19 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
     textAlign: 'center',
-    color: '#4ade80',
+    color: '#fff',
   },
   metaRow: { alignItems: 'center', marginTop: spacing.sm, gap: 2 },
-  meta: { color: '#cbd5e1', fontSize: 12.5 },
+  meta: { color: 'rgba(255,255,255,0.82)', fontSize: 12.5 },
   pills: { flexDirection: 'row', gap: 8, marginTop: spacing.md, flexWrap: 'wrap', justifyContent: 'center' },
   pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
-  pillOk: { backgroundColor: 'rgba(34,197,94,0.18)' },
-  pillWarn: { backgroundColor: 'rgba(245,158,11,0.18)' },
-  pillText: { fontSize: 12, fontWeight: '700' },
-  pillTextOk: { color: '#4ade80' },
-  pillTextWarn: { color: '#fbbf24' },
+  pillOk: { backgroundColor: 'rgba(16,185,129,0.28)' },
+  pillWarn: { backgroundColor: 'rgba(251,191,36,0.28)' },
+  pillText: { fontSize: 12, fontWeight: '800' },
+  pillTextOk: { color: '#D1FAE5' },
+  pillTextWarn: { color: '#FEF3C7' },
 
-  section: { fontWeight: '700', marginBottom: spacing.sm, color: colors.text, fontSize: 15 },
+  section: { fontWeight: '800', marginBottom: spacing.sm, color: colors.text, fontSize: 15, letterSpacing: -0.2 },
   tabIntro: { color: colors.textMuted, fontSize: 13.5, lineHeight: 20, marginBottom: spacing.md },
   tabIntroSmall: { color: colors.textMuted, fontSize: 12.5, lineHeight: 18, marginBottom: spacing.sm },
   simOtp: { color: colors.info, fontSize: 13, marginBottom: spacing.sm, fontWeight: '600' },
@@ -887,9 +936,9 @@ const styles = StyleSheet.create({
   availBtnTextOn: { color: '#fff' },
 
   depositRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-  depositCard: { flex: 1, borderRadius: radius.md, padding: spacing.md, alignItems: 'center' },
-  depositAvail: { backgroundColor: '#f0faf4' },
-  depositLock: { backgroundColor: '#fef3c7' },
+  depositCard: { flex: 1, borderRadius: radius.lg, padding: spacing.md, alignItems: 'center' },
+  depositAvail: { backgroundColor: colors.primarySoft },
+  depositLock: { backgroundColor: colors.warningLight },
   depositValue: { fontSize: 18, fontWeight: '800', color: colors.text },
   depositLabel: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
   depositLink: { color: colors.primary, fontWeight: '700', marginBottom: spacing.md },
@@ -899,44 +948,72 @@ const styles = StyleSheet.create({
   slotStatus: { color: colors.textMuted, fontSize: 12.5, marginBottom: 6 },
   slotBtns: { flexDirection: 'row', gap: spacing.sm },
 
-  infoBox: { backgroundColor: colors.infoLight, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
+  infoBox: { backgroundColor: colors.infoLight, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm },
   infoBoxText: { color: '#1e40af', fontSize: 13.5, lineHeight: 19 },
-  rejectBox: { backgroundColor: '#fee2e2', borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.md },
+  rejectBox: { backgroundColor: colors.dangerLight, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   rejectText: { color: '#991b1b', fontSize: 13.5, lineHeight: 19 },
 
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
   statCard: {
-    flexBasis: '47%', flexGrow: 1,
-    backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md,
-    borderWidth: 1, borderColor: colors.border,
+    flexBasis: '47%',
+    flexGrow: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    minHeight: 88,
+    justifyContent: 'flex-end',
   },
   statAccent: { width: 28, height: 4, borderRadius: 2, marginBottom: spacing.sm },
-  statValue: { fontSize: 22, fontWeight: '800', color: colors.text },
-  statLabel: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  statValue: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  statLabel: { fontSize: 12, color: colors.textMuted, marginTop: 4, fontWeight: '600' },
 
-  infoLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  infoLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
   infoLabel: { color: colors.textMuted, fontSize: 14 },
   infoValue: { color: colors.text, fontWeight: '700', fontSize: 14 },
 
-  spaceCurrent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  spaceCurrent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
   spaceCurrentLabel: { color: colors.textMuted, fontSize: 14 },
-  spaceCurrentPill: { backgroundColor: colors.primaryLight, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  spaceCurrentPill: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
   spaceCurrentPillText: { color: colors.primary, fontWeight: '800', fontSize: 13 },
 
-  shortcut: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.border },
-  shortcutLabel: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '500' },
-  shortcutArrow: { color: colors.textMuted, fontSize: 20 },
+  shortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  shortcutLabel: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
+  shortcutArrow: { color: colors.primary, fontSize: 18, fontWeight: '700' },
 
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: '#1e3a5f',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: '#FED7AA',
   },
-  barTitle: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  barText: { color: '#dbeafe', fontSize: 12, marginTop: 3, lineHeight: 17 },
-  barBtn: { backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
-  barBtnText: { color: '#1e3a5f', fontWeight: '800', fontSize: 13 },
+  barTitle: { color: '#9A3412', fontWeight: '800', fontSize: 14 },
+  barText: { color: '#C2410C', fontSize: 12, marginTop: 3, lineHeight: 17 },
+  barBtn: { backgroundColor: colors.primary, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
+  barBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
 });

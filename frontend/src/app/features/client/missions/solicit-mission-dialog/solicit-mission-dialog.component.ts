@@ -162,9 +162,9 @@ export interface SolicitMissionDialogData {
       align-items: center;
       gap: 12px;
       padding: 12px;
-      border: 2px solid #e2e8f0;
-      border-radius: 12px;
-      background: #fafafa;
+      border: 2px solid #E6E8EE;
+      border-radius: 18px;
+      background: #F7F8FA;
       cursor: pointer;
       text-align: left;
       font: inherit;
@@ -174,17 +174,17 @@ export interface SolicitMissionDialogData {
     }
 
     .target-item:hover {
-      border-color: #3CB371;
+      border-color: #2F6BFF;
       background: #f0fdf4;
     }
 
     .target-item.selected {
-      border-color: #3CB371;
+      border-color: #2F6BFF;
       background: #ecfdf5;
     }
 
     .target-item > mat-icon:last-child {
-      color: #3CB371;
+      color: #2F6BFF;
       margin-left: auto;
     }
 
@@ -204,9 +204,9 @@ export interface SolicitMissionDialogData {
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
     .avatar.enterprise {
-      background: #ede9fe;
+      background: #E8EFFF;
       color: #7c3aed;
-      border-radius: 10px;
+      border-radius: 14px;
     }
 
     .target-info {
@@ -230,7 +230,7 @@ export interface SolicitMissionDialogData {
     }
 
     .verified {
-      color: #3CB371;
+      color: #2F6BFF;
       font-size: 16px !important;
       width: 16px !important;
       height: 16px !important;

@@ -103,7 +103,7 @@ import { DEFAULT_PHONE_PREFIX } from '../../../../core/constants/africa.constant
     .hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; color: #111827; }
     .subtitle { margin: 0 0 20px; color: #6b7280; }
     .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-    .summary-card { padding: 16px; border-radius: 12px; }
+    .summary-card { padding: 16px; border-radius: 18px; }
     .summary-card.insufficient { border: 1px solid #fca5a5; background: #fef2f2; }
     .label { display: block; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; margin-bottom: 4px; }
     .value { font-size: 20px; font-weight: 800; color: #111827; }
@@ -115,7 +115,7 @@ import { DEFAULT_PHONE_PREFIX } from '../../../../core/constants/africa.constant
     .hint { margin: 0 0 12px; color: #6b7280; font-size: 13px; }
     .form { display: flex; flex-direction: column; gap: 6px; }
     .form label { font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; }
-    .field { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; margin-bottom: 4px; }
+    .field { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 12px; font-size: 14px; margin-bottom: 4px; }
     .actions { display: flex; flex-direction: column; gap: 10px; }
     .full-width { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .success-card { display: flex; gap: 12px; padding: 20px; background: #ecfdf5; border: 1px solid #6ee7b7; }

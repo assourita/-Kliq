@@ -143,7 +143,7 @@ export interface EnterpriseProfileDialogData {
       display: flex; align-items: center; gap: 6px;
     }
 
-    .verified { color: #c4b5fd; font-size: 20px; width: 20px; height: 20px; }
+    .verified { color: #B7CCFF; font-size: 20px; width: 20px; height: 20px; }
 
     .location {
       display: flex; align-items: center; gap: 4px;
@@ -173,8 +173,8 @@ export interface EnterpriseProfileDialogData {
     }
 
     .stat {
-      background: #f9fafb; border: 1px solid #e5e7eb;
-      border-radius: 10px; padding: 12px; text-align: center;
+      background: #F7F8FA; border: 1px solid #E6E8EE;
+      border-radius: 14px; padding: 12px; text-align: center;
     }
 
     .stat-value { display: block; font-size: 18px; font-weight: 700; color: #111827; }
@@ -199,8 +199,8 @@ export interface EnterpriseProfileDialogData {
 
     .cta {
       margin-top: 8px; padding: 16px;
-      background: #f5f3ff; border: 1px solid #ddd6fe;
-      border-radius: 12px; text-align: center;
+      background: #F5F8FF; border: 1px solid #D6E2FF;
+      border-radius: 18px; text-align: center;
     }
 
     .cta p { margin: 0 0 12px; font-size: 14px; color: #374151; }

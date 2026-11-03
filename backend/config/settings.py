@@ -139,21 +139,21 @@ if not DEBUG:
     AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME')
     AWS_S3_REGION_NAME = os.getenv('AWS_S3_REGION_NAME', 'auto')
     AWS_S3_ENDPOINT_URL = os.getenv('AWS_S3_ENDPOINT_URL', 'https://<accountid>.r2.cloudflarestorage.com')
-    AWS_S3_CUSTOM_DOMAIN = os.getenv('AWS_S3_CUSTOM_DOMAIN', '')
-    
+    AWS_S3_CUSTOM_DOMAIN = (os.getenv('AWS_S3_CUSTOM_DOMAIN') or '').strip()
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+    AWS_S3_ADDRESSING_STYLE = 'path'
     AWS_S3_OBJECT_PARAMETERS = {
         'CacheControl': 'max-age=86400',
     }
-    
-    AWS_DEFAULT_ACL = 'public-read'
+    # R2 ignore ACLs; public-read via bucket "Public access" + r2.dev domain.
+    AWS_DEFAULT_ACL = None
     AWS_S3_FILE_OVERWRITE = False
-    
-    # Static files
+    # Signed *.r2.cloudflarestorage.com URLs currently 403 — prefer public domain.
+    AWS_QUERYSTRING_AUTH = not bool(AWS_S3_CUSTOM_DOMAIN)
+
     STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-    
-    # Media files
     DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-    
+
     if AWS_S3_CUSTOM_DOMAIN:
         MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/'
         STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/static/'
@@ -214,6 +214,19 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:4208",
     "http://localhost:4209",
     "http://127.0.0.1:4209",
+    # Flutter web (chrome) — ports dynamiques
+    "http://localhost:52875",
+    "http://127.0.0.1:52875",
+    "http://localhost:5000",
+    "http://127.0.0.1:5000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+
+# Tout localhost / 127.0.0.1 (Flutter web change souvent de port)
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^http://localhost:\d+$",
+    r"^http://127\.0\.0\.1:\d+$",
 ]
 
 # Ajouter dynamiquement les origines Render / prod via CORS_ALLOWED_ORIGINS
@@ -225,6 +238,17 @@ if _extra_cors:
             CORS_ALLOWED_ORIGINS.append(origin)
 
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
 
 CHANNEL_LAYERS = (
     {
@@ -290,6 +314,8 @@ REQUIRE_EMAIL_VERIFICATION = os.getenv('REQUIRE_EMAIL_VERIFICATION', 'True').low
 
 # Google OAuth (Console Google Cloud → Identifiants OAuth 2.0 → Client Web)
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
+# Geocoding + Places (serveur) — même projet Google Cloud que Maps JavaScript
+GOOGLE_MAPS_API_KEY = os.getenv('GOOGLE_MAPS_API_KEY', '')
 
 # AI KYC Configuration
 AI_KYC_ENABLED = os.getenv('AI_KYC_ENABLED', 'False').lower() == 'true'

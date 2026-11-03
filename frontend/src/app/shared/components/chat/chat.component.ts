@@ -206,8 +206,8 @@ interface Conversation {
 
     .chat-container {
       display: flex;
-      height: calc(100dvh - 64px);
-      height: calc(100vh - 64px);
+      height: calc(100vh - var(--bt-topbar-h, 60px));
+      height: calc(100dvh - var(--bt-topbar-h, 60px));
       background: #f5f5f5;
       min-width: 0;
       max-width: 100%;
@@ -226,13 +226,13 @@ interface Conversation {
         width: min(320px, 100%);
         flex-shrink: 0;
         background: #fff;
-        border-right: 1px solid #e0e0e0;
+        border-right: 1px solid #E6E8EE;
         display: flex;
         flex-direction: column;
         min-height: 0;
         
         .sidebar-header {
-          padding: 16px 20px; border-bottom: 1px solid #e0e0e0;
+          padding: 16px 20px; border-bottom: 1px solid #E6E8EE;
           h2 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: clamp(16px, 4vw, 20px); }
         }
         
@@ -247,7 +247,7 @@ interface Conversation {
             
             .avatar {
               width: 44px; height: 44px; border-radius: 50%;
-              background: linear-gradient(135deg, #6C5CE7, #a29bfe);
+              background: linear-gradient(135deg, #2F6BFF, #7FA6FF);
               display: flex; align-items: center; justify-content: center;
               color: #fff; font-weight: 600; overflow: hidden; flex-shrink: 0;
               img { width: 100%; height: 100%; object-fit: cover; }
@@ -265,7 +265,7 @@ interface Conversation {
               .time { font-size: 11px; color: #999; }
               .unread-badge {
                 background: #ef4444; color: #fff; font-size: 11px; font-weight: 600;
-                padding: 2px 8px; border-radius: 10px;
+                padding: 2px 8px; border-radius: 14px;
               }
             }
           }
@@ -283,7 +283,7 @@ interface Conversation {
         
         .chat-header {
           display: flex; align-items: center; gap: 12px;
-          padding: 10px 14px; background: #fff; border-bottom: 1px solid #e0e0e0;
+          padding: 10px 14px; background: #fff; border-bottom: 1px solid #E6E8EE;
           min-width: 0; flex-shrink: 0;
           
           &.placeholder { color: #999; }
@@ -293,7 +293,7 @@ interface Conversation {
             .avatar.small {
               width: 40px; height: 40px; font-size: 14px;
               border-radius: 50%; overflow: hidden; flex-shrink: 0;
-              background: linear-gradient(135deg, #16a34a, #0d9488);
+              background: #2F6BFF;
               display: flex; align-items: center; justify-content: center;
               color: #fff; font-weight: 600;
               img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -318,7 +318,7 @@ interface Conversation {
               
               .message-avatar {
                 width: 32px; height: 32px; border-radius: 50%;
-                background: linear-gradient(135deg, #6C5CE7, #a29bfe);
+                background: linear-gradient(135deg, #2F6BFF, #7FA6FF);
                 display: flex; align-items: center; justify-content: center;
                 color: #fff; font-size: 11px; font-weight: 600; overflow: hidden; flex-shrink: 0;
                 img { width: 100%; height: 100%; object-fit: cover; }
@@ -331,14 +331,14 @@ interface Conversation {
                 overflow-wrap: anywhere;
                 .bubble {
                   background: #fff; padding: 10px 14px; border-radius: 18px;
-                  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+                  box-shadow: var(--bt-shadow-soft);
                   &.image { padding: 4px; overflow: hidden; }
                   img { max-width: 100%; max-height: min(40vh, 240px); width: auto; object-fit: contain; border-radius: 14px; cursor: pointer; display: block; }
                   p { margin: 0; line-height: 1.5; font-size: clamp(13px, 3.5vw, 15px); }
                   
                   .location-message {
                     display: flex; align-items: center; gap: 8px;
-                    background: #e3f2fd; padding: 8px 12px; border-radius: 12px;
+                    background: #e3f2fd; padding: 8px 12px; border-radius: 18px;
                     mat-icon { color: #2196f3; flex-shrink: 0; }
                   }
                   
@@ -347,7 +347,7 @@ interface Conversation {
                     background: #f5f5f5; padding: 8px 16px; border-radius: 16px;
                   }
                 }
-                &.own .bubble { background: #3CB371; color: #fff; }
+                &.own .bubble { background: #2F6BFF; color: #fff; }
                 
                 .timestamp {
                   display: block; font-size: 11px; color: #999; margin-top: 4px;
@@ -365,7 +365,7 @@ interface Conversation {
         }
         
         .input-area {
-          padding: 10px 12px; background: #fff; border-top: 1px solid #e0e0e0;
+          padding: 10px 12px; background: #fff; border-top: 1px solid #E6E8EE;
           min-width: 0; max-width: 100%; box-sizing: border-box; flex-shrink: 0;
           padding-bottom: max(10px, env(safe-area-inset-bottom));
 

@@ -1,4 +1,4 @@
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { registerPushToken } from '../api/notifications';
@@ -6,7 +6,7 @@ import { registerPushToken } from '../api/notifications';
 /** Push distant indisponible dans Expo Go (SDK 53+). */
 export function isRemotePushSupported(): boolean {
   if (!Device.isDevice) return false;
-  if (Constants.appOwnership === 'expo') return false;
+  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return false;
   return true;
 }
 

@@ -72,9 +72,9 @@ import { PaymentService } from '../../../core/services/payment.service';
       font-size: 14px;
       line-height: 1.55;
       color: #4b5563;
-      background: #f0faf4;
+      background: #F3F6FF;
       border: 1px solid #a7f3d0;
-      border-radius: 10px;
+      border-radius: 14px;
       padding: 12px 14px;
     }
     .form { display: flex; flex-direction: column; gap: 6px; }
@@ -82,7 +82,7 @@ import { PaymentService } from '../../../core/services/payment.service';
     .field {
       padding: 10px 12px;
       border: 1px solid #d1d5db;
-      border-radius: 8px;
+      border-radius: 12px;
       font-size: 14px;
       margin-bottom: 8px;
     }

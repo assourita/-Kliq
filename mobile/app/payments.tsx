@@ -8,23 +8,33 @@ import {
   requestRefund,
   setDefaultPaymentMethod,
 } from '../src/api/payments';
-import { Input, PrimaryButton, SecondaryButton } from '../src/components/buttons';
-import { Badge, Card, ChipGroup, EmptyState, FieldLabel, Loader } from '../src/components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Input, PrimaryButton } from '../src/components/buttons';
+import { ChipGroup, FieldLabel, Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
 import { PageHeader } from '../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  HeroCard,
+  Panel,
+  SectionHeader,
+  SoftButton,
+  StatusPill,
+  type Tone,
+} from '../src/components/premium';
 import { DEFAULT_PHONE_PREFIX, formatXOF, MOBILE_MONEY_OPERATORS } from '../src/constants/africa';
-import { colors, spacing } from '../src/constants/theme';
+import { colors } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
 import type { Payment, PaymentMethod } from '../src/types';
 
 const OPERATOR_OPTIONS = MOBILE_MONEY_OPERATORS.map((o) => ({ id: o.id, label: o.name, color: o.color }));
 
-const PAYMENT_STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'default' }> = {
+const PAYMENT_STATUS: Record<string, { label: string; tone: Tone }> = {
   completed: { label: 'Payé', tone: 'success' },
   pending: { label: 'En attente', tone: 'warning' },
   processing: { label: 'En cours', tone: 'info' },
   failed: { label: 'Échoué', tone: 'danger' },
-  refunded: { label: 'Remboursé', tone: 'default' },
+  refunded: { label: 'Remboursé', tone: 'neutral' },
 };
 
 export default function PaymentsScreen() {
@@ -124,92 +134,155 @@ export default function PaymentsScreen() {
     ]);
   };
 
-  if (loading) {
-    return (
-      <AppLayout>
-        <PageHeader title="Paiements" subtitle="Méthodes Mobile Money et historique" />
-        <Loader />
-      </AppLayout>
-    );
-  }
+  const paidTotal = payments.filter((p) => p.status === 'completed').reduce((s, p) => s + Number(p.amount || 0), 0);
+  const pendingCount = payments.filter((p) => p.status === 'pending' || p.status === 'processing').length;
+  const refundedCount = payments.filter((p) => p.status === 'refunded').length;
 
   return (
     <AppLayout refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }}>
-      <PageHeader title="Paiements" subtitle="Méthodes Mobile Money et historique" />
+      <PageHeader title="Paiements" subtitle="Vos paiements Mobile Money, sécurisés en escrow jusqu'à la validation." />
 
-      <FieldLabel>Mes méthodes de paiement</FieldLabel>
-        {methods.length === 0 ? (
-          <Text style={styles.muted}>Aucune méthode enregistrée.</Text>
-        ) : (
-          methods.map((m) => (
-            <Card key={m.id} style={styles.methodCard}>
-              <View style={styles.methodTop}>
-                <Text style={styles.methodName}>{m.display_name || `${m.operator} • ${m.phone_number}`}</Text>
-                {m.is_default && <Badge label="Défaut" tone="success" />}
-              </View>
-              <View style={styles.methodActions}>
-                {!m.is_default && <SecondaryButton label="Définir par défaut" onPress={() => makeDefault(m.id)} />}
-                <Pressable onPress={() => removeMethod(m.id)}>
-                  <Text style={styles.deleteText}>Supprimer</Text>
-                </Pressable>
-              </View>
-            </Card>
-          ))
-        )}
+      {loading ? (
+        <Loader />
+      ) : (
+        <>
+          <HeroCard
+            icon="card"
+            label="Total payé"
+            amount={formatXOF(paidTotal)}
+            caption="Fonds bloqués en escrow puis versés au prestataire"
+            stats={[
+              { icon: 'receipt', value: payments.length, label: 'Paiements' },
+              { icon: 'time', value: pendingCount, label: 'En attente' },
+              { icon: 'return-down-back', value: refundedCount, label: 'Remboursés' },
+            ]}
+          />
 
-        {showAdd ? (
-          <Card>
-            <FieldLabel>Opérateur</FieldLabel>
-            <ChipGroup options={OPERATOR_OPTIONS} value={operator} onChange={setOperator} />
-            <Input
-              placeholder="Numéro (70 XX XX XX)"
-              keyboardType="phone-pad"
-              value={phone}
-              onChangeText={setPhone}
-            />
-            <PrimaryButton label="Enregistrer" onPress={addMethod} loading={saving} />
-            <SecondaryButton label="Annuler" onPress={() => setShowAdd(false)} />
-          </Card>
-        ) : (
-          <SecondaryButton label="+ Ajouter une méthode" onPress={() => setShowAdd(true)} />
-        )}
+          <SectionHeader
+            title="Moyens de paiement"
+            actionLabel={showAdd ? 'Fermer' : 'Ajouter'}
+            onAction={() => setShowAdd((v) => !v)}
+          />
 
-        <FieldLabel>Historique</FieldLabel>
-        {payments.length === 0 ? (
-          <EmptyState message="Aucun paiement pour le moment." />
-        ) : (
-          payments.map((p) => {
-            const st = PAYMENT_STATUS[p.status] || { label: p.status, tone: 'default' as const };
-            const canRefund = p.status === 'completed';
-            return (
-              <Card key={p.id}>
-                <View style={styles.methodTop}>
-                  <Text style={styles.amount}>{formatXOF(p.amount)}</Text>
-                  <Badge label={st.label} tone={st.tone} />
-                </View>
-                <Text style={styles.muted}>
-                  {p.operator ? `${p.operator} • ` : ''}
-                  {new Date(p.created_at).toLocaleDateString('fr-FR')}
-                </Text>
-                {p.escrow_tx_hash ? (
-                  <Text style={styles.hash} numberOfLines={1}>Escrow : {p.escrow_tx_hash}</Text>
-                ) : null}
-                {canRefund && <SecondaryButton label="Demander un remboursement" onPress={() => refund(p)} />}
-              </Card>
-            );
-          })
-        )}
+          {showAdd ? (
+            <Panel>
+              <Text style={styles.formTitle}>Nouveau compte Mobile Money</Text>
+              <FieldLabel>Opérateur</FieldLabel>
+              <ChipGroup options={OPERATOR_OPTIONS} value={operator} onChange={setOperator} />
+              <FieldLabel>Numéro</FieldLabel>
+              <Input
+                placeholder="70 XX XX XX"
+                keyboardType="phone-pad"
+                value={phone}
+                onChangeText={setPhone}
+              />
+              <PrimaryButton label="Enregistrer" onPress={addMethod} loading={saving} />
+            </Panel>
+          ) : null}
+
+          <Panel style={{ paddingVertical: 4 }}>
+            {methods.length === 0 ? (
+              <PremiumEmpty
+                icon="phone-portrait"
+                title="Aucun moyen de paiement"
+                text="Ajoutez un compte Orange Money ou Moov Money pour financer vos missions."
+                actionLabel={showAdd ? undefined : 'Ajouter un compte'}
+                onAction={showAdd ? undefined : () => setShowAdd(true)}
+              />
+            ) : (
+              methods.map((m, i) => {
+                const op = MOBILE_MONEY_OPERATORS.find((o) => o.id === m.operator);
+                return (
+                  <View key={m.id} style={[styles.method, i < methods.length - 1 && styles.methodBorder]}>
+                    <View style={[styles.opDot, { backgroundColor: `${op?.color || colors.primary}1A` }]}>
+                      <Ionicons name="phone-portrait" size={18} color={op?.color || colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.methodName} numberOfLines={1}>{op?.name || m.display_name || m.operator}</Text>
+                      <Text style={styles.methodSub}>{m.phone_number}</Text>
+                    </View>
+                    {m.is_default ? (
+                      <StatusPill label="Par défaut" tone="violet" />
+                    ) : (
+                      <Pressable onPress={() => makeDefault(m.id)} hitSlop={6}>
+                        <Text style={styles.link}>Par défaut</Text>
+                      </Pressable>
+                    )}
+                    <Pressable onPress={() => removeMethod(m.id)} hitSlop={8} style={styles.trash}>
+                      <Ionicons name="trash-outline" size={17} color={colors.danger} />
+                    </Pressable>
+                  </View>
+                );
+              })
+            )}
+          </Panel>
+
+          <SectionHeader title="Historique" />
+          <Panel style={{ paddingVertical: 4 }}>
+            {payments.length === 0 ? (
+              <PremiumEmpty icon="receipt" title="Aucun paiement" text="Vos paiements de missions apparaîtront ici." />
+            ) : (
+              payments.map((p, i) => {
+                const st = PAYMENT_STATUS[p.status] || { label: p.status, tone: 'neutral' as Tone };
+                const canRefund = p.status === 'completed';
+                const op = MOBILE_MONEY_OPERATORS.find((o) => o.id === p.operator);
+                return (
+                  <View key={p.id} style={[styles.pay, i < payments.length - 1 && styles.methodBorder]}>
+                    <View style={styles.payTop}>
+                      <View style={styles.payIcon}>
+                        <Ionicons name="arrow-up" size={16} color={colors.primary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.payAmount}>{formatXOF(p.amount)}</Text>
+                        <Text style={styles.methodSub}>
+                          {op?.name || p.operator || 'Mobile Money'} · {new Date(p.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </Text>
+                      </View>
+                      <StatusPill label={st.label} tone={st.tone} />
+                    </View>
+                    {p.escrow_tx_hash ? (
+                      <View style={styles.hashRow}>
+                        <Ionicons name="lock-closed" size={11} color={colors.textMuted} />
+                        <Text style={styles.hash} numberOfLines={1}>Escrow {p.escrow_tx_hash}</Text>
+                      </View>
+                    ) : null}
+                    {canRefund ? (
+                      <View style={styles.payActions}>
+                        <SoftButton label="Demander un remboursement" icon="return-down-back" onPress={() => refund(p)} />
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })
+            )}
+          </Panel>
+        </>
+      )}
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  muted: { color: colors.textMuted, fontSize: 13, marginBottom: spacing.sm },
-  methodCard: { marginBottom: spacing.sm },
-  methodTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  methodName: { fontWeight: '700', color: colors.text, fontSize: 15, flex: 1 },
-  methodActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  deleteText: { color: colors.danger, fontWeight: '600', paddingVertical: 8 },
-  amount: { fontWeight: '800', fontSize: 18, color: colors.accent },
-  hash: { color: colors.textMuted, fontSize: 11, marginTop: 6 },
+  formTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  method: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  methodBorder: { borderBottomWidth: 1, borderBottomColor: '#F0EFF6' },
+  opDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  methodName: { fontWeight: '800', color: colors.text, fontSize: 14 },
+  methodSub: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  link: { color: colors.primary, fontWeight: '800', fontSize: 12 },
+  trash: { padding: 6, marginLeft: 2 },
+  pay: { paddingVertical: 12 },
+  payTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  payIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  payAmount: { fontWeight: '800', fontSize: 15.5, color: colors.text, letterSpacing: -0.2 },
+  hashRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, marginLeft: 50 },
+  hash: { color: colors.textMuted, fontSize: 11, flex: 1 },
+  payActions: { marginTop: 10, marginLeft: 50, alignItems: 'flex-start' },
 });

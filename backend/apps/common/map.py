@@ -90,10 +90,9 @@ def _display_name(user) -> str:
 
 
 def _avatar_url(user, request) -> str | None:
-    if not user.profile_picture:
-        return None
+    from .media import media_absolute_url
     try:
-        return request.build_absolute_uri(user.profile_picture.url)
+        return media_absolute_url(user.profile_picture, request)
     except Exception:
         return None
 

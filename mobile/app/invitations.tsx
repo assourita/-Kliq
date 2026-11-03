@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import {
   acceptEnterpriseInvite,
@@ -7,11 +8,20 @@ import {
   rejectEnterpriseInvite,
   type EnterpriseInvite,
 } from '../src/api/enterprise';
-import { PrimaryButton, SecondaryButton } from '../src/components/buttons';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, TabBar } from '../src/components/widgets';
+import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
-import { colors, radius, spacing } from '../src/constants/theme';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  Panel,
+  SoftButton,
+  StatusPill,
+  type Tone,
+} from '../src/components/premium';
+import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { useAuth } from '../src/context/AuthContext';
 import { ApiError } from '../src/api/client';
@@ -68,7 +78,9 @@ export default function ProviderInvitationsScreen() {
   if (activeRole !== 'provider') {
     return (
       <AppLayout title="Invitations" showBack>
-        <Text style={styles.empty}>Réservé aux prestataires.</Text>
+        <Panel>
+          <PremiumEmpty icon="mail" title="Réservé aux prestataires" />
+        </Panel>
       </AppLayout>
     );
   }
@@ -76,19 +88,17 @@ export default function ProviderInvitationsScreen() {
   return (
     <AppLayout title="Invitations" showBack refreshing={refreshing} onRefresh={refresh}>
       <PageHeader
-        title="Invitations ciblées"
-        subtitle="Demandes reçues d'entreprises — pour les appels ouverts, allez dans Appels à candidature"
+        title="Invitations"
+        subtitle="Entreprises qui souhaitent vous intégrer à leur équipe."
+        action={(
+          <Pressable onPress={() => router.push('/appels')} hitSlop={8}>
+            <Text style={styles.headerLink}>Appels</Text>
+          </Pressable>
+        )}
       />
-      <Pressable onPress={() => router.push('/appels')}>
-        <Text style={styles.link}>Voir les appels à candidature →</Text>
-      </Pressable>
 
-      <Pressable onPress={() => router.push('/my-enterprises')}>
-        <Text style={styles.link}>Voir mes entreprises liées →</Text>
-      </Pressable>
-
-      <TabBar
-        tabs={FILTERS}
+      <FilterChips
+        options={FILTERS}
         value={status}
         onChange={(id) => {
           setStatus(id);
@@ -99,74 +109,103 @@ export default function ProviderInvitationsScreen() {
       {loading ? (
         <Loader />
       ) : invites.length === 0 ? (
-        <Text style={styles.empty}>Aucune invitation pour ce filtre.</Text>
+        <Panel>
+          <PremiumEmpty
+            icon="mail-open"
+            title="Aucune invitation"
+            text="Aucune invitation pour ce filtre. Vous pouvez aussi répondre aux appels à candidature."
+            actionLabel="Voir les appels"
+            onAction={() => router.push('/appels')}
+          />
+        </Panel>
       ) : (
         invites.map((inv) => {
           const ent = inv.enterprise;
           const pending = inv.status === 'pending';
+          const open = expandedId === inv.id;
           return (
-            <SoftCard key={inv.id} style={styles.card}>
-              <View style={styles.row}>
-                {ent?.logo ? (
-                  <Image source={{ uri: ent.logo }} style={styles.logo} />
-                ) : (
-                  <View style={styles.logoFallback}>
-                    <Text style={styles.logoLetter}>{(inv.enterprise_name || 'E')[0]}</Text>
-                  </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.badge}>{statusLabel(inv)}</Text>
-                  <Text style={styles.title}>{inv.enterprise_name}</Text>
+            <View key={inv.id} style={[styles.card, shadowSoft]}>
+              <View style={styles.head}>
+                <Avatar name={inv.enterprise_name} uri={ent?.logo} icon={ent?.logo ? undefined : 'business'} size={48} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text style={styles.title} numberOfLines={1}>{inv.enterprise_name}</Text>
                   <Text style={styles.meta}>
                     {inv.position || ROLE_LABELS[inv.role] || inv.role}
                     {ent?.city ? ` · ${ent.city}` : ''}
                   </Text>
-                  {!!inv.message && <Text style={styles.message}>« {inv.message} »</Text>}
                 </View>
+                <StatusPill label={statusLabel(inv)} tone={STATUS_TONES[inv.status] || 'neutral'} />
               </View>
 
-              <View style={styles.actions}>
-                <SecondaryButton
-                  label={expandedId === inv.id ? 'Masquer' : 'Détails'}
-                  onPress={() => setExpandedId(expandedId === inv.id ? null : inv.id)}
-                />
-                {pending ? (
-                  <>
-                    <PrimaryButton
-                      label="Accepter"
-                      loading={busyId === inv.id}
-                      onPress={() => respond(inv.id, true)}
-                    />
-                    <SecondaryButton
-                      label="Refuser"
-                      onPress={() => {
-                        if (busyId === inv.id) return;
-                        respond(inv.id, false);
-                      }}
-                    />
-                  </>
-                ) : null}
-              </View>
+              {inv.message ? <Text style={styles.message}>« {inv.message} »</Text> : null}
 
-              {expandedId === inv.id && ent ? (
+              {open && ent ? (
                 <View style={styles.details}>
-                  {!!ent.description && <Text style={styles.detailText}>{ent.description}</Text>}
-                  {!!ent.address && <Text style={styles.detailText}>{ent.address}</Text>}
-                  <Text style={styles.detailText}>
-                    {[ent.city, ent.country].filter(Boolean).join(', ')}
-                  </Text>
-                  {!!ent.company_phone && <Text style={styles.detailText}>Tél. {ent.company_phone}</Text>}
-                  {!!ent.company_email && <Text style={styles.detailText}>{ent.company_email}</Text>}
-                  {!!ent.website && <Text style={styles.detailText}>{ent.website}</Text>}
+                  {ent.description ? <Text style={styles.detailText}>{ent.description}</Text> : null}
+                  {[ent.address, [ent.city, ent.country].filter(Boolean).join(', ')].filter(Boolean).map((line) => (
+                    <View key={line} style={styles.detailRow}>
+                      <Ionicons name="location-outline" size={13} color={colors.textMuted} />
+                      <Text style={styles.detailText}>{line}</Text>
+                    </View>
+                  ))}
+                  {ent.company_phone ? (
+                    <View style={styles.detailRow}>
+                      <Ionicons name="call-outline" size={13} color={colors.textMuted} />
+                      <Text style={styles.detailText}>{ent.company_phone}</Text>
+                    </View>
+                  ) : null}
+                  {ent.company_email ? (
+                    <View style={styles.detailRow}>
+                      <Ionicons name="mail-outline" size={13} color={colors.textMuted} />
+                      <Text style={styles.detailText}>{ent.company_email}</Text>
+                    </View>
+                  ) : null}
+                  {ent.website ? (
+                    <View style={styles.detailRow}>
+                      <Ionicons name="globe-outline" size={13} color={colors.textMuted} />
+                      <Text style={styles.detailText}>{ent.website}</Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
-            </SoftCard>
+
+              <View style={styles.actions}>
+                <Pressable onPress={() => setExpandedId(open ? null : inv.id)} hitSlop={6} style={styles.toggle}>
+                  <Text style={styles.toggleText}>{open ? 'Masquer' : "L'entreprise"}</Text>
+                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
+                </Pressable>
+                {pending ? (
+                  <View style={styles.respond}>
+                    <SoftButton
+                      label="Refuser"
+                      danger
+                      disabled={busyId === inv.id}
+                      onPress={() => respond(inv.id, false)}
+                    />
+                    <GradientButton
+                      label={busyId === inv.id ? '…' : 'Accepter'}
+                      icon="checkmark"
+                      small
+                      onPress={() => (busyId ? undefined : respond(inv.id, true))}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            </View>
           );
         })
       )}
     </AppLayout>
   );
 }
+
+const STATUS_TONES: Record<string, Tone> = {
+  pending: 'warning',
+  accepted: 'success',
+  rejected: 'danger',
+  cancelled: 'neutral',
+  expired: 'neutral',
+};
 
 function statusLabel(inv: EnterpriseInvite): string {
   const map: Record<string, string> = {
@@ -180,42 +219,34 @@ function statusLabel(inv: EnterpriseInvite): string {
 }
 
 const styles = StyleSheet.create({
-  link: { color: colors.primary, fontWeight: '600', marginBottom: spacing.md },
-  card: { marginBottom: spacing.sm },
-  row: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
-  logo: { width: 48, height: 48, borderRadius: radius.md },
-  logoFallback: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
+  headerLink: { color: colors.primary, fontWeight: '800', fontSize: 13, marginTop: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, marginBottom: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.2 },
+  meta: { fontSize: 12, color: colors.textMuted },
+  message: {
+    marginTop: 10,
+    fontSize: 13,
+    fontStyle: 'italic',
+    color: colors.text,
+    lineHeight: 19,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 14,
+    padding: 10,
+  },
+  details: { marginTop: 10, backgroundColor: colors.primarySoft, borderRadius: 14, padding: 10, gap: 6 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  detailText: { fontSize: 12.5, color: colors.text, flexShrink: 1, lineHeight: 18 },
+  actions: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoLetter: { fontWeight: '800', color: colors.primary, fontSize: 18 },
-  badge: {
-    alignSelf: 'flex-start',
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#92400e',
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginBottom: 4,
-  },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  meta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  message: { fontSize: 13, fontStyle: 'italic', color: colors.textMuted, marginTop: 6 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  details: {
-    marginTop: spacing.sm,
-    paddingTop: spacing.sm,
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
-    gap: 4,
+    borderTopColor: '#F0EFF6',
   },
-  detailText: { fontSize: 13, color: colors.textMuted },
-  empty: { textAlign: 'center', color: colors.textMuted, marginTop: spacing.xl },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  toggleText: { color: colors.primary, fontWeight: '800', fontSize: 12.5 },
+  respond: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

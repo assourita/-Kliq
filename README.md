@@ -225,6 +225,18 @@ Copiez `backend/.env.example` vers `backend/.env`. Variables principales :
 
 Voir aussi `mobile/.env.example` pour l'URL de l'API mobile.
 
+### Google Maps (suivi GPS & cartes)
+
+Activez **Maps JavaScript API**, **Directions API**, **Places API** et **Geocoding API** dans [Google Cloud Console](https://console.cloud.google.com/), puis utilisez **la même clé** :
+
+| Fichier | Variable |
+|---------|----------|
+| `frontend/src/environments/environment.ts` | `googleMapsApiKey` |
+| `mobile/.env` | `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` |
+| `backend/.env` | `GOOGLE_MAPS_API_KEY` (autocomplete mobile + géocodage à la création mission) |
+
+Restreignez la clé (référents HTTP `http://localhost:4200`, apps Android/iOS si besoin). Sans clé, le web et le mobile basculent sur OpenStreetMap / Leaflet en secours.
+
 ---
 
 ## Tests

@@ -1,399 +1,318 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
-import { Observable, filter, map, combineLatest } from 'rxjs';
+import { Observable, filter, map } from 'rxjs';
 import { AuthService, User } from '../../../core/services/auth.service';
 import { Web3Service, WalletInfo } from '../../../core/services/web3.service';
 import { NotificationService, AppNotification } from '../../../core/services/notification.service';
 import { SidebarService } from '../../../core/services/sidebar.service';
+import { CommandPaletteService } from '../../../core/services/command-palette.service';
+import { SPACES, SpaceRole, findNavItem, spaceFromUrl } from '../../../core/constants/navigation';
 import { interval, Subscription } from 'rxjs';
 
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatBadgeModule } from '@angular/material/badge';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { mediaUrl } from '../../../core/utils/media-url';
+import { BrandMarkComponent } from '../brand/brand-mark.component';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    MatToolbarModule,
-    MatIconModule,
-    MatButtonModule,
-    MatBadgeModule,
-    MatMenuModule,
-    MatDividerModule,
-    MatTooltipModule
-  ],
+  imports: [CommonModule, RouterModule, MatIconModule, MatTooltipModule, BrandMarkComponent],
   template: `
-    <mat-toolbar class="header-toolbar" *ngIf="currentUser$ | async as user">
-
+    <header class="tb" *ngIf="currentUser$ | async as user">
       <button
         type="button"
-        class="menu-btn"
+        class="tb-icon"
         *ngIf="showSidebarToggle"
         (click)="sidebarService.toggle()"
-        [attr.aria-label]="sidebarService.isOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
+        [attr.aria-label]="sidebarService.isOpen ? 'Masquer le menu' : 'Afficher le menu'"
+        [matTooltip]="sidebarService.isOpen ? 'Masquer le menu' : 'Afficher le menu'"
       >
         <mat-icon>{{ sidebarService.isOpen ? 'menu_open' : 'menu' }}</mat-icon>
       </button>
 
-      <!-- Logo → dashboard utilisateur connecté -->
-      <a [routerLink]="dashboardLink" class="logo">
-        <span class="logo-text">BlockTask</span>
+      <a *ngIf="!showSidebarToggle" [routerLink]="dashboardLink" class="tb-brand">
+        <bt-brand-mark [size]="26"></bt-brand-mark>
+        <span>BlockTask</span>
       </a>
 
-      <span class="spacer"></span>
+      <nav class="tb-crumbs" aria-label="Fil d'Ariane" *ngIf="showSidebarToggle">
+        <a [routerLink]="dashboardLink" class="tb-crumbs__space">{{ spaceLabel }}</a>
+        <ng-container *ngIf="pageLabel">
+          <mat-icon>chevron_right</mat-icon>
+          <span class="tb-crumbs__page">{{ pageLabel }}</span>
+        </ng-container>
+      </nav>
 
-      <div class="actions-section">
+      <span class="tb-spacer"></span>
 
+      <button type="button" class="tb-search" (click)="palette.open()" aria-label="Rechercher (Ctrl K)">
+        <mat-icon>search</mat-icon>
+        <span>Rechercher…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+
+      <div class="tb-actions">
         <!-- Notifications -->
         <div class="dropdown-wrap">
-          <button class="icon-btn notif-btn" (click)="toggleNotif($event)">
-            <mat-icon>notifications</mat-icon>
-            <span class="badge-dot" *ngIf="notifCount > 0">{{notifCount}}</span>
+          <button type="button" class="tb-icon" (click)="toggleNotif($event)" aria-label="Notifications" [class.is-on]="notifOpen">
+            <mat-icon>notifications_none</mat-icon>
+            <span class="tb-badge" *ngIf="notifCount > 0">{{ notifCount > 99 ? '99+' : notifCount }}</span>
           </button>
-          <div class="dropdown-panel notif-panel" *ngIf="notifOpen" (click)="$event.stopPropagation()">
-            <div class="dp-header">
-              <span>Notifications</span>
-              <button class="mark-all" *ngIf="notifications.length" (click)="markAllRead()">Tout lire</button>
+          <div class="dd notif-panel" *ngIf="notifOpen" (click)="$event.stopPropagation()" role="dialog" aria-label="Notifications">
+            <div class="dd-head">
+              <strong>Notifications</strong>
+              <button type="button" class="dd-link" *ngIf="notifCount > 0" (click)="markAllRead()">Tout marquer comme lu</button>
             </div>
             <div class="notif-list" *ngIf="notifications.length; else noNotif">
-              <button class="notif-item" *ngFor="let n of notifications"
+              <button type="button" class="notif-item" *ngFor="let n of notifications"
                       [class.unread]="!n.is_read" (click)="openNotification(n)">
-                <div class="notif-title">{{ n.title }}</div>
-                <div class="notif-msg">{{ n.message }}</div>
-                <div class="notif-time">{{ n.created_at | date:'short' }}</div>
+                <span class="notif-dot" [class.is-on]="!n.is_read"></span>
+                <span class="notif-body">
+                  <span class="notif-title">{{ n.title }}</span>
+                  <span class="notif-msg">{{ n.message }}</span>
+                  <span class="notif-time">{{ n.created_at | date:'d MMM, HH:mm' }}</span>
+                </span>
               </button>
             </div>
             <ng-template #noNotif>
-              <div class="dp-empty">
+              <div class="dd-empty">
                 <mat-icon>notifications_none</mat-icon>
-                <span>Aucune notification</span>
+                <strong>Vous êtes à jour</strong>
+                <span>Les mises à jour de vos missions et paiements apparaîtront ici.</span>
               </div>
             </ng-template>
           </div>
         </div>
 
-        <!-- Profil avatar -->
+        <!-- Compte -->
         <div class="dropdown-wrap">
-          <button class="avatar-btn" (click)="toggleProfile($event)">
-            <img *ngIf="user.profile_picture; else initials"
-                 [src]="user.profile_picture" class="avatar-img" [alt]="user.first_name" />
+          <button type="button" class="tb-avatar" (click)="toggleProfile($event)" aria-label="Mon compte">
+            <img *ngIf="mediaSrc(user.profile_picture); else initials"
+                 [src]="mediaSrc(user.profile_picture)" [alt]="user.first_name"
+                 (error)="user.profile_picture = undefined" />
             <ng-template #initials>
-              <div class="avatar-initials">
-                {{ ((user.first_name[0] || '') + (user.last_name[0] || '')) | uppercase }}
-              </div>
+              <span>{{ ((user.first_name[0] || '') + (user.last_name[0] || '')) | uppercase }}</span>
             </ng-template>
           </button>
 
-          <!-- Dropdown profil custom -->
-          <div class="dropdown-panel profile-panel" *ngIf="profileOpen" (click)="$event.stopPropagation()">
-            <!-- Info utilisateur -->
-            <div class="dp-user-info">
-              <div class="dp-avatar">
-                {{ ((user.first_name[0] || '') + (user.last_name[0] || '')) | uppercase }}
-              </div>
-              <div class="dp-user-text">
-                <div class="dp-name">{{ user.first_name }} {{ user.last_name }}</div>
-                <div class="dp-role">Espace {{ getRoleLabel(currentSpace$) }}</div>
-                <div class="dp-email">{{ user.email }}</div>
-              </div>
+          <div class="dd profile-panel" *ngIf="profileOpen" (click)="$event.stopPropagation()">
+            <div class="dd-user">
+              <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+              <span>{{ user.email }}</span>
+              <span class="dd-space">Espace {{ getRoleLabel(currentSpace$) }}</span>
             </div>
-            <div class="dp-divider"></div>
-
-            <!-- Actions -->
-            <a class="dp-item" [routerLink]="['/', currentSpace$, 'profile']" (click)="closeDropdowns()">
-              <mat-icon>manage_accounts</mat-icon>
-              <span>Mon Profil</span>
+            <div class="dd-sep"></div>
+            <a class="dd-item" [routerLink]="['/', currentSpace$, 'profile']" (click)="closeDropdowns()">
+              <mat-icon>person_outline</mat-icon><span>Mon profil</span>
             </a>
-            <a class="dp-item" [routerLink]="['/', currentSpace$, 'dashboard']" (click)="closeDropdowns()">
-              <mat-icon>dashboard</mat-icon>
-              <span>Tableau de bord</span>
+            <a class="dd-item" [routerLink]="['/', currentSpace$, 'dashboard']" (click)="closeDropdowns()">
+              <mat-icon>space_dashboard</mat-icon><span>Tableau de bord</span>
             </a>
-            <a class="dp-item" [routerLink]="['/admin/settings']" (click)="closeDropdowns()" *ngIf="user.user_type === 'admin'">
-              <mat-icon>settings</mat-icon>
-              <span>Paramètres</span>
+            <a class="dd-item" [routerLink]="['/admin/settings']" (click)="closeDropdowns()" *ngIf="user.user_type === 'admin'">
+              <mat-icon>tune</mat-icon><span>Paramètres</span>
             </a>
 
-            <!-- Switch espace si rôle secondaire disponible -->
-            <div *ngIf="user.secondary_role">
-              <div class="dp-divider"></div>
-              <div class="dp-switch-label">Changer d'espace</div>
-              <button class="dp-item dp-switch"
+            <ng-container *ngIf="user.secondary_role">
+              <div class="dd-sep"></div>
+              <div class="dd-label">Changer d'espace</div>
+              <button type="button" class="dd-item"
                 *ngIf="currentSpace$ !== user.user_type"
                 (click)="switchRole(user.user_type); closeDropdowns()">
                 <mat-icon>swap_horiz</mat-icon>
                 <span>Espace {{ getRoleLabel(user.user_type) }}</span>
-                <span class="dp-primary-badge">Principal</span>
+                <em>Principal</em>
               </button>
-              <button class="dp-item dp-switch"
+              <button type="button" class="dd-item"
                 *ngIf="currentSpace$ !== user.secondary_role"
                 (click)="switchRole(user.secondary_role!); closeDropdowns()">
                 <mat-icon>swap_horiz</mat-icon>
                 <span>Espace {{ getRoleLabel(user.secondary_role!) }}</span>
-                <span class="dp-secondary-badge">Secondaire</span>
+                <em>Secondaire</em>
               </button>
-            </div>
+            </ng-container>
 
-            <div class="dp-divider"></div>
-            <button class="dp-item dp-logout" (click)="logout()">
-              <mat-icon>logout</mat-icon>
-              <span>Déconnexion</span>
+            <div class="dd-sep"></div>
+            <button type="button" class="dd-item is-danger" (click)="logout()">
+              <mat-icon>logout</mat-icon><span>Se déconnecter</span>
             </button>
           </div>
         </div>
-
       </div>
-    </mat-toolbar>
+    </header>
   `,
   styles: [`
-    .header-toolbar {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      z-index: 1000;
-      background: #fff;
-      color: #1a1a1a;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-      height: 64px;
-      padding: 0 24px;
+    :host { display: block; position: sticky; top: 0; z-index: 900; }
+
+    .tb {
+      height: var(--bt-topbar-h);
       display: flex;
       align-items: center;
       gap: 8px;
+      padding: 0 20px 0 14px;
+      background: rgba(247, 248, 250, 0.82);
+      backdrop-filter: saturate(180%) blur(12px);
+      -webkit-backdrop-filter: saturate(180%) blur(12px);
+      border-bottom: 1px solid var(--bt-border);
+      color: var(--bt-ink);
     }
 
-    .menu-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border: none;
-      border-radius: 8px;
+    .tb-icon {
+      position: relative;
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: 1px solid transparent;
       background: transparent;
-      color: #4b5563;
+      color: var(--bt-muted);
+      display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background 0.2s ease, color 0.2s ease;
+      transition: background var(--bt-fast) var(--bt-ease), color var(--bt-fast) var(--bt-ease);
+      mat-icon { font-size: 20px; width: 20px; height: 20px; }
+      &:hover, &.is-on { background: #fff; border-color: var(--bt-border); color: var(--bt-ink); }
     }
 
-    .menu-btn:hover {
-      background: #f1f5f9;
-      color: #3CB371;
+    .tb-badge {
+      position: absolute; top: 3px; right: 2px;
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+      background: var(--bt-danger); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+      box-shadow: 0 0 0 2px var(--bt-bg);
     }
 
-    .menu-btn mat-icon {
-      font-size: 24px;
-      width: 24px;
-      height: 24px;
+    .tb-brand {
+      display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+      font-weight: 700; font-size: 15.5px; letter-spacing: -0.02em; color: var(--bt-ink);
+      margin-left: 4px;
     }
 
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      color: #3CB371;
-      font-weight: 700;
-      font-size: 1.4rem;
-      letter-spacing: -0.5px;
-      transition: opacity 0.2s;
-    }
-    .logo:hover { opacity: 0.85; }
-    .logo-icon { font-size: 1.5rem; }
-
-    .spacer { flex: 1; }
-
-    .actions-section {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+    .tb-crumbs {
+      display: flex; align-items: center; gap: 2px; min-width: 0;
+      font-size: 13.5px; margin-left: 4px;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--bt-subtle); flex-shrink: 0; }
     }
 
-    /* ===== Dropdown wrapper ===== */
-    .dropdown-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
+    .tb-crumbs__space { color: var(--bt-muted); text-decoration: none; white-space: nowrap; padding: 4px 6px; border-radius: 6px;
+      &:hover { color: var(--bt-ink); background: #fff; } }
+    .tb-crumbs__page { color: var(--bt-ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 6px; }
+
+    .tb-spacer { flex: 1; }
+
+    .tb-search {
+      display: flex; align-items: center; gap: 8px;
+      width: 260px; height: 34px; padding: 0 8px 0 10px;
+      border-radius: 9px; border: 1px solid var(--bt-border); background: #fff;
+      color: var(--bt-subtle); font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+      box-shadow: var(--bt-shadow-xs);
+      transition: border-color var(--bt-fast) var(--bt-ease);
+      mat-icon { font-size: 17px; width: 17px; height: 17px; }
+      span { flex: 1; }
+      kbd { font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; padding: 1px 5px; border-radius: 5px;
+        border: 1px solid var(--bt-border); color: var(--bt-subtle); background: var(--bt-surface-muted); }
+      &:hover { border-color: var(--bt-border-strong); color: var(--bt-muted); }
     }
 
-    /* ===== Icône cloche ===== */
-    .icon-btn {
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      color: #555;
-      position: relative;
-      transition: background 0.15s;
-      mat-icon { font-size: 22px; }
-    }
-    .icon-btn:hover { background: #f5f5f5; }
+    .tb-actions { display: flex; align-items: center; gap: 6px; margin-left: 6px; }
 
-    .badge-dot {
+    .dropdown-wrap { position: relative; display: flex; align-items: center; }
+
+    .tb-avatar {
+      width: 32px; height: 32px; border-radius: 50%; padding: 0; border: none; cursor: pointer; overflow: hidden;
+      background: var(--bt-navy-900); color: #fff; font-size: 12px; font-weight: 650;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 0 1px var(--bt-border), 0 0 0 3px #fff;
+      img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
+    }
+
+    /* Menus déroulants */
+    .dd {
       position: absolute;
-      top: 4px; right: 4px;
-      background: #e53935;
-      color: #fff;
-      border-radius: 10px;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 5px;
-      min-width: 16px;
-      text-align: center;
-    }
-
-    /* ===== Avatar ===== */
-    .avatar-btn {
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      border: 2px solid #e0e0e0;
-      padding: 0;
-      cursor: pointer;
-      overflow: hidden;
-      background: transparent;
-      transition: border-color 0.2s;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .avatar-btn:hover { border-color: #3CB371; }
-    .avatar-img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; display: block; }
-    .avatar-initials {
-      width: 38px; height: 38px;
-      border-radius: 50%;
-      background: #3CB371;
-      color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 14px;
-    }
-
-    /* ===== Dropdown panel ===== */
-    .dropdown-panel {
-      position: absolute;
-      top: calc(100% + 10px);
+      top: calc(100% + 8px);
       right: 0;
       background: #fff;
-      border-radius: 14px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.16);
+      border-radius: 12px;
+      border: 1px solid var(--bt-border);
+      box-shadow: var(--bt-shadow-pop);
       z-index: 9999;
       overflow: hidden;
-      animation: fadeIn 0.15s ease;
+      animation: ddIn 140ms var(--bt-ease);
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-6px); }
-      to   { opacity: 1; transform: translateY(0); }
+    @keyframes ddIn { from { opacity: 0; transform: translateY(-4px) scale(0.99); } to { opacity: 1; transform: none; } }
+
+    .profile-panel { width: 260px; padding: 6px; }
+    .notif-panel { width: 360px; }
+
+    .dd-user { padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 1px; }
+    .dd-user strong { font-size: 13.5px; font-weight: 600; color: var(--bt-ink); }
+    .dd-user span { font-size: 12.5px; color: var(--bt-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dd-user .dd-space { margin-top: 6px; align-self: flex-start; font-size: 11.5px; font-weight: 600; color: var(--bt-blue-strong);
+      background: var(--bt-blue-soft); padding: 1px 8px; border-radius: 6px; }
+
+    .dd-sep { height: 1px; background: var(--bt-border); margin: 6px -6px; }
+    .dd-label { padding: 4px 10px; font-size: 11.5px; color: var(--bt-subtle); font-weight: 500; }
+
+    .dd-item {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+      border: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--bt-text);
+      text-decoration: none; cursor: pointer; text-align: left;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-subtle); }
+      span { flex: 1; }
+      em { font-style: normal; font-size: 11px; color: var(--bt-subtle); }
+      &:hover { background: var(--bt-surface-sunken); color: var(--bt-ink); }
+      &.is-danger { color: var(--bt-danger-strong); mat-icon { color: var(--bt-danger); } }
+      &.is-danger:hover { background: var(--bt-danger-soft); }
     }
 
-    .profile-panel { min-width: 270px; }
-    .notif-panel   { min-width: 300px; }
-
-    /* Info utilisateur */
-    .dp-user-info {
-      display: flex; align-items: center; gap: 12px;
-      padding: 16px 18px;
-      background: #f9fafb;
+    .dd-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-bottom: 1px solid var(--bt-border);
+      strong { font-size: 13.5px; font-weight: 600; }
     }
-    .dp-avatar {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: #3CB371; color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 16px; flex-shrink: 0;
-    }
-    .dp-name  { font-weight: 700; font-size: 14px; color: #1a1a1a; }
-    .dp-role  { font-size: 11px; color: #3CB371; font-weight: 600; text-transform: uppercase; margin-top: 2px; }
-    .dp-email { font-size: 12px; color: #999; margin-top: 2px; }
 
-    .dp-divider { height: 1px; background: #f0f0f0; margin: 4px 0; }
+    .dd-link { border: none; background: none; color: var(--bt-blue-strong); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
 
-    /* Items */
-    .dp-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 18px;
-      font-size: 14px; font-weight: 500; color: #333;
-      text-decoration: none;
-      background: transparent; border: none; cursor: pointer;
-      width: 100%; text-align: left;
-      transition: background 0.15s;
-      mat-icon { font-size: 20px; width: 20px; height: 20px; color: #666; }
-    }
-    .dp-item:hover { background: #f0faf4; color: #2e7d32; mat-icon { color: #3CB371; } }
+    .notif-list { max-height: 380px; overflow-y: auto; }
 
-    .dp-logout { color: #e53935; mat-icon { color: #e53935; } }
-    .dp-logout:hover { background: #ffebee; }
-
-    .dp-switch-label { padding: 6px 18px 2px; font-size: 11px; color: #9ca3af; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-    .dp-switch { color: #6C5CE7; mat-icon { color: #6C5CE7; } }
-    .dp-switch:hover { background: #f5f3ff; }
-    .dp-primary-badge { margin-left: auto; background: #ede9fe; color: #6C5CE7; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 10px; }
-    .dp-secondary-badge { margin-left: auto; background: #e0f2fe; color: #0369a1; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 10px; }
-
-    /* Notif */
-    .dp-header {
-      padding: 14px 18px;
-      font-weight: 700; font-size: 14px; color: #1a1a1a;
-      background: #f9fafb;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .mark-all {
-      background: none; border: none; color: #3CB371; font-size: 12px;
-      font-weight: 600; cursor: pointer;
-    }
-    .notif-list { max-height: 320px; overflow-y: auto; }
     .notif-item {
-      display: block; width: 100%; text-align: left; padding: 12px 18px;
-      border: none; background: #fff; cursor: pointer; border-bottom: 1px solid #f0f0f0;
-    }
-    .notif-item:hover { background: #f9fafb; }
-    .notif-item.unread { background: #f0faf4; }
-    .notif-title { font-weight: 600; font-size: 13px; color: #1a1a2e; }
-    .notif-msg { font-size: 12px; color: #6b7280; margin-top: 4px; }
-    .notif-time { font-size: 11px; color: #9ca3af; margin-top: 6px; }
-    .dp-empty {
-      display: flex; flex-direction: column; align-items: center;
-      gap: 8px; padding: 28px 18px;
-      color: #bbb; font-size: 13px;
-      mat-icon { font-size: 34px; width: 34px; height: 34px; color: #ddd; }
+      width: 100%; display: flex; gap: 10px; padding: 12px 14px; text-align: left;
+      border: none; border-bottom: 1px solid var(--bt-border); background: #fff; cursor: pointer; font: inherit;
+      &:last-child { border-bottom: none; }
+      &:hover { background: #FAFBFC; }
     }
 
-    @media (max-width: 767px) {
-      .header-toolbar {
-        height: 56px;
-        padding: 0 12px;
-      }
+    .notif-dot { width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; flex-shrink: 0; background: transparent;
+      &.is-on { background: var(--bt-blue); } }
+    .notif-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .notif-title { font-size: 13px; font-weight: 600; color: var(--bt-ink); }
+    .notif-item:not(.unread) .notif-title { font-weight: 500; color: var(--bt-text); }
+    .notif-msg { font-size: 12.5px; color: var(--bt-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .notif-time { font-size: 11.5px; color: var(--bt-subtle); }
 
-      .logo-text {
-        font-size: 1.1rem;
-      }
+    .dd-empty {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 32px 24px;
+      mat-icon { font-size: 26px; width: 26px; height: 26px; color: var(--bt-subtle); margin-bottom: 4px; }
+      strong { font-size: 13.5px; font-weight: 600; color: var(--bt-ink); }
+      span { font-size: 12.5px; color: var(--bt-muted); }
+    }
 
-      /* fixed + top:100% = hors écran (100vh) — forcer sous le header */
-      .dropdown-panel.notif-panel,
-      .dropdown-panel.profile-panel {
-        position: fixed;
-        top: 60px;
-        right: 8px;
-        left: 8px;
-        width: auto;
-        max-width: none;
-        max-height: min(70vh, 420px);
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
+    @media (max-width: 900px) {
+      .tb-search { width: 34px; padding: 0; justify-content: center; span, kbd { display: none; } }
+    }
 
-      .actions-section {
-        gap: 4px;
+    @media (max-width: 640px) {
+      .tb { padding: 0 10px; gap: 4px; }
+      .tb-crumbs__space, .tb-crumbs mat-icon { display: none; }
+      .dd.notif-panel, .dd.profile-panel {
+        position: fixed; top: calc(var(--bt-topbar-h) + 6px); left: 8px; right: 8px; width: auto;
+        max-height: min(72vh, 480px); overflow-y: auto;
       }
     }
   `]
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent implements OnInit, OnDestroy {
   currentUser$: Observable<User | null>;
   wallet$: Observable<WalletInfo | null>;
   notifCount = 0;
@@ -401,8 +320,11 @@ export class HeaderComponent implements OnInit {
   profileOpen = false;
   notifOpen = false;
   showSidebarToggle = false;
+  spaceLabel = '';
+  pageLabel = '';
   private notifSub?: Subscription;
-  
+  private subs = new Subscription();
+
   /** Espace actif détecté depuis l'URL (client, provider, enterprise, admin) */
   currentSpace$ = 'client';
 
@@ -410,55 +332,74 @@ export class HeaderComponent implements OnInit {
     return ['/', this.currentSpace$, 'dashboard'];
   }
 
+  mediaSrc(path: string | null | undefined): string | null {
+    return mediaUrl(path);
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
     const target = event.target as HTMLElement | null;
-    // Ne pas fermer si le clic est dans un dropdown (avatar / notifs)
     if (target?.closest?.('.dropdown-wrap')) {
       return;
     }
     this.profileOpen = false;
     this.notifOpen = false;
   }
-  
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeDropdowns();
+  }
+
   constructor(
     private authService: AuthService,
     private web3Service: Web3Service,
     private notificationService: NotificationService,
     private router: Router,
     public sidebarService: SidebarService,
+    public palette: CommandPaletteService,
   ) {
     this.currentUser$ = this.authService.currentUser$;
     this.wallet$ = this.web3Service.wallet$;
-    
-    // Détecter l'espace actif depuis l'URL
-    this.router.events.pipe(
-      filter(event => event instanceof NavigationEnd),
-      map((event: any) => {
-        const url = event.urlAfterRedirects || event.url;
-        this.updateSidebarToggle(url);
-        if (url.startsWith('/provider')) return 'provider';
-        if (url.startsWith('/client')) return 'client';
-        if (url.startsWith('/enterprise')) return 'enterprise';
-        if (url.startsWith('/admin')) return 'admin';
-        return 'client';
-      })
-    ).subscribe(space => {
-      this.currentSpace$ = space;
-      this.authService.syncActiveRoleFromRoute(space);
-    });
-  }
-  
-  ngOnInit(): void {
-    this.updateSidebarToggle(this.router.url);
 
-    this.authService.currentUser$.subscribe(user => {
+    this.subs.add(
+      this.router.events.pipe(
+        filter(event => event instanceof NavigationEnd),
+        map((event: any) => event.urlAfterRedirects || event.url),
+      ).subscribe((url: string) => this.onUrl(url)),
+    );
+  }
+
+  ngOnInit(): void {
+    this.onUrl(this.router.url);
+
+    this.subs.add(this.authService.currentUser$.subscribe(user => {
       if (user) {
         this.loadNotifications();
         this.notifSub?.unsubscribe();
         this.notifSub = interval(60000).subscribe(() => this.loadNotifications());
       }
-    });
+    }));
+  }
+
+  ngOnDestroy(): void {
+    this.notifSub?.unsubscribe();
+    this.subs.unsubscribe();
+  }
+
+  private onUrl(url: string): void {
+    this.updateSidebarToggle(url);
+    const space = spaceFromUrl(url);
+    if (space) {
+      this.currentSpace$ = space;
+      this.authService.syncActiveRoleFromRoute(space);
+    } else {
+      this.currentSpace$ = (this.authService.getActiveRole() as SpaceRole) || 'client';
+    }
+    const role = this.currentSpace$ as SpaceRole;
+    this.spaceLabel = SPACES[role]?.label || 'BlockTask';
+    this.pageLabel = url.startsWith('/help') ? 'Aide & support' : (findNavItem(role, url)?.label || '');
+    this.closeDropdowns();
   }
 
   loadNotifications(): void {
@@ -540,11 +481,11 @@ export class HeaderComponent implements OnInit {
       this.web3Service.disconnectWallet();
     }
   }
-  
+
   logout(): void {
     this.authService.logout();
   }
-  
+
   switchRole(role: string): void {
     this.authService.switchRole(role).subscribe();
   }

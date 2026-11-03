@@ -40,6 +40,6 @@ export const environment = {
   /** false = pas de bouton GSI (évite l’erreur « origin not allowed » en local). Remettre true après avoir ajouté http://localhost:4200 dans Google Cloud Console. */
   enableGoogleSignIn: false,
 
-  /** Clé Google Maps JavaScript / Directions (Console Google Cloud). */
+  /** Maps JavaScript API + Directions API (même clé que mobile EXPO_PUBLIC_GOOGLE_MAPS_API_KEY). */
   googleMapsApiKey: '',
 };

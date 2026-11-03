@@ -1,15 +1,20 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useFooterVisibility } from '../../context/FooterVisibilityContext';
-import { GridIcon, HelpIcon, MapPinIcon } from '../icons';
-import { colors, radius, shadow, spacing } from '../../constants/theme';
+import { useSidebar } from '../../context/SidebarContext';
+import { colors, gradients, shadowHero, spacing } from '../../constants/theme';
 
 /** @deprecated Prefer useFooterVisibility().contentInset */
 export { APP_FOOTER_CONTENT_INSET } from '../../context/FooterVisibilityContext';
 
-const HIDDEN_PREFIXES = ['/', '/login', '/register', '/forgot-password'];
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const HIDDEN_PREFIXES = ['/', '/login', '/register', '/forgot-password', '/verify-email'];
 
 function isHiddenRoute(pathname: string, hasUser: boolean, user: any) {
   if (!hasUser) return true;
@@ -29,277 +34,163 @@ function isDashboardRoute(pathname: string, segments: string[]) {
   return segments[0] === '(tabs)' && (!segments[1] || segments[1] === 'index');
 }
 
-type TabKey = 'dashboard' | 'map' | 'help';
+interface TabDef {
+  key: string;
+  label: string;
+  icon: IconName;
+  iconActive: IconName;
+  href?: string;
+  /** Préfixes de route qui rendent l'onglet actif. */
+  match?: string[];
+  center?: boolean;
+  more?: boolean;
+}
+
+const HOME: TabDef = { key: 'home', label: 'Accueil', icon: 'home-outline', iconActive: 'home', href: '/(tabs)' };
+const MISSIONS: TabDef = {
+  key: 'missions',
+  label: 'Missions',
+  icon: 'list-outline',
+  iconActive: 'list',
+  href: '/(tabs)/missions',
+  match: ['/missions', '/available', '/mission/'],
+};
+const MORE: TabDef = { key: 'more', label: 'Plus', icon: 'ellipsis-horizontal', iconActive: 'ellipsis-horizontal', more: true };
+
+const TABS: Record<string, TabDef[]> = {
+  enterprise: [
+    HOME,
+    MISSIONS,
+    { key: 'employees', label: 'Employés', icon: 'people-outline', iconActive: 'people', href: '/employees', match: ['/employee'] },
+    { key: 'finances', label: 'Dépenses', icon: 'wallet-outline', iconActive: 'wallet', href: '/finances', match: ['/finances', '/payroll'] },
+    MORE,
+  ],
+  provider: [
+    HOME,
+    MISSIONS,
+    { key: 'map', label: 'Carte', icon: 'map-outline', iconActive: 'map', href: '/map', match: ['/map'] },
+    { key: 'earnings', label: 'Revenus', icon: 'cash-outline', iconActive: 'cash', href: '/earnings', match: ['/earnings'] },
+    MORE,
+  ],
+  client: [
+    HOME,
+    MISSIONS,
+    { key: 'create', label: 'Créer', icon: 'add', iconActive: 'add', href: '/create-mission', match: ['/create-mission'], center: true },
+    { key: 'map', label: 'Carte', icon: 'map-outline', iconActive: 'map', href: '/map', match: ['/map'] },
+    MORE,
+  ],
+};
 
 export function AppFooter() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
-  const { user } = useAuth();
-  const { collapsed, collapse, expand } = useFooterVisibility();
+  const { user, activeRole } = useAuth();
+  const { collapsed, expand } = useFooterVisibility();
+  const { open: openSidebar } = useSidebar();
+
+  useEffect(() => {
+    if (collapsed) expand();
+  }, [collapsed, expand]);
 
   if (isHiddenRoute(pathname, !!user, user)) return null;
 
+  const tabs = TABS[activeRole] ?? TABS.client;
   const bottomPad = Math.max(insets.bottom, spacing.sm);
 
-  if (collapsed) {
-    return (
-      <View style={[styles.collapsedWrap, { paddingBottom: bottomPad }]} pointerEvents="box-none">
-        <Pressable
-          style={({ pressed }) => [styles.reopenChip, pressed && styles.pressed]}
-          onPress={expand}
-          accessibilityRole="button"
-          accessibilityLabel="Afficher le menu de navigation"
-        >
-          <Text style={styles.reopenChevron}>⌃</Text>
-          <Text style={styles.reopenLabel}>Menu</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  const active: TabKey | null =
-    pathname === '/map' || pathname.startsWith('/map/')
-      ? 'map'
-      : pathname === '/help' || pathname.startsWith('/help/')
-        ? 'help'
-        : isDashboardRoute(pathname, segments)
-          ? 'dashboard'
-          : null;
-
-  const go = (href: string) => router.push(href as never);
+  const isActive = (t: TabDef) => {
+    if (t.key === 'home') return isDashboardRoute(pathname, segments);
+    return (t.match ?? []).some((m) => pathname.includes(m));
+  };
 
   return (
-    <View style={[styles.wrapper, { paddingBottom: bottomPad }]} pointerEvents="box-none">
-      <View style={styles.glow} pointerEvents="none" />
-      <View style={styles.bar}>
-        <View style={styles.accentLine} pointerEvents="none" />
+    <View style={[styles.bar, { paddingBottom: bottomPad }]}>
+      {tabs.map((t) => {
+        const active = isActive(t);
+        const onPress = () => (t.more ? openSidebar() : router.push(t.href as never));
 
-        <Pressable
-          style={({ pressed }) => [styles.hideBtn, pressed && styles.pressed]}
-          onPress={collapse}
-          accessibilityRole="button"
-          accessibilityLabel="Masquer le menu de navigation"
-          hitSlop={10}
-        >
-          <Text style={styles.hideBtnText}>⌄</Text>
-        </Pressable>
+        if (t.center) {
+          return (
+            <Pressable
+              key={t.key}
+              onPress={onPress}
+              style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={t.label}
+            >
+              <LinearGradient
+                colors={gradients.hero}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.centerBtn, shadowHero, { shadowOpacity: 0.3 }]}
+              >
+                <Ionicons name="add" size={26} color="#fff" />
+              </LinearGradient>
+              <Text style={[styles.label, active && styles.labelActive]}>{t.label}</Text>
+            </Pressable>
+          );
+        }
 
-        <Pressable
-          style={({ pressed }) => [styles.sideTab, pressed && styles.pressed]}
-          onPress={() => go('/(tabs)')}
-          accessibilityRole="button"
-          accessibilityLabel="Tableau de bord"
-        >
-          <View style={[styles.iconWrap, active === 'dashboard' && styles.iconWrapActive]}>
-            <GridIcon size={20} color={active === 'dashboard' ? colors.primary : colors.textMuted} />
-          </View>
-          <Text style={[styles.label, active === 'dashboard' && styles.labelActive]}>Dashboard</Text>
-          {active === 'dashboard' && <View style={styles.dot} />}
-        </Pressable>
-
-        <View style={styles.centerSlot} />
-
-        <Pressable
-          style={({ pressed }) => [styles.sideTab, pressed && styles.pressed]}
-          onPress={() => go('/help')}
-          accessibilityRole="button"
-          accessibilityLabel="Aide et support"
-        >
-          <View style={[styles.iconWrap, active === 'help' && styles.iconWrapActive]}>
-            <HelpIcon size={20} color={active === 'help' ? colors.primary : colors.textMuted} />
-          </View>
-          <Text style={[styles.label, active === 'help' && styles.labelActive]}>Aide</Text>
-          {active === 'help' && <View style={styles.dot} />}
-        </Pressable>
-      </View>
-
-      <Pressable
-        style={({ pressed }) => [styles.homeFab, pressed && styles.homeFabPressed, active === 'map' && styles.homeFabActive]}
-        onPress={() => go('/map')}
-        accessibilityRole="button"
-        accessibilityLabel="Carte BlockTask"
-      >
-        <View style={styles.homeFabInner}>
-          <MapPinIcon size={26} color="#fff" />
-        </View>
-        <Text style={[styles.homeLabel, active === 'map' && styles.homeLabelActive]}>Carte</Text>
-      </Pressable>
+        return (
+          <Pressable
+            key={t.key}
+            onPress={onPress}
+            style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={t.label}
+            accessibilityState={{ selected: active }}
+          >
+            <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
+              <Ionicons name={active ? t.iconActive : t.icon} size={21} color={active ? colors.primary : colors.textMuted} />
+            </View>
+            <Text style={[styles.label, active && styles.labelActive]}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-const FAB_SIZE = 58;
-
 const styles = StyleSheet.create({
-  wrapper: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 40,
-    alignItems: 'center',
-  },
-  collapsedWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 40,
-    alignItems: 'center',
-  },
-  reopenChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(233,236,239,0.95)',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    ...shadow,
-    shadowOpacity: 0.12,
-    elevation: 8,
-  },
-  reopenChevron: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.primary,
-    marginTop: 2,
-  },
-  reopenLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  glow: {
-    position: 'absolute',
-    bottom: 0,
-    left: spacing.md,
-    right: spacing.md,
-    height: 90,
-    borderRadius: radius.xl,
-    backgroundColor: colors.primary,
-    opacity: 0.07,
-  },
   bar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 40,
     flexDirection: 'row',
     alignItems: 'flex-end',
-    marginHorizontal: spacing.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: 'rgba(233,236,239,0.9)',
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    minHeight: 64,
-    ...shadow,
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 12,
-    overflow: 'visible',
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingTop: 8,
+    paddingHorizontal: 6,
+    shadowColor: '#4C3BCF',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 16,
   },
-  hideBtn: {
-    position: 'absolute',
-    top: 2,
-    right: 8,
-    zIndex: 3,
-    width: 28,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
-  },
-  hideBtnText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.textMuted,
-    marginTop: -4,
-    lineHeight: 20,
-  },
-  accentLine: {
-    position: 'absolute',
-    top: 0,
-    left: spacing.lg,
-    right: spacing.lg,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: colors.primary,
-    opacity: 0.35,
-  },
-  sideTab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 6,
-    gap: 4,
-  },
-  pressed: { opacity: 0.75 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
+  pressed: { opacity: 0.7 },
   iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
   },
-  iconWrapActive: {
-    backgroundColor: colors.primaryLight,
-  },
-  label: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textMuted,
-    letterSpacing: 0.2,
-  },
-  labelActive: {
-    color: colors.primary,
-    fontWeight: '800',
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: colors.primary,
-    marginTop: 1,
-  },
-  centerSlot: {
-    width: FAB_SIZE + spacing.md,
-  },
-  homeFab: {
-    position: 'absolute',
-    top: -22,
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: 5,
-  },
-  homeFabPressed: { transform: [{ scale: 0.96 }] },
-  homeFabActive: {},
-  homeFabInner: {
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
-    backgroundColor: colors.primary,
+  iconWrapActive: { backgroundColor: colors.primaryLight },
+  label: { fontSize: 10.5, fontWeight: '600', color: colors.textMuted },
+  labelActive: { color: colors.primary, fontWeight: '800' },
+  centerBtn: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: -22,
     borderWidth: 4,
     borderColor: colors.surface,
-    shadowColor: colors.primaryDark,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
-    elevation: 10,
-  },
-  homeLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textMuted,
-  },
-  homeLabelActive: {
-    color: colors.primary,
-    fontWeight: '800',
   },
 });

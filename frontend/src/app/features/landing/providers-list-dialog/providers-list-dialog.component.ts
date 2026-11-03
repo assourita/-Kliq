@@ -120,8 +120,8 @@ export interface ProvidersListDialogData {
       gap: 14px;
       width: 100%;
       padding: 12px;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      border: 1px solid #E6E8EE;
+      border-radius: 18px;
       background: white;
       cursor: pointer;
       text-align: left;
@@ -129,8 +129,8 @@ export interface ProvidersListDialogData {
     }
 
     .provider-item:hover {
-      border-color: #3CB371;
-      box-shadow: 0 4px 12px rgba(60, 179, 113, 0.12);
+      border-color: #2F6BFF;
+      box-shadow: 0 4px 12px rgba(47, 107, 255, 0.12);
     }
 
     .avatar-wrap {
@@ -172,7 +172,7 @@ export interface ProvidersListDialogData {
       font-size: 16px;
       width: 16px;
       height: 16px;
-      color: #3CB371;
+      color: #2F6BFF;
     }
 
     .meta, .city {

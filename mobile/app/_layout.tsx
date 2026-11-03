@@ -27,10 +27,8 @@ export default function RootLayout() {
         }
       }
     };
-    // @ts-expect-error RN / Hermes
     globalThis.addEventListener?.('unhandledrejection', handler);
     return () => {
-      // @ts-expect-error RN / Hermes
       globalThis.removeEventListener?.('unhandledrejection', handler);
     };
   }, []);

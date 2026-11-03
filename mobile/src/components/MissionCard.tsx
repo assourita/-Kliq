@@ -6,8 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { submitProof } from '../api/missions';
 import { sendLocation } from '../api/tracking';
 import { ApiError } from '../api/client';
-import { colors, radius, shadow, spacing, STATUS_META } from '../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, radius, shadowSoft, spacing, STATUS_META } from '../constants/theme';
 import { formatXOF } from '../constants/africa';
+import { MissionThumb } from './premium';
 import type { Mission } from '../types';
 
 function formatDate(d?: string) {
@@ -159,250 +161,317 @@ export function MissionCard({
   };
 
   const depositDeadline = formatTime(mission.deposit_deadline);
+  const place = mission.delivery_address || mission.pickup_address;
+  const counterpartyName = counterparty ? `${counterparty.first_name || ''} ${counterparty.last_name || ''}`.trim() : '';
+  const needsDeposit = providerActions && mission.status === 'accepted' && !mission.deposit_paid;
+  const reached = stepReached(mission.status, mission.status_before_dispute, isProvider);
+  const steps = isProvider ? PROVIDER_STEPS : CLIENT_STEPS;
+  const stopped = ['cancelled', 'expired'].includes(mission.status);
 
   return (
-    <View style={[styles.card, shadow]}>
-      <Pressable onPress={goDetail}>
-        <View style={styles.topRow}>
-          {category ? (
-            <View style={styles.categoryPill}>
-              <Text style={styles.categoryText}>{category}</Text>
+    <View style={[styles.card, shadowSoft]}>
+      <Pressable onPress={goDetail} style={({ pressed }) => [pressed && { opacity: 0.92 }]}>
+        <View style={styles.head}>
+          <MissionThumb category={category} title={mission.title} size={56} />
+          <View style={styles.headBody}>
+            <Text style={styles.title} numberOfLines={2}>{mission.title}</Text>
+            <View style={styles.metaLine}>
+              {category ? <Text style={styles.category} numberOfLines={1}>{category}</Text> : null}
+              {remaining ? (
+                <>
+                  {category ? <Text style={styles.sep}>·</Text> : null}
+                  <Ionicons
+                    name={remaining.late ? 'alert-circle' : 'time-outline'}
+                    size={12}
+                    color={remaining.late ? colors.danger : colors.textMuted}
+                  />
+                  <Text style={[styles.meta, remaining.late && styles.metaLate]}>{remaining.label}</Text>
+                </>
+              ) : deadline ? (
+                <>
+                  {category ? <Text style={styles.sep}>·</Text> : null}
+                  <Text style={styles.meta}>{deadline}</Text>
+                </>
+              ) : null}
             </View>
-          ) : (
-            <View />
-          )}
-          <View style={styles.topRight}>
-            <View style={[styles.badge, { backgroundColor: meta.bg }]}>
-              <Text style={[styles.badgeText, { color: meta.fg }]}>{meta.label}</Text>
-            </View>
-            {remaining ? (
-              <Text style={[styles.deadline, remaining.late && styles.deadlineLate]}>
-                {remaining.late ? '⚠ ' : '⏰ '}{remaining.label}
-              </Text>
+            {place ? (
+              <View style={styles.metaLine}>
+                <Ionicons name="location-outline" size={12} color={colors.textMuted} />
+                <Text style={styles.meta} numberOfLines={1}>{place}</Text>
+              </View>
             ) : null}
+          </View>
+          <View style={styles.amountBox}>
+            <Text style={styles.amount} numberOfLines={1}>{formatXOF(mission.final_price ?? mission.budget)}</Text>
+            <View style={[styles.badge, { backgroundColor: meta.bg }]}>
+              <Text style={[styles.badgeText, { color: meta.fg }]} numberOfLines={1}>{meta.label}</Text>
+            </View>
           </View>
         </View>
 
-        <Text style={styles.title} numberOfLines={2}>{mission.title}</Text>
-        <Text style={styles.budget}>{formatXOF(mission.budget)}</Text>
-
-        {/* Contrepartie */}
-        {mission.deposit_required && mission.required_deposit ? (
-          <Text style={styles.depositHint}>
-            Caution {formatXOF(mission.required_deposit)}
-            {mission.deposit_paid ? ' · payée' : ' · requise'}
-          </Text>
-        ) : null}
-        {(mission.requirement_labels || []).length > 0 ? (
-          <View style={styles.reqRow}>
-            {(mission.requirement_labels || []).slice(0, 3).map((label) => (
-              <Text key={label} style={styles.reqChip}>{label}</Text>
-            ))}
-          </View>
-        ) : null}
-
-        {counterparty ? (
-          <View style={styles.party}>
-            <View style={styles.partyAvatar}>
-              <Text style={styles.partyInitials}>
-                {(counterparty.first_name?.[0] || '') + (counterparty.last_name?.[0] || '')}
-              </Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.partyName}>{counterparty.first_name} {counterparty.last_name}</Text>
-              <Text style={styles.partyRole}>{counterpartyRole}</Text>
-            </View>
-            <Pressable style={styles.chatBtn} hitSlop={8} onPress={goDetail}>
-              <Text style={styles.chatIcon}>💬</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {/* Itinéraire */}
-        {(mission.pickup_address || mission.delivery_address) && (
-          <View style={styles.route}>
-            {mission.pickup_address ? (
-              <View style={styles.routeRow}>
-                <View style={[styles.dot, { backgroundColor: colors.accent }]} />
-                <Text style={styles.routeText} numberOfLines={1}>{mission.pickup_address}</Text>
-              </View>
-            ) : null}
-            {mission.pickup_address && mission.delivery_address ? <View style={styles.routeLine} /> : null}
-            {mission.delivery_address ? (
-              <View style={styles.routeRow}>
-                <View style={[styles.dotFlag]}>
-                  <Text style={styles.flag}>⚑</Text>
+        {stopped ? null : (
+          <View style={styles.track}>
+            {steps.map((label, i) => {
+              const done = i < reached;
+              const current = i === reached && reached < steps.length;
+              return (
+                <View key={label} style={styles.trackStep}>
+                  <View style={[styles.trackBar, done && styles.trackBarDone, current && styles.trackBarCurrent]} />
+                  <Text style={[styles.trackLabel, (done || current) && styles.trackLabelOn]} numberOfLines={1}>{label}</Text>
                 </View>
-                <Text style={styles.routeText} numberOfLines={1}>{mission.delivery_address}</Text>
-              </View>
-            ) : null}
+              );
+            })}
           </View>
         )}
 
-        {/* Progression */}
         {showProgress ? (
           <View style={styles.progressWrap}>
-            <Text style={styles.progressLabel}>Progression : {progress}%</Text>
+            <View style={styles.progressHead}>
+              <Text style={styles.progressLabel}>Progression</Text>
+              <Text style={styles.progressPct}>{progress}%</Text>
+            </View>
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${progress}%` }]} />
             </View>
           </View>
         ) : null}
 
-        {/* Méta secondaire */}
-        {!counterparty && (deadline || candidates > 0) ? (
-          <View style={styles.metaRow}>
-            {deadline ? <Text style={styles.metaText}>{deadline}</Text> : <View />}
-            {candidates > 0 ? (
-              <Text style={styles.metaText}>{candidates} candidat{candidates > 1 ? 's' : ''}</Text>
-            ) : null}
-          </View>
-        ) : null}
+        <View style={styles.infoRow}>
+          {mission.deposit_required && mission.required_deposit ? (
+            <View style={[styles.chip, mission.deposit_paid ? styles.chipOk : styles.chipWarn]}>
+              <Ionicons
+                name={mission.deposit_paid ? 'shield-checkmark' : 'shield-outline'}
+                size={12}
+                color={mission.deposit_paid ? '#15803D' : '#C2410C'}
+              />
+              <Text style={[styles.chipText, { color: mission.deposit_paid ? '#15803D' : '#C2410C' }]}>
+                Caution {formatXOF(mission.required_deposit)}{mission.deposit_paid ? ' payée' : ''}
+              </Text>
+            </View>
+          ) : (mission.requirement_labels || []).length > 0 ? (
+            <View style={styles.chip}>
+              <Ionicons name="checkmark-circle-outline" size={12} color={colors.primary} />
+              <Text style={[styles.chipText, { color: colors.primary }]} numberOfLines={1}>
+                {(mission.requirement_labels || []).slice(0, 2).join(' · ')}
+              </Text>
+            </View>
+          ) : candidates > 0 && !counterparty ? (
+            <View style={styles.chip}>
+              <Ionicons name="people" size={12} color={colors.primary} />
+              <Text style={[styles.chipText, { color: colors.primary }]}>{candidates} candidat{candidates > 1 ? 's' : ''}</Text>
+            </View>
+          ) : <View />}
+
+          {counterparty ? (
+            <View style={styles.who}>
+              <View style={styles.whoAvatar}>
+                <Text style={styles.whoInitials}>
+                  {(counterparty.first_name?.[0] || '') + (counterparty.last_name?.[0] || '')}
+                </Text>
+              </View>
+              <View style={{ flexShrink: 1 }}>
+                <Text style={styles.whoName} numberOfLines={1}>{counterpartyName}</Text>
+                <Text style={styles.whoRole}>{counterpartyRole}</Text>
+              </View>
+            </View>
+          ) : null}
+        </View>
       </Pressable>
 
-      {/* Client : échéance dépassée, décision requise */}
       {!isProvider && needsExpiryAttention(mission) ? (
-        <Pressable style={styles.expiryStrip} onPress={goDetail}>
-          <Text style={styles.expiryStripIcon}>⚠️</Text>
-          <Text style={styles.expiryStripText}>{expiryStripMessage(mission)}</Text>
-          <Text style={styles.expiryStripLink}>Voir →</Text>
+        <Pressable style={styles.alert} onPress={goDetail}>
+          <Ionicons name="warning" size={15} color="#C2410C" />
+          <Text style={styles.alertText}>{expiryStripMessage(mission)}</Text>
+          <Text style={styles.alertLink}>Voir</Text>
         </Pressable>
       ) : null}
 
-      {/* Caution requise après acceptation de la candidature */}
-      {providerActions && mission.status === 'accepted' && !mission.deposit_paid ? (
-        <View style={styles.depositAlert}>
-          <Text style={styles.depositAlertIcon}>🕒</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.depositAlertTitle}>Caution requise</Text>
-            <Text style={styles.depositAlertText}>
-              Déposez {mission.required_deposit ? formatXOF(mission.required_deposit) : 'la caution'}
-              {depositDeadline ? ` avant ${depositDeadline}` : ''} pour démarrer.
-            </Text>
-          </View>
+      {needsDeposit ? (
+        <View style={styles.alert}>
+          <Ionicons name="time" size={15} color="#C2410C" />
+          <Text style={styles.alertText} numberOfLines={2}>
+            Caution de {mission.required_deposit ? formatXOF(mission.required_deposit) : 'garantie'} requise
+            {depositDeadline ? ` avant ${depositDeadline}` : ''} pour démarrer.
+          </Text>
         </View>
       ) : null}
 
-      {/* Actions */}
-      <View style={styles.actions}>
-        <Pressable style={styles.detailBtn} onPress={goDetail}>
-          <Text style={styles.detailBtnText}>Détails</Text>
-        </Pressable>
-
-        {providerActions && mission.status === 'accepted' && !mission.deposit_paid ? (
-          <Pressable style={[styles.actBtn, styles.warnBtn]} disabled={busy} onPress={handleDeposit}>
-            <Text style={styles.actBtnText}>{busy ? '...' : 'Déposer et démarrer'}</Text>
-          </Pressable>
-        ) : null}
-
-        {providerActions && mission.status === 'in_progress' ? (
-          <Pressable style={[styles.actBtn, styles.ghostBtn]} disabled={gpsBusy} onPress={updatePosition}>
-            <Text style={styles.ghostBtnText}>{gpsBusy ? '...' : 'Ma position'}</Text>
-          </Pressable>
-        ) : null}
-
-        {providerActions && mission.status === 'in_progress' ? (
-          <Pressable style={[styles.actBtn, styles.ghostBtn]} onPress={goDetail}>
-            <Text style={styles.ghostBtnText}>Preuves</Text>
-          </Pressable>
-        ) : null}
-
-        {providerActions && mission.status === 'in_progress' ? (
-          <Pressable style={[styles.actBtn, styles.primaryBtn]} disabled={busy} onPress={confirmComplete}>
-            <Text style={styles.actBtnText}>Terminer</Text>
-          </Pressable>
-        ) : null}
-
-        {providerActions && mission.status === 'submitted' ? (
-          <Pressable style={[styles.actBtn, styles.ghostBtn]} onPress={goDetail}>
-            <Text style={styles.ghostBtnText}>Voir les preuves</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {providerActions && ['accepted', 'in_progress', 'submitted'].includes(mission.status) ? (
+        <View style={styles.actions}>
+          {needsDeposit ? (
+            <ActionBtn label={busy ? '…' : 'Déposer la caution'} icon="shield-checkmark" primary onPress={handleDeposit} disabled={busy} />
+          ) : null}
+          {mission.status === 'accepted' && mission.deposit_paid ? (
+            <ActionBtn label="Ouvrir la mission" icon="arrow-forward" primary onPress={goDetail} />
+          ) : null}
+          {mission.status === 'in_progress' ? (
+            <>
+              <ActionBtn label={gpsBusy ? '…' : 'Position'} icon="navigate" onPress={updatePosition} disabled={gpsBusy} />
+              <ActionBtn label="Preuves" icon="camera" onPress={goDetail} />
+              <ActionBtn label="Terminer" icon="checkmark-done" primary onPress={confirmComplete} disabled={busy} />
+            </>
+          ) : null}
+          {mission.status === 'submitted' ? (
+            <View style={styles.waiting}>
+              <View style={styles.waitingDot} />
+              <Text style={styles.waitingText}>Preuves envoyées : en attente de validation du client</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
+const CLIENT_STEPS = ['Financée', 'Assignée', 'En cours', 'Validée'];
+const PROVIDER_STEPS = ['Acceptée', 'En cours', 'Soumise', 'Payée'];
+
+function stepReached(status: string, before: string | null | undefined, provider: boolean): number {
+  const s = status === 'disputed' && before ? before : status;
+  if (provider) {
+    switch (s) {
+      case 'accepted': return 1;
+      case 'in_progress': return 2;
+      case 'submitted': return 3;
+      case 'completed': return 4;
+      default: return 0;
+    }
+  }
+  switch (s) {
+    case 'funded':
+    case 'published': return 1;
+    case 'accepted': return 2;
+    case 'in_progress':
+    case 'submitted': return 3;
+    case 'completed': return 4;
+    default: return 0;
+  }
+}
+
+function ActionBtn({
+  label,
+  icon,
+  onPress,
+  primary,
+  disabled,
+}: {
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  primary?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.actBtn,
+        primary && styles.actBtnPrimary,
+        disabled && { opacity: 0.6 },
+        pressed && { transform: [{ scale: 0.97 }] },
+      ]}
+    >
+      <Ionicons name={icon} size={14} color={primary ? '#fff' : colors.primary} />
+      <Text style={[styles.actBtnText, primary && { color: '#fff' }]} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.sm },
-  topRight: { alignItems: 'flex-end', gap: 4 },
-  categoryPill: { backgroundColor: colors.accentLight, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  categoryText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
-  deadline: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  deadlineLate: { color: colors.danger },
-  title: { fontSize: 17, fontWeight: '800', color: colors.text, marginBottom: 4 },
-  budget: { fontSize: 18, fontWeight: '800', color: colors.accent, marginBottom: spacing.sm },
-  party: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-    backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, padding: spacing.sm, marginBottom: spacing.sm,
-  },
-  partyAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  partyInitials: { color: colors.primary, fontWeight: '800', fontSize: 13 },
-  partyName: { fontSize: 14, fontWeight: '700', color: colors.text },
-  partyRole: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
-  chatBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  chatIcon: { fontSize: 16 },
-  route: { backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, padding: spacing.sm, marginBottom: spacing.sm },
-  routeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  dot: { width: 11, height: 11, borderRadius: 6 },
-  dotFlag: { width: 14, alignItems: 'center' },
-  flag: { color: colors.primary, fontSize: 13, fontWeight: '800' },
-  routeText: { flex: 1, fontSize: 13, color: colors.text },
-  routeLine: { width: 1, height: 12, backgroundColor: colors.border, marginLeft: 5, marginVertical: 2 },
-  progressWrap: { marginBottom: spacing.sm },
-  progressLabel: { fontSize: 12, color: colors.textMuted, marginBottom: 4 },
-  progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, marginBottom: spacing.sm },
+  head: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  headBody: { flex: 1, gap: 4, minWidth: 0 },
+  title: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.3, lineHeight: 19 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  category: { fontSize: 11.5, fontWeight: '800', color: colors.primary, flexShrink: 1 },
+  sep: { fontSize: 11.5, color: colors.textMuted },
+  meta: { fontSize: 11.5, color: colors.textMuted, flexShrink: 1 },
+  metaLate: { color: colors.danger, fontWeight: '700' },
+  amountBox: { alignItems: 'flex-end', gap: 6, maxWidth: 112 },
+  amount: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  badgeText: { fontSize: 10.5, fontWeight: '800' },
+
+  track: { flexDirection: 'row', gap: 4, marginTop: 14 },
+  trackStep: { flex: 1, gap: 5 },
+  trackBar: { height: 4, borderRadius: 2, backgroundColor: '#ECEAF5' },
+  trackBarDone: { backgroundColor: colors.primary },
+  trackBarCurrent: { backgroundColor: '#B9B3FF' },
+  trackLabel: { fontSize: 10, fontWeight: '700', color: '#A3A3B8' },
+  trackLabelOn: { color: colors.text },
+
+  progressWrap: { marginTop: 12 },
+  progressHead: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 },
+  progressLabel: { fontSize: 11.5, color: colors.textMuted, fontWeight: '700' },
+  progressPct: { fontSize: 11.5, color: colors.primary, fontWeight: '800' },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: '#ECEAF5', overflow: 'hidden' },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  metaText: { fontSize: 12, color: colors.textMuted },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  detailBtn: { flexGrow: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingVertical: 11, alignItems: 'center', minWidth: 90 },
-  detailBtnText: { fontWeight: '700', color: colors.text, fontSize: 13.5 },
-  actBtn: { flexGrow: 1, borderRadius: 10, paddingVertical: 11, alignItems: 'center', minWidth: 90 },
-  primaryBtn: { backgroundColor: colors.primary },
-  warnBtn: { backgroundColor: colors.warning },
-  ghostBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
-  actBtnText: { fontWeight: '700', color: '#fff', fontSize: 13.5 },
-  ghostBtnText: { fontWeight: '700', color: colors.primary, fontSize: 13.5 },
-  depositAlert: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    backgroundColor: colors.warningLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.warning,
-  },
-  depositAlertIcon: { fontSize: 15 },
-  depositAlertTitle: { fontSize: 13, fontWeight: '800', color: '#92400e' },
-  depositAlertText: { fontSize: 12, color: '#92400e', marginTop: 2 },
-  depositHint: { fontSize: 12, color: colors.warning, fontWeight: '600', marginBottom: spacing.xs },
-  reqRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.sm },
-  reqChip: { fontSize: 10, fontWeight: '700', color: colors.primary, backgroundColor: colors.primaryLight, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  expiryStrip: {
+
+  infoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 12 },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.warningLight,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    marginTop: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.warning,
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    backgroundColor: colors.primarySoft,
+    flexShrink: 1,
   },
-  expiryStripIcon: { fontSize: 14 },
-  expiryStripText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#92400e' },
-  expiryStripLink: { fontSize: 12, fontWeight: '800', color: colors.primary },
+  chipOk: { backgroundColor: '#F0FDF4' },
+  chipWarn: { backgroundColor: '#FFF7ED' },
+  chipText: { fontSize: 11, fontWeight: '800', flexShrink: 1 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1, maxWidth: '55%' },
+  whoAvatar: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  whoInitials: { color: colors.primary, fontWeight: '800', fontSize: 10.5 },
+  whoName: { fontSize: 12, fontWeight: '800', color: colors.text },
+  whoRole: { fontSize: 10.5, color: colors.textMuted },
+
+  alert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFF7ED',
+    borderRadius: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+  },
+  alertText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#9A3412' },
+  alertLink: { fontSize: 12, fontWeight: '800', color: colors.primary },
+
+  actions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F0EFF6',
+  },
+  actBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: colors.primaryLight,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
+  actBtnPrimary: { backgroundColor: colors.primary },
+  actBtnText: { fontSize: 12.5, fontWeight: '800', color: colors.primary },
+  waiting: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  waitingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.info },
+  waitingText: { flex: 1, fontSize: 12, fontWeight: '700', color: colors.text },
 });

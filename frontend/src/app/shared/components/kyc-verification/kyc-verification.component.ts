@@ -15,187 +15,194 @@ import { DEFAULT_PHONE_PREFIX } from '../../../core/constants/africa.constants';
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
-    MatButtonModule,
     MatIconModule,
     MatSnackBarModule,
-    MatProgressSpinnerModule,
   ],
   template: `
-    <div class="kyc-form" data-profile-field="nina">
-      <p class="kyc-intro">
-        La vérification d'identité est <strong>obligatoire</strong> pour débloquer le dashboard.
-        Votre NINA, votre téléphone et vos documents seront vérifiés.
-      </p>
-
-      <div class="kyc-status-banner" [class]="'status-' + (user?.kyc_status || 'pending')">
-        <mat-icon>{{ statusIcon }}</mat-icon>
-        <div>
+    <div class="kyc" data-profile-field="nina">
+      <div class="kyc-status" [ngClass]="'is-' + statusTone">
+        <span class="kyc-status__icon"><mat-icon>{{ statusIcon }}</mat-icon></span>
+        <div class="kyc-status__txt">
           <strong>{{ statusLabel }}</strong>
           <p>{{ statusDescription }}</p>
         </div>
+        <span class="kyc-progress" *ngIf="user?.kyc_status !== 'verified'">{{ stepsDone }}/3 étapes</span>
       </div>
 
       <!-- Étape 1 : NINA + téléphone -->
-      <section class="kyc-section" [class.field-missing]="isMissing('nina') || isMissing('phone_verified')">
-        <h4><mat-icon>badge</mat-icon> NINA et téléphone</h4>
-        <form [formGroup]="phoneForm" class="form-grid">
-          <div class="field-wrap" data-profile-field="nina">
-            <label class="field-label">NINA / ID nationale <span class="req">*</span></label>
-            <input class="field-input" formControlName="nina" placeholder="Ex. ML1234567890" [readonly]="user?.phone_verified"/>
-            <p class="field-hint">Simulation : les 4 derniers chiffres du NINA doivent correspondre aux 4 derniers du téléphone.</p>
+      <section class="kyc-step" [class.is-done]="user?.phone_verified" [class.is-missing]="isMissing('nina') || isMissing('phone_verified')">
+        <header class="kyc-step__head">
+          <span class="kyc-step__num"><mat-icon *ngIf="user?.phone_verified">check</mat-icon><ng-container *ngIf="!user?.phone_verified">1</ng-container></span>
+          <div>
+            <h4>NINA et téléphone</h4>
+            <p>Votre numéro NINA est rattaché au téléphone qui reçoit le code de confirmation.</p>
           </div>
-          <div class="field-wrap" data-profile-field="phone_verified">
-            <label class="field-label">Numéro de téléphone <span class="req">*</span></label>
-            <input class="field-input" formControlName="phone_number" [placeholder]="phonePlaceholder" [readonly]="user?.phone_verified"/>
-          </div>
+          <span class="bt-badge bt-badge--success" *ngIf="user?.phone_verified">Vérifié</span>
+        </header>
+
+        <form [formGroup]="phoneForm" class="kyc-grid">
+          <label class="kyc-f" data-profile-field="nina">
+            <span>NINA / carte d'identité nationale <em class="req">*</em></span>
+            <input class="kyc-input" formControlName="nina" placeholder="Ex. ML1234567890" [readonly]="user?.phone_verified" />
+            <small>Simulation : les 4 derniers chiffres du NINA doivent correspondre à ceux du téléphone.</small>
+          </label>
+          <label class="kyc-f" data-profile-field="phone_verified">
+            <span>Numéro de téléphone <em class="req">*</em></span>
+            <input class="kyc-input" formControlName="phone_number" [placeholder]="phonePlaceholder" [readonly]="user?.phone_verified" />
+          </label>
         </form>
 
-        <div class="phone-verified-row" *ngIf="user?.phone_verified">
-          <mat-icon class="ok-icon">verified</mat-icon>
-          <span>Téléphone vérifié et lié au NINA</span>
+        <div class="kyc-otp" *ngIf="otpSent && !user?.phone_verified">
+          <label class="kyc-f">
+            <span>Code reçu par SMS</span>
+            <div class="kyc-otp__row">
+              <input class="kyc-input kyc-otp__input" [(ngModel)]="otpCode" [ngModelOptions]="{standalone: true}" maxlength="6" placeholder="000000" inputmode="numeric" />
+              <button type="button" class="bt-btn bt-btn--primary" (click)="confirmOtp()" [disabled]="confirmingOtp || otpCode.length < 6">
+                {{ confirmingOtp ? 'Vérification…' : 'Confirmer' }}
+              </button>
+            </div>
+          </label>
+          <p class="kyc-sim" *ngIf="simulationOtp"><mat-icon>info</mat-icon> Mode simulation : le code est <strong>{{ simulationOtp }}</strong></p>
         </div>
 
-        <div class="otp-block" *ngIf="otpSent && !user?.phone_verified">
-          <label class="field-label">Code reçu par SMS</label>
-          <div class="otp-row">
-            <input class="field-input otp-input" [(ngModel)]="otpCode" [ngModelOptions]="{standalone: true}" maxlength="6" placeholder="000000"/>
-            <button mat-raised-button color="primary" type="button" (click)="confirmOtp()" [disabled]="confirmingOtp || otpCode.length < 6">
-              Confirmer
-            </button>
-          </div>
-          <p class="sim-otp" *ngIf="simulationOtp">
-            <mat-icon>info</mat-icon> Mode simulation — code : <strong>{{ simulationOtp }}</strong>
-          </p>
-        </div>
-
-        <div class="section-actions" *ngIf="!user?.phone_verified">
-          <button mat-raised-button color="accent" type="button" (click)="sendOtp()" [disabled]="sendingOtp || phoneForm.invalid">
-            <mat-spinner *ngIf="sendingOtp" diameter="18"></mat-spinner>
-            <mat-icon *ngIf="!sendingOtp">sms</mat-icon>
-            {{ sendingOtp ? 'Envoi...' : (otpSent ? 'Renvoyer le code' : 'Vérifier le téléphone') }}
+        <div class="kyc-step__foot" *ngIf="!user?.phone_verified">
+          <button type="button" class="bt-btn" [class.bt-btn--primary]="!otpSent" (click)="sendOtp()" [disabled]="sendingOtp || phoneForm.invalid">
+            <mat-icon>sms</mat-icon>
+            {{ sendingOtp ? 'Envoi…' : (otpSent ? 'Renvoyer le code' : 'Recevoir le code par SMS') }}
           </button>
         </div>
       </section>
 
       <!-- Étape 2 : Documents -->
-      <section class="kyc-section">
-        <h4><mat-icon>upload_file</mat-icon> Pièces d'identité</h4>
-
-        <div class="upload-grid">
-          <div class="upload-card" [class.field-missing]="isMissing('id_card_front')" data-profile-field="id_card_front">
-            <label class="field-label">Recto (obligatoire)</label>
-            <div class="preview" *ngIf="idFrontPreview || user?.id_card_front_url">
-              <img [src]="idFrontPreview || user?.id_card_front_url" alt="Recto"/>
-            </div>
-            <button mat-stroked-button type="button" (click)="idFrontInput.click()">
-              <mat-icon>photo_camera</mat-icon> {{ user?.has_id_card_front ? 'Remplacer' : 'Choisir' }}
-            </button>
-            <input #idFrontInput type="file" accept="image/*" hidden (change)="onFile($event, 'front')"/>
+      <section class="kyc-step" [class.is-done]="docsReady">
+        <header class="kyc-step__head">
+          <span class="kyc-step__num"><mat-icon *ngIf="docsReady">check</mat-icon><ng-container *ngIf="!docsReady">2</ng-container></span>
+          <div>
+            <h4>Pièces d'identité</h4>
+            <p>Photos nettes, sans reflet, avec les quatre coins visibles. Formats image acceptés.</p>
           </div>
+          <span class="kyc-count">{{ docsCount }}/3</span>
+        </header>
 
-          <div class="upload-card" [class.field-missing]="isMissing('id_card_back')" data-profile-field="id_card_back">
-            <label class="field-label">Verso (obligatoire)</label>
-            <div class="preview" *ngIf="idBackPreview || user?.id_card_back_url">
-              <img [src]="idBackPreview || user?.id_card_back_url" alt="Verso"/>
-            </div>
-            <button mat-stroked-button type="button" (click)="idBackInput.click()">
-              <mat-icon>photo_camera</mat-icon> {{ user?.has_id_card_back ? 'Remplacer' : 'Choisir' }}
-            </button>
-            <input #idBackInput type="file" accept="image/*" hidden (change)="onFile($event, 'back')"/>
-          </div>
+        <div class="kyc-uploads">
+          <button type="button" class="kyc-up" [class.has-img]="idFrontPreview || user?.id_card_front_url" [class.is-missing]="isMissing('id_card_front')"
+            data-profile-field="id_card_front" (click)="idFrontInput.click()">
+            <img *ngIf="idFrontPreview || user?.id_card_front_url" [src]="idFrontPreview || user?.id_card_front_url" alt="Recto de la pièce" />
+            <span class="kyc-up__empty" *ngIf="!(idFrontPreview || user?.id_card_front_url)"><mat-icon>badge</mat-icon></span>
+            <span class="kyc-up__label">
+              <strong>Recto</strong>
+              <small>{{ (idFrontPreview || user?.has_id_card_front) ? 'Remplacer la photo' : 'Ajouter une photo' }}</small>
+            </span>
+          </button>
+          <input #idFrontInput type="file" accept="image/*" hidden (change)="onFile($event, 'front')" />
 
-          <div class="upload-card" [class.field-missing]="isMissing('selfie_verification')" data-profile-field="selfie_verification">
-            <label class="field-label">Selfie avec pièce (obligatoire)</label>
-            <div class="preview" *ngIf="selfiePreview || user?.selfie_verification_url">
-              <img [src]="selfiePreview || user?.selfie_verification_url" alt="Selfie"/>
-            </div>
-            <button mat-stroked-button type="button" (click)="selfieInput.click()">
-              <mat-icon>face</mat-icon> {{ user?.has_selfie_verification ? 'Remplacer' : 'Choisir' }}
-            </button>
-            <input #selfieInput type="file" accept="image/*" hidden (change)="onFile($event, 'selfie')"/>
-          </div>
+          <button type="button" class="kyc-up" [class.has-img]="idBackPreview || user?.id_card_back_url" [class.is-missing]="isMissing('id_card_back')"
+            data-profile-field="id_card_back" (click)="idBackInput.click()">
+            <img *ngIf="idBackPreview || user?.id_card_back_url" [src]="idBackPreview || user?.id_card_back_url" alt="Verso de la pièce" />
+            <span class="kyc-up__empty" *ngIf="!(idBackPreview || user?.id_card_back_url)"><mat-icon>flip</mat-icon></span>
+            <span class="kyc-up__label">
+              <strong>Verso</strong>
+              <small>{{ (idBackPreview || user?.has_id_card_back) ? 'Remplacer la photo' : 'Ajouter une photo' }}</small>
+            </span>
+          </button>
+          <input #idBackInput type="file" accept="image/*" hidden (change)="onFile($event, 'back')" />
+
+          <button type="button" class="kyc-up" [class.has-img]="selfiePreview || user?.selfie_verification_url" [class.is-missing]="isMissing('selfie_verification')"
+            data-profile-field="selfie_verification" (click)="selfieInput.click()">
+            <img *ngIf="selfiePreview || user?.selfie_verification_url" [src]="selfiePreview || user?.selfie_verification_url" alt="Selfie avec la pièce" />
+            <span class="kyc-up__empty" *ngIf="!(selfiePreview || user?.selfie_verification_url)"><mat-icon>face</mat-icon></span>
+            <span class="kyc-up__label">
+              <strong>Selfie avec la pièce</strong>
+              <small>{{ (selfiePreview || user?.has_selfie_verification) ? 'Remplacer la photo' : 'Ajouter une photo' }}</small>
+            </span>
+          </button>
+          <input #selfieInput type="file" accept="image/*" hidden (change)="onFile($event, 'selfie')" />
         </div>
       </section>
 
-      <div class="submit-row">
-        <button mat-raised-button color="primary" type="button" (click)="submitKyc()" [disabled]="submitting || !canSubmit">
-          <mat-spinner *ngIf="submitting" diameter="18"></mat-spinner>
-          <mat-icon *ngIf="!submitting">send</mat-icon>
-          {{ submitting ? 'Soumission...' : 'Soumettre le dossier KYC' }}
+      <!-- Étape 3 : Soumission -->
+      <div class="kyc-submit">
+        <div class="kyc-submit__txt">
+          <mat-icon>lock</mat-icon>
+          <span>Vos documents sont transmis de façon sécurisée et ne sont consultés que par l'équipe de vérification BlockTask.</span>
+        </div>
+        <button type="button" class="bt-btn bt-btn--primary bt-btn--lg" (click)="submitKyc()" [disabled]="submitting || !canSubmit">
+          <mat-icon>send</mat-icon> {{ submitting ? 'Envoi du dossier…' : 'Soumettre le dossier' }}
         </button>
       </div>
     </div>
   `,
   styles: [`
-    .kyc-form { display: flex; flex-direction: column; gap: 20px; }
-    .kyc-intro { margin: 0; color: #4b5563; font-size: 14px; line-height: 1.5; }
-    .kyc-status-banner {
-      display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
-      border-radius: 12px; background: #f8fafc; border: 1px solid #e5e7eb;
-    }
-    .kyc-status-banner mat-icon { color: #6b7280; }
-    .status-pending mat-icon, .status-verified mat-icon { color: #059669; }
-    .status-rejected mat-icon { color: #dc2626; }
-    .kyc-status-banner p { margin: 4px 0 0; font-size: 13px; color: #6b7280; }
-    .kyc-section {
-      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px;
-    }
-    .kyc-section.field-missing { border-color: #f59e0b; box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25); }
-    .kyc-section h4 {
-      display: flex; align-items: center; gap: 8px; margin: 0 0 14px;
-      font-size: 15px; color: #111827;
-    }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
-    .field-wrap { display: flex; flex-direction: column; gap: 6px; }
-    .field-label { font-size: 13px; font-weight: 600; color: #374151; }
-    .req { color: #ef4444; }
-    .field-input {
-      border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; font-size: 14px;
-    }
-    .field-hint { margin: 0; font-size: 12px; color: #9ca3af; }
-    .phone-verified-row {
-      display: flex; align-items: center; gap: 8px; margin-top: 12px;
-      color: #059669; font-weight: 600; font-size: 14px;
-    }
-    .ok-icon { color: #059669; }
-    .otp-block { margin-top: 14px; }
-    .otp-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .otp-input { max-width: 140px; letter-spacing: 4px; text-align: center; }
-    .sim-otp {
-      display: flex; align-items: center; gap: 6px; margin: 10px 0 0;
-      font-size: 13px; color: #92400e; background: #fef3c7; padding: 8px 12px; border-radius: 8px;
-    }
-    .section-actions, .submit-row { margin-top: 12px; }
-    .submit-row {
-      position: sticky;
-      bottom: 72px;
-      z-index: 5;
-      padding: 12px 0 8px;
-      background: linear-gradient(180deg, rgba(255,255,255,0) 0%, #fff 28%);
-    }
+    .kyc { display: flex; flex-direction: column; gap: 14px; }
+
+    .kyc-status { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--bt-border); background: #FAFBFC;
+      &.is-success { background: var(--bt-success-soft); border-color: var(--bt-success-border); .kyc-status__icon { background: #D1FADF; color: var(--bt-success-strong); } }
+      &.is-warning { background: var(--bt-warning-soft); border-color: var(--bt-warning-border); .kyc-status__icon { background: #FEF0C7; color: var(--bt-warning-strong); } }
+      &.is-danger { background: var(--bt-danger-soft); border-color: var(--bt-danger-border); .kyc-status__icon { background: #FEE4E2; color: var(--bt-danger-strong); } }
+      &.is-info { background: var(--bt-blue-soft); border-color: var(--bt-blue-border); .kyc-status__icon { background: #DCE7FF; color: var(--bt-blue-strong); } } }
+    .kyc-status__icon { width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      mat-icon { font-size: 19px; width: 19px; height: 19px; } }
+    .kyc-status__txt { flex: 1; min-width: 0;
+      strong { display: block; font-size: 14px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 2px 0 0; font-size: 13px; color: var(--bt-text); line-height: 1.5; } }
+    .kyc-progress { font-size: 12px; font-weight: 600; color: var(--bt-muted); background: #fff; border: 1px solid var(--bt-border); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+
+    .kyc-step { background: #fff; border: 1px solid var(--bt-border); border-radius: 14px; padding: 16px 18px; box-shadow: var(--bt-shadow-xs);
+      &.is-missing { border-color: var(--bt-warning-border); box-shadow: 0 0 0 3px rgba(247, 144, 9, 0.12); } }
+    .kyc-step__head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px;
+      > div { flex: 1; min-width: 0; }
+      h4 { margin: 0; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 2px 0 0; font-size: 12.5px; color: var(--bt-muted); line-height: 1.5; } }
+    .kyc-step__num { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--bt-border-strong); color: var(--bt-muted);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 650; flex-shrink: 0;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; } }
+    .kyc-step.is-done .kyc-step__num { background: var(--bt-success); border-color: var(--bt-success); color: #fff; }
+    .kyc-count { font-size: 12px; font-weight: 600; color: var(--bt-muted); font-variant-numeric: tabular-nums; }
+    .kyc-step.is-done .kyc-count { color: var(--bt-success-strong); }
+
+    .kyc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .kyc-f { display: flex; flex-direction: column; gap: 6px; min-width: 0;
+      > span { font-size: 12.5px; font-weight: 600; color: var(--bt-ink); }
+      small { font-size: 12px; color: var(--bt-subtle); line-height: 1.45; } }
+    .req { font-style: normal; color: var(--bt-danger-strong); }
+    .kyc-input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--bt-border-strong);
+      background: #fff; font: inherit; font-size: 13.5px; color: var(--bt-ink);
+      &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
+      &[readonly] { background: var(--bt-surface-sunken); color: var(--bt-muted); } }
+
+    .kyc-otp { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bt-border); }
+    .kyc-otp__row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .kyc-otp__input { max-width: 150px; letter-spacing: 6px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .kyc-sim { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 12.5px;
+      background: var(--bt-warning-soft); border: 1px solid var(--bt-warning-border); color: var(--bt-warning-strong);
+      mat-icon { font-size: 16px; width: 16px; height: 16px; } }
+    .kyc-step__foot { margin-top: 14px; display: flex; justify-content: flex-end; }
+
+    .kyc-uploads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .kyc-up { position: relative; display: flex; flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; cursor: pointer;
+      border: 1.5px dashed var(--bt-border-strong); border-radius: 12px; background: #FAFBFC; font: inherit; text-align: left;
+      transition: border-color var(--bt-fast) var(--bt-ease), background var(--bt-fast) var(--bt-ease);
+      &:hover { border-color: var(--bt-blue); background: var(--bt-blue-soft); }
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
+      &.has-img { border-style: solid; border-color: var(--bt-border); background: #fff; }
+      &.is-missing { border-color: var(--bt-warning); background: var(--bt-warning-soft); }
+      img { width: 100%; height: 120px; object-fit: cover; display: block; border-bottom: 1px solid var(--bt-border); } }
+    .kyc-up__empty { height: 120px; display: flex; align-items: center; justify-content: center; color: var(--bt-subtle);
+      mat-icon { font-size: 30px; width: 30px; height: 30px; } }
+    .kyc-up__label { padding: 10px 12px;
+      strong { display: block; font-size: 13px; font-weight: 600; color: var(--bt-ink); }
+      small { display: block; font-size: 12px; color: var(--bt-blue-strong); font-weight: 500; margin-top: 1px; } }
+
+    .kyc-submit { position: sticky; bottom: 72px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-pop); }
+    .kyc-submit__txt { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; font-size: 12.5px; color: var(--bt-muted);
+      mat-icon { font-size: 17px; width: 17px; height: 17px; color: var(--bt-subtle); flex-shrink: 0; } }
+
+    @media (max-width: 900px) { .kyc-uploads { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 700px) { .kyc-grid { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 600px) {
-      .kyc-form { padding-bottom: 96px; }
-      .submit-row {
-        bottom: 64px;
-        margin-left: -4px;
-        margin-right: -4px;
-        padding: 12px 4px 16px;
-      }
-      .submit-row button {
-        width: 100%;
-      }
-    }
-    .upload-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 900px) { .upload-grid { grid-template-columns: 1fr; } }
-    .upload-card {
-      border: 1px dashed #d1d5db; border-radius: 10px; padding: 12px;
-      display: flex; flex-direction: column; gap: 10px; align-items: stretch;
-    }
-    .upload-card.field-missing { border-color: #f59e0b; background: #fffbeb; }
-    .preview img {
-      width: 100%; max-height: 120px; object-fit: cover; border-radius: 8px;
-      border: 1px solid #e5e7eb;
+      .kyc { padding-bottom: 96px; }
+      .kyc-submit { bottom: 64px; .bt-btn { width: 100%; } }
     }
   `],
 })
@@ -274,6 +281,31 @@ export class KycVerificationComponent implements OnChanges {
         || 'Dossier rejeté : corrigez vos documents et resoumettez. L\'accès missions reste bloqué.';
     }
     return 'Complétez le NINA, vérifiez votre téléphone et uploadez vos documents.';
+  }
+
+  get statusTone(): 'success' | 'warning' | 'danger' | 'info' {
+    const s = this.user?.kyc_status;
+    if (s === 'verified') return 'success';
+    if (s === 'rejected') return 'danger';
+    if (s === 'pending' && this.documentsComplete) return 'warning';
+    return 'info';
+  }
+
+  get docsCount(): number {
+    return [
+      this.idFrontFile || this.user?.has_id_card_front,
+      this.idBackFile || this.user?.has_id_card_back,
+      this.selfieFile || this.user?.has_selfie_verification,
+    ].filter(Boolean).length;
+  }
+
+  get docsReady(): boolean {
+    return this.docsCount === 3;
+  }
+
+  get stepsDone(): number {
+    const submitted = this.user?.kyc_status === 'pending' && this.documentsComplete;
+    return (this.user?.phone_verified ? 1 : 0) + (this.docsReady ? 1 : 0) + (submitted ? 1 : 0);
   }
 
   get documentsComplete(): boolean {

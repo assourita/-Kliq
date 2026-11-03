@@ -28,6 +28,9 @@ Voir aussi `../mises_a_jour_diagrammes.md` (changelog juillet 2026).
 | `10-deploiement.mmd` | Déploiement Render + local | Figure 3.10 |
 | `11-architecture-hybride.mmd` | Hybride FCFA + Sepolia | Figure 3.11 |
 | `12-flux-paiement.mmd` | Flux financier 95/5 | Figure 3.12 |
+| `13-architecture-3tiers.mmd` | Architecture 3-tiers + extensions | Figure 4.x |
+
+Narrations oral/écrit (UC, classes, 3-tiers) : [`../narrations_uc_classes_architecture_3tiers.md`](../narrations_uc_classes_architecture_3tiers.md).
 
 ## Conseils Word
 

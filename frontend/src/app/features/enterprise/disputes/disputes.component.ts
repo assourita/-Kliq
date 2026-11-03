@@ -189,7 +189,7 @@ interface DisputeDetail extends EnterpriseDispute {
     @media (max-width: 900px) { .layout.with-detail { grid-template-columns: 1fr; } }
     .loading { display: flex; justify-content: center; padding: 40px; }
     .dispute-card { padding: 16px 18px; margin-bottom: 12px; cursor: pointer; border: 1px solid transparent;
-      &:hover, &.active { border-color: #16a34a; box-shadow: 0 4px 12px rgba(22,163,74,0.12); }
+      &:hover, &.active { border-color: #2F6BFF; box-shadow: 0 4px 12px rgba(47, 107, 255,0.12); }
     }
     .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
       h3 { margin: 0; font-size: 16px; }
@@ -198,7 +198,7 @@ interface DisputeDetail extends EnterpriseDispute {
     .desc { font-size: 14px; color: #6b7280; margin: 0 0 8px; }
     .card-footer { display: flex; justify-content: space-between; align-items: center; }
     .date { font-size: 11px; color: #9ca3af; }
-    .detail-panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; position: sticky; top: 16px; max-height: calc(100vh - 100px); overflow: auto; }
+    .detail-panel { background: #fff; border: 1px solid #E6E8EE; border-radius: 18px; padding: 20px; position: sticky; top: 16px; max-height: calc(100vh - 100px); overflow: auto; }
     .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
       h2 { margin: 0; font-size: 18px; }
     }
@@ -209,7 +209,7 @@ interface DisputeDetail extends EnterpriseDispute {
       p { margin: 4px 0 0; font-size: 14px; color: #374151; }
     }
     .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-    .decision-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+    .decision-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
     .section h3 { margin: 0 0 10px; font-size: 15px; }
     .evidence-item { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f3f4f6;
       .sub { display: block; font-size: 12px; color: #9ca3af; }

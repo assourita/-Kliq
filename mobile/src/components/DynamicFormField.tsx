@@ -206,7 +206,7 @@ export function DynamicFormField({ field, value, onChange, error }: DynamicFormF
     try {
       const maxFiles = field.validation?.max_files || 8;
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsMultipleSelection: maxFiles > 1,
         selectionLimit: maxFiles,
         quality: 0.85,

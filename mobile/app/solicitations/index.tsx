@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View, Alert } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '../../src/context/AuthContext';
 import {
@@ -7,21 +7,30 @@ import {
   getMySolicitations,
   getSentSolicitations,
 } from '../../src/api/solicitations';
-import { SecondaryButton } from '../../src/components/buttons';
-import { Badge, Card, EmptyState, Loader } from '../../src/components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { PageHeader, TabBar } from '../../src/components/widgets';
+import { PageHeader } from '../../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  MissionThumb,
+  Panel,
+  SoftButton,
+  StatusPill,
+  type Tone,
+} from '../../src/components/premium';
 import { formatXOF } from '../../src/constants/africa';
-import { colors, spacing } from '../../src/constants/theme';
+import { colors, shadowSoft, spacing } from '../../src/constants/theme';
 import { ApiError } from '../../src/api/client';
 import type { MissionSolicitation } from '../../src/types';
 
-const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'default' }> = {
+const STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: 'En attente', tone: 'warning' },
   accepted: { label: 'Acceptée', tone: 'success' },
   rejected: { label: 'Refusée', tone: 'danger' },
-  cancelled: { label: 'Annulée', tone: 'default' },
-  expired: { label: 'Expirée', tone: 'default' },
+  cancelled: { label: 'Annulée', tone: 'neutral' },
+  expired: { label: 'Expirée', tone: 'neutral' },
 };
 
 type ProviderTab = 'pending' | 'accepted' | 'declined';
@@ -114,24 +123,19 @@ export default function SolicitationsScreen() {
     }
   };
 
-  if (loading) {
-    return (
-      <AppLayout>
-        <PageHeader title={pageTitle} />
-        <Loader />
-      </AppLayout>
-    );
-  }
+  const emptyText = isRecipient
+    ? 'Les demandes directes des clients apparaîtront ici.'
+    : 'Proposez une mission financée à un prestataire depuis « Attribuer une mission ».';
 
   return (
     <AppLayout scroll={false}>
       <PageHeader title={pageTitle} subtitle={pageSubtitle} />
 
       {isEnterprise ? (
-        <TabBar
+        <FilterChips
           value={enterpriseMode}
-          onChange={(id) => setEnterpriseMode(id as EnterpriseMode)}
-          tabs={[
+          onChange={setEnterpriseMode}
+          options={[
             { id: 'received', label: 'Reçues' },
             { id: 'sent', label: 'Envoyées' },
           ]}
@@ -139,92 +143,145 @@ export default function SolicitationsScreen() {
       ) : null}
 
       {isRecipient ? (
-        <TabBar
+        <FilterChips
           value={providerTab}
-          onChange={(id) => setProviderTab(id as ProviderTab)}
-          tabs={[
-            { id: 'pending', label: 'En attente', count: pending.length },
-            { id: 'accepted', label: 'Acceptées', count: accepted.length },
-            { id: 'declined', label: 'Refusées / expirées', count: declined.length },
+          onChange={setProviderTab}
+          options={[
+            { id: 'pending', label: `En attente · ${pending.length}` },
+            { id: 'accepted', label: `Acceptées · ${accepted.length}` },
+            { id: 'declined', label: `Refusées · ${declined.length}` },
           ]}
         />
       ) : (
-        <TabBar
+        <FilterChips
           value={clientTab}
-          onChange={(id) => setClientTab(id as ClientTab)}
-          tabs={[
-            { id: 'all', label: 'Toutes', count: items.length },
-            { id: 'pending', label: 'En attente', count: pending.length },
-            { id: 'accepted', label: 'Acceptées', count: accepted.length },
-            { id: 'declined', label: 'Refusées', count: declined.length },
+          onChange={setClientTab}
+          options={[
+            { id: 'all', label: `Toutes · ${items.length}` },
+            { id: 'pending', label: `En attente · ${pending.length}` },
+            { id: 'accepted', label: `Acceptées · ${accepted.length}` },
+            { id: 'declined', label: `Refusées · ${declined.length}` },
           ]}
         />
       )}
 
-      <FlatList
-        style={{ flex: 1 }}
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-        ListEmptyComponent={<EmptyState message="Aucune sollicitation dans cette catégorie" />}
-        renderItem={({ item }) => {
-          const st = STATUS[item.status] || { label: item.status, tone: 'default' as const };
-          const enterpriseName = (item as MissionSolicitation & { enterprise_name?: string }).enterprise_name;
-          return (
-            <Pressable
-              onPress={isRecipient ? () => router.push(`/solicitations/${item.id}`) : undefined}
-            >
-              <Card>
-                <View style={styles.top}>
-                  <Text style={styles.title} numberOfLines={2}>{item.mission_title}</Text>
-                  <Badge label={st.label} tone={st.tone} />
+      {loading ? (
+        <Loader />
+      ) : (
+        <FlatList
+          style={{ flex: 1 }}
+          data={filtered}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ paddingBottom: spacing.xl }}
+          refreshControl={(
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.primary}
+              onRefresh={() => { setRefreshing(true); load(); }}
+            />
+          )}
+          ListEmptyComponent={(
+            <Panel>
+              <PremiumEmpty
+                icon="paper-plane"
+                title="Aucune sollicitation ici"
+                text={emptyText}
+                actionLabel={isSender ? 'Attribuer une mission' : undefined}
+                onAction={isSender ? () => router.push('/providers') : undefined}
+              />
+            </Panel>
+          )}
+          renderItem={({ item }) => {
+            const st = STATUS[item.status] || { label: item.status, tone: 'neutral' as Tone };
+            const enterpriseName = (item as MissionSolicitation & { enterprise_name?: string }).enterprise_name;
+            const counterpart = isRecipient
+              ? item.client ? `De ${item.client.first_name} ${item.client.last_name}` : null
+              : item.provider
+                ? `À ${item.provider.first_name} ${item.provider.last_name}`
+                : enterpriseName ? `À ${enterpriseName}` : null;
+            return (
+              <Pressable
+                onPress={isRecipient
+                  ? () => router.push(`/solicitations/${item.id}`)
+                  : item.mission ? () => router.push(`/mission/${item.mission}`) : undefined}
+                style={({ pressed }) => [styles.card, shadowSoft, pressed && { opacity: 0.9 }]}
+              >
+                <View style={styles.head}>
+                  <MissionThumb title={item.mission_title} size={48} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.title} numberOfLines={2}>{item.mission_title}</Text>
+                    <Text style={styles.budget}>{formatXOF(item.mission_budget)}</Text>
+                  </View>
+                  <StatusPill label={st.label} tone={st.tone} />
                 </View>
-                <Text style={styles.budget}>{formatXOF(item.mission_budget)}</Text>
-                {isRecipient && item.client ? (
-                  <Text style={styles.meta}>De : {item.client.first_name} {item.client.last_name}</Text>
-                ) : null}
-                {isSender && item.provider ? (
-                  <Text style={styles.meta}>Pour : {item.provider.first_name} {item.provider.last_name}</Text>
-                ) : null}
-                {isSender && enterpriseName ? (
-                  <Text style={styles.meta}>Entreprise : {enterpriseName}</Text>
-                ) : null}
-                {item.pickup_address ? (
-                  <Text style={styles.meta} numberOfLines={1}>Départ : {item.pickup_address}</Text>
-                ) : null}
-                {item.message ? <Text style={styles.message}>{item.message}</Text> : null}
 
-                {isRecipient ? (
-                  <Text style={styles.detailLink}>Voir le détail pour accepter ou refuser ›</Text>
-                ) : item.mission ? (
-                  <Pressable onPress={() => router.push(`/mission/${item.mission}`)}>
-                    <Text style={styles.detailLink}>Voir la mission ›</Text>
-                  </Pressable>
-                ) : null}
+                <View style={styles.metaBox}>
+                  {counterpart ? (
+                    <View style={styles.metaLine}>
+                      <Ionicons name={isRecipient ? 'person' : 'paper-plane'} size={13} color={colors.textMuted} />
+                      <Text style={styles.meta} numberOfLines={1}>{counterpart}</Text>
+                    </View>
+                  ) : null}
+                  {item.pickup_address ? (
+                    <View style={styles.metaLine}>
+                      <Ionicons name="location-outline" size={13} color={colors.textMuted} />
+                      <Text style={styles.meta} numberOfLines={1}>{item.pickup_address}</Text>
+                    </View>
+                  ) : null}
+                </View>
 
-                {isSender && item.status === 'pending' ? (
-                  <View style={styles.actions}>
-                    <SecondaryButton
-                      label={acting === item.id ? '…' : 'Annuler'}
+                {item.message ? <Text style={styles.message} numberOfLines={3}>« {item.message} »</Text> : null}
+
+                <View style={styles.foot}>
+                  <Text style={styles.detailLink}>
+                    {isRecipient ? 'Ouvrir pour accepter ou refuser' : 'Voir la mission'}
+                  </Text>
+                  {isSender && item.status === 'pending' ? (
+                    <SoftButton
+                      label={acting === item.id ? 'Annulation…' : 'Annuler'}
+                      danger
+                      disabled={acting === item.id}
                       onPress={() => cancelClient(item)}
                     />
-                  </View>
-                ) : null}
-              </Card>
-            </Pressable>
-          );
-        }}
-      />
+                  ) : (
+                    <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+                  )}
+                </View>
+              </Pressable>
+            );
+          }}
+        />
+      )}
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-  title: { flex: 1, fontWeight: '700', fontSize: 16, color: colors.text },
-  budget: { fontWeight: '800', fontSize: 18, color: colors.accent, marginVertical: 6 },
-  meta: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  message: { marginTop: 8, color: colors.text, lineHeight: 20 },
-  detailLink: { marginTop: spacing.sm, color: colors.primary, fontWeight: '700', fontSize: 13 },
-  actions: { marginTop: spacing.sm },
+  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, marginBottom: spacing.sm },
+  head: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  title: { fontWeight: '800', fontSize: 14.5, color: colors.text, letterSpacing: -0.2 },
+  budget: { fontWeight: '800', fontSize: 15, color: colors.primary },
+  metaBox: { marginTop: 10, gap: 4 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  meta: { color: colors.textMuted, fontSize: 12.5, flex: 1 },
+  message: {
+    marginTop: 10,
+    color: colors.text,
+    fontSize: 13,
+    lineHeight: 19,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 14,
+    padding: 10,
+    fontStyle: 'italic',
+  },
+  foot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F0EFF6',
+  },
+  detailLink: { color: colors.primary, fontWeight: '800', fontSize: 12.5 },
 });

@@ -2,10 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatButtonModule } from '@angular/material/button';
 import { environment } from '../../../../environments/environment';
 
 interface TrendDay { day: string; created: number; completed: number; }
@@ -13,147 +10,175 @@ interface TrendDay { day: string; created: number; completed: number; }
 @Component({
   selector: 'app-admin-analytics',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, MatButtonModule],
+  imports: [CommonModule, RouterModule, MatIconModule],
   template: `
-    <div class="analytics-container">
-      <div class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1>Analytics</h1>
-          <p>Statistiques et rapports de la plateforme</p>
+          <span class="bt-eyebrow">Pilotage</span>
+          <h1>Statistiques</h1>
+          <p>Activité, volumes et fonds bloqués sur l'ensemble de la plateforme.</p>
         </div>
-        <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
+
+      <div class="bt-kpis" *ngIf="loading">
+        <div class="bt-kpi" *ngFor="let i of [1,2,3,4]"><div class="bt-skeleton an-sk"></div><div class="bt-skeleton an-sk an-sk--lg"></div></div>
       </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
+      <ng-container *ngIf="!loading && stats">
+        <section class="bt-kpis">
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>group</mat-icon> Utilisateurs</div>
+            <div class="bt-kpi__value">{{ stats.users?.total || 0 }}</div>
+            <div class="bt-kpi__hint">{{ stats.users?.clients || 0 }} clients · {{ stats.users?.providers || 0 }} prestataires</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>work_outline</mat-icon> Missions</div>
+            <div class="bt-kpi__value">{{ stats.missions?.total || 0 }}</div>
+            <div class="bt-kpi__hint">{{ stats.missions?.active || 0 }} actives · {{ stats.missions?.completed || 0 }} terminées</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>payments</mat-icon> Volume de paiements</div>
+            <div class="bt-kpi__value">{{ (stats.payments?.total_volume || 0) | number:'1.0-0' }}<small>XOF</small></div>
+            <div class="bt-kpi__hint">{{ (stats.payments?.this_month || 0) | number:'1.0-0' }} XOF ce mois</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>star_outline</mat-icon> Réputation moyenne</div>
+            <div class="bt-kpi__value">{{ (stats.reputation?.average_score || 0) | number:'1.0-1' }}<small>/100</small></div>
+            <div class="bt-kpi__hint">Score des prestataires notés</div>
+          </div>
+        </section>
 
-      <div class="analytics-grid" *ngIf="!loading && stats">
-        <mat-card class="analytics-card">
-          <mat-icon class="card-icon">people</mat-icon>
-          <h3>Utilisateurs</h3>
-          <p>{{ stats.users?.total }} total ({{ stats.users?.clients }} clients, {{ stats.users?.providers }} prestataires)</p>
-        </mat-card>
-        <mat-card class="analytics-card">
-          <mat-icon class="card-icon">assignment</mat-icon>
-          <h3>Missions</h3>
-          <p>{{ stats.missions?.total }} total · {{ stats.missions?.active }} actives · {{ stats.missions?.completed }} terminées</p>
-        </mat-card>
-        <mat-card class="analytics-card">
-          <mat-icon class="card-icon">payments</mat-icon>
-          <h3>Volume paiements</h3>
-          <p>{{ stats.payments?.total_volume | number:'1.0-0' }} XOF · {{ stats.payments?.this_month | number:'1.0-0' }} ce mois</p>
-        </mat-card>
-        <mat-card class="analytics-card">
-          <mat-icon class="card-icon">star</mat-icon>
-          <h3>Réputation</h3>
-          <p>Score moyen : {{ stats.reputation?.average_score | number:'1.1-1' }}/100</p>
-        </mat-card>
-      </div>
+        <section class="bt-panel an-fin" *ngIf="stats.finances as f">
+          <div class="an-fin__head">
+            <div>
+              <h2>Finances de la plateforme</h2>
+              <p>Montants calculés à partir des paiements et des cautions enregistrés.</p>
+            </div>
+            <span class="bt-badge bt-badge--warning" *ngIf="f.sandbox_mode">Mode simulation Mobile Money</span>
+          </div>
+          <div class="an-fin__grid">
+            <div class="an-fin__cell is-main">
+              <span>Fonds bloqués au total</span>
+              <strong>{{ (f.total_funds_blocked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <small>{{ f.active_in_progress_missions || 0 }} mission(s) en cours</small>
+            </div>
+            <div class="an-fin__cell">
+              <span>Escrow des missions</span>
+              <strong>{{ (f.escrow_locked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <small>{{ f.active_funded_missions || 0 }} mission(s) financée(s)</small>
+            </div>
+            <div class="an-fin__cell">
+              <span>Cautions prestataires</span>
+              <strong>{{ (f.provider_deposits_locked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <small>{{ (f.provider_deposits_available || 0) | number:'1.0-0' }} XOF disponibles</small>
+            </div>
+            <div class="an-fin__cell">
+              <span>Cautions entreprises</span>
+              <strong>{{ (f.enterprise_deposits_locked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <small>{{ (f.enterprise_deposits_available || 0) | number:'1.0-0' }} XOF disponibles</small>
+            </div>
+            <div class="an-fin__cell">
+              <span>Revenus (frais de service)</span>
+              <strong class="is-pos">{{ (f.platform_fees_total || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <small>{{ (f.platform_fees_this_month || 0) | number:'1.0-0' }} XOF ce mois</small>
+            </div>
+            <div class="an-fin__cell">
+              <span>Paiements en attente / échoués</span>
+              <strong>{{ f.payments_pending || 0 }} <em>/</em> <b [class.is-neg]="f.payments_failed">{{ f.payments_failed || 0 }}</b></strong>
+              <small>{{ f.escrow_transactions_pending || 0 }} transaction(s) blockchain en attente</small>
+            </div>
+          </div>
+        </section>
+      </ng-container>
 
-      <mat-card class="finance-card" *ngIf="!loading && stats?.finances">
-        <div class="finance-header">
-          <h2><mat-icon>account_balance</mat-icon> Finances plateforme</h2>
-          <span class="sandbox-badge" *ngIf="stats.finances.sandbox_mode">Mode simulation MM</span>
-        </div>
-        <div class="finance-grid">
-          <div class="finance-item highlight">
-            <span class="label">Revenus plateforme (frais 5 %)</span>
-            <strong>{{ stats.finances.platform_fees_total | number:'1.0-0' }} XOF</strong>
-            <small>{{ stats.finances.platform_fees_this_month | number:'1.0-0' }} XOF ce mois</small>
+      <section class="bt-panel" *ngIf="!loading">
+        <div class="an-trend__head">
+          <div>
+            <h2 class="bt-panel__title">Missions sur 30 jours</h2>
+            <p class="an-sub">{{ totalCreated }} créée(s) · {{ totalCompleted }} terminée(s)</p>
           </div>
-          <div class="finance-item">
-            <span class="label">Fonds escrow bloqués</span>
-            <strong>{{ stats.finances.escrow_locked | number:'1.0-0' }} XOF</strong>
-            <small>{{ stats.finances.active_funded_missions }} mission(s) financée(s)</small>
-          </div>
-          <div class="finance-item">
-            <span class="label">Cautions prestataires verrouillées</span>
-            <strong>{{ stats.finances.provider_deposits_locked | number:'1.0-0' }} XOF</strong>
-            <small>{{ stats.finances.provider_deposits_available | number:'1.0-0' }} XOF disponibles</small>
-          </div>
-          <div class="finance-item">
-            <span class="label">Cautions entreprises verrouillées</span>
-            <strong>{{ stats.finances.enterprise_deposits_locked | number:'1.0-0' }} XOF</strong>
-            <small>{{ stats.finances.enterprise_deposits_available | number:'1.0-0' }} XOF disponibles</small>
-          </div>
-          <div class="finance-item total">
-            <span class="label">Total fonds bloqués</span>
-            <strong>{{ stats.finances.total_funds_blocked | number:'1.0-0' }} XOF</strong>
-            <small>{{ stats.finances.active_in_progress_missions }} mission(s) en cours</small>
-          </div>
-          <div class="finance-item">
-            <span class="label">Paiements en attente / échoués</span>
-            <strong>{{ stats.finances.payments_pending }} / {{ stats.finances.payments_failed }}</strong>
-            <small>{{ stats.finances.escrow_transactions_pending }} tx blockchain en attente</small>
+          <div class="an-legend">
+            <span><i class="is-created"></i> Créées</span>
+            <span><i class="is-completed"></i> Terminées</span>
           </div>
         </div>
-      </mat-card>
-
-      <mat-card class="chart-card" *ngIf="!loading">
-        <h2>Tendances missions (30 jours)</h2>
-        <div class="trend-table" *ngIf="trends.length; else noTrends">
-          <div class="trend-row head"><span>Date</span><span>Créées</span><span>Terminées</span></div>
-          <div class="trend-row" *ngFor="let t of trends.slice(-14)">
-            <span>{{ t.day }}</span>
-            <span class="created">{{ t.created }}</span>
-            <span class="completed">{{ t.completed }}</span>
+        <ng-container *ngIf="trends.length; else noTrends">
+          <div class="an-chart" role="img" aria-label="Missions créées et terminées par jour">
+            <div class="an-col" *ngFor="let t of trends" [title]="t.day + ' — ' + t.created + ' créée(s), ' + t.completed + ' terminée(s)'">
+              <div class="an-bars">
+                <span class="is-created" [style.height.%]="pct(t.created)"></span>
+                <span class="is-completed" [style.height.%]="pct(t.completed)"></span>
+              </div>
+            </div>
           </div>
-        </div>
-        <ng-template #noTrends><p class="coming-soon">Pas encore de données sur cette période.</p></ng-template>
-      </mat-card>
+          <div class="an-axis">
+            <span>{{ trends[0].day }}</span>
+            <span>{{ trends[trends.length - 1].day }}</span>
+          </div>
+        </ng-container>
+        <ng-template #noTrends>
+          <div class="bt-empty">
+            <div class="bt-empty__icon"><mat-icon>insights</mat-icon></div>
+            <strong>Pas encore de données</strong>
+            <p>Les tendances apparaîtront dès les premières missions de la période.</p>
+          </div>
+        </ng-template>
+      </section>
     </div>
   `,
   styles: [`
-    .analytics-container { padding: 0; max-width: 1200px; margin: 0 auto; }
-    .page-header {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-      color: white; padding: 28px 32px; border-radius: 16px; margin-bottom: 24px;
-      display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;
-      h1 { margin: 0 0 8px 0; font-size: 24px; font-weight: 700; }
-      p { margin: 0; font-size: 14px; opacity: 0.9; }
-      button { color: #fff; border-color: rgba(255,255,255,0.5); }
+    .bt-page { gap: 16px; }
+    .an-sk { height: 10px; width: 50%; margin-bottom: 10px; }
+    .an-sk--lg { height: 20px; width: 35%; }
+
+    .an-fin__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px;
+      h2 { margin: 0; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 3px 0 0; font-size: 12.5px; color: var(--bt-muted); }
     }
-    .loading { display: flex; justify-content: center; padding: 40px; }
-    .analytics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-    .analytics-card {
-      padding: 24px; text-align: center;
-      .card-icon { font-size: 40px; width: 40px; height: 40px; color: #3CB371; margin-bottom: 12px; }
-      h3 { margin: 0 0 8px 0; font-size: 16px; color: #1f2937; }
-      p { margin: 0; color: #6b7280; font-size: 13px; line-height: 1.4; }
-    }
-    .chart-card { padding: 24px;
-      h2 { margin: 0 0 16px 0; color: #1f2937; font-size: 18px; }
-      .coming-soon { color: #9ca3af; font-style: italic; text-align: center; padding: 24px; }
-    }
-    .finance-card {
-      padding: 24px; margin-bottom: 24px;
-      .finance-header {
-        display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px;
-        h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px; color: #1f2937; }
-        .sandbox-badge {
-          background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-        }
-      }
-      .finance-grid {
-        display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-      }
-      .finance-item {
-        background: #f9fafb; border-radius: 12px; padding: 16px; border: 1px solid #e5e7eb;
-        .label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 6px; }
-        strong { display: block; font-size: 22px; color: #111827; }
-        small { display: block; margin-top: 6px; color: #9ca3af; font-size: 12px; }
-        &.highlight { background: #ecfdf5; border-color: #a7f3d0; strong { color: #047857; } }
-        &.total { background: #eff6ff; border-color: #bfdbfe; }
+    .an-fin__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--bt-border); border-radius: 12px; overflow: hidden; }
+    .an-fin__cell { padding: 14px 16px; border-right: 1px solid var(--bt-border); border-bottom: 1px solid var(--bt-border);
+      &:nth-child(3n) { border-right: none; }
+      &:nth-last-child(-n + 3) { border-bottom: none; }
+      > span { display: block; font-size: 12.5px; color: var(--bt-muted); }
+      strong { display: block; margin-top: 4px; font-size: 19px; font-weight: 650; color: var(--bt-ink); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+      em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--bt-subtle); }
+      b { font-weight: 650; }
+      small { display: block; margin-top: 2px; font-size: 12px; color: var(--bt-subtle); }
+      .is-pos { color: var(--bt-success-strong); }
+      .is-neg { color: var(--bt-danger-strong); }
+      &.is-main { background: var(--bt-navy-900);
+        > span, small, em { color: rgba(255, 255, 255, 0.7); }
+        strong { color: #fff; }
       }
     }
-    .trend-table { display: flex; flex-direction: column; gap: 4px; }
-    .trend-row {
-      display: grid; grid-template-columns: 1fr 80px 80px; gap: 12px; padding: 8px 12px; border-radius: 6px; font-size: 14px;
-      &.head { font-weight: 700; background: #f3f4f6; }
-      &:not(.head):nth-child(even) { background: #fafafa; }
-      .created { color: #3b82f6; font-weight: 600; }
-      .completed { color: #00b894; font-weight: 600; }
+
+    .an-trend__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px;
+      .bt-panel__title { margin-bottom: 0; }
     }
-    @media (max-width: 768px) { .analytics-grid { grid-template-columns: repeat(2, 1fr); } }
+    .an-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--bt-muted); }
+    .an-legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--bt-muted);
+      span { display: inline-flex; align-items: center; gap: 6px; }
+      i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    }
+    .is-created { background: var(--bt-blue); }
+    .is-completed { background: var(--bt-success); }
+    .an-chart { display: flex; align-items: flex-end; gap: 4px; height: 180px; padding: 8px 0; border-bottom: 1px solid var(--bt-border);
+      background-image: linear-gradient(to top, var(--bt-border) 1px, transparent 1px); background-size: 100% 45px; }
+    .an-col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; border-radius: 4px;
+      &:hover { background: rgba(47, 107, 255, 0.05); } }
+    .an-bars { display: flex; align-items: flex-end; gap: 2px; height: 100%; width: 100%; max-width: 18px;
+      span { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; } }
+    .an-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--bt-subtle); }
+
+    @media (max-width: 860px) {
+      .an-fin__grid { grid-template-columns: minmax(0, 1fr); }
+      .an-fin__cell { border-right: none !important; border-bottom: 1px solid var(--bt-border) !important;
+        &:last-child { border-bottom: none !important; } }
+    }
   `]
 })
 export class AdminAnalyticsComponent implements OnInit {
@@ -166,6 +191,33 @@ export class AdminAnalyticsComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
+  get totalCreated(): number {
+    return this.trends.reduce((sum, t) => sum + (t.created || 0), 0);
+  }
+
+  get totalCompleted(): number {
+    return this.trends.reduce((sum, t) => sum + (t.completed || 0), 0);
+  }
+
+  pct(value: number): number {
+    const max = Math.max(1, ...this.trends.map((t) => Math.max(t.created || 0, t.completed || 0)));
+    return ((value || 0) / max) * 100;
+  }
+
+  private fillDays(rows: TrendDay[]): TrendDay[] {
+    const byDay = new Map(rows.map((r) => [String(r.day).slice(0, 10), r]));
+    const out: TrendDay[] = [];
+    const today = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+      const row = byDay.get(key);
+      out.push({ day: label, created: row?.created || 0, completed: row?.completed || 0 });
+    }
+    return out;
+  }
+
   private h(): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('access_token')}` });
   }
@@ -176,7 +228,7 @@ export class AdminAnalyticsComponent implements OnInit {
       next: (d) => { this.stats = d; },
     });
     this.http.get<TrendDay[]>(`${this.apiUrl}/analytics/mission-trends/`, { headers: this.h() }).subscribe({
-      next: (t) => { this.trends = t; this.loading = false; },
+      next: (t) => { this.trends = this.fillDays(t || []); this.loading = false; },
       error: () => { this.loading = false; },
     });
   }

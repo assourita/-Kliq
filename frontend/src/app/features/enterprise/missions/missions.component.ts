@@ -298,10 +298,10 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
       align-items: center;
       gap: 14px;
       border: 1px solid #f3f4f6;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      box-shadow: var(--bt-shadow-soft);
     }
     .stat-icon {
-      width: 44px; height: 44px; border-radius: 12px;
+      width: 44px; height: 44px; border-radius: 18px;
       display: flex; align-items: center; justify-content: center;
       mat-icon { font-size: 22px; width: 22px; height: 22px; }
     }
@@ -317,7 +317,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     .filter-chip {
       padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid #e5e7eb;
+      border: 1px solid #E6E8EE;
       background: #fff;
       font-size: 13px;
       font-weight: 600;
@@ -347,7 +347,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     .field {
       padding: 10px 12px;
       border: 1px solid #d1d5db;
-      border-radius: 10px;
+      border-radius: 14px;
       font-size: 14px;
       background: #fff;
     }
@@ -401,7 +401,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
       mat-icon { font-size: 14px; width: 14px; height: 14px; }
       &.status-pending { background: #fef3c7; color: #92400e; }
       &.status-funded { background: #dbeafe; color: #1e40af; }
-      &.status-accepted { background: #ede9fe; color: #5b21b6; }
+      &.status-accepted { background: #E8EFFF; color: #5b21b6; }
       &.status-in_progress { background: #d1fae5; color: #065f46; }
       &.status-submitted { background: #cffafe; color: #155e75; }
       &.status-completed { background: #d1fae5; color: #065f46; }
@@ -445,9 +445,9 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     }
 
     .route {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
+      background: #F7F8FA;
+      border: 1px solid #E6E8EE;
+      border-radius: 18px;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
@@ -481,8 +481,8 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
       flex-direction: column;
       align-items: center;
       padding: 14px 18px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+      border-radius: 18px;
+      background: linear-gradient(135deg, #F3F6FF, #E8EFFF);
       mat-icon { color: #047857; font-size: 20px; width: 20px; height: 20px; }
       .amount { font-size: 20px; font-weight: 800; color: #111827; line-height: 1.1; }
       .currency { font-size: 11px; font-weight: 700; color: #047857; }
@@ -589,9 +589,9 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     .mode-toggle {
       display: flex; gap: 8px; margin-bottom: 12px;
       button {
-        border: 1px solid #e2e8f0; background: #fff; border-radius: 999px;
+        border: 1px solid #E6E8EE; background: #fff; border-radius: 999px;
         padding: 6px 14px; font-weight: 600; cursor: pointer; color: #64748b;
-        &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
+        &.active { background: #ecfdf5; border-color: #D6E2FF; color: #163FB0; }
       }
     }
     .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; }

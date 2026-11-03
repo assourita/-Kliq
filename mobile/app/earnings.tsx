@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { getStats } from '../src/api/missions';
 import { getPayments } from '../src/api/payments';
 import { getWalletTransactions, type WalletTransaction } from '../src/api/wallet';
-import { Badge, EmptyState, Loader } from '../src/components/ui';
+import { Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, StatGrid } from '../src/components/widgets';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  HeroCard,
+  InfoBanner,
+  ListRow,
+  Panel,
+  SectionHeader,
+  StatusPill,
+  type Tone,
+} from '../src/components/premium';
 import { formatXOF } from '../src/constants/africa';
-import { colors, spacing } from '../src/constants/theme';
 import type { MissionStats, Payment } from '../src/types';
 
 export default function EarningsScreen() {
@@ -41,13 +50,8 @@ export default function EarningsScreen() {
     load();
   }, [load]);
 
-  if (loading) {
-    return (
-      <AppLayout title="Mes revenus" showBack>
-        <Loader />
-      </AppLayout>
-    );
-  }
+  const dateLabel = (d: string) =>
+    new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
   return (
     <AppLayout
@@ -56,73 +60,83 @@ export default function EarningsScreen() {
       refreshing={refreshing}
       onRefresh={() => { setRefreshing(true); load(); }}
     >
-      <PageHeader
-        title="Mes revenus"
-        subtitle="Paiements reçus et historique wallet"
-        action={
-          <Pressable onPress={() => { setRefreshing(true); load(); }}>
-            <Text style={styles.refresh}>Actualiser</Text>
-          </Pressable>
-        }
-      />
+      {loading ? (
+        <Loader />
+      ) : (
+        <>
+          <HeroCard
+            icon="wallet"
+            label="Total gagné"
+            amount={formatXOF(stats?.total_earned ?? 0)}
+            caption="Versé après validation de chaque mission par le client"
+            actionLabel="Missions"
+            onAction={() => router.push('/(tabs)/available')}
+            stats={[
+              { icon: 'checkmark-done', value: stats?.completed_missions ?? 0, label: 'Terminées' },
+              { icon: 'flash', value: stats?.active_missions ?? 0, label: 'En cours' },
+              { icon: 'receipt', value: payments.length, label: 'Paiements' },
+            ]}
+          />
 
-      <StatGrid
-        items={[
-          { value: formatXOF(stats?.total_earned ?? 0), label: 'Total gagné (XOF)', tint: '#0f3460' },
-          { value: stats?.completed_missions ?? 0, label: 'Missions terminées', tint: colors.accent },
-          { value: stats?.active_missions ?? 0, label: 'En cours', tint: colors.info },
-          { value: walletTxs.length, label: 'Transactions wallet', tint: colors.warning },
-        ]}
-      />
+          <InfoBanner
+            icon="lock-closed"
+            text="Le montant d'une mission en cours reste bloqué en escrow et vous est versé dès que le client valide votre travail."
+          />
 
-      <SoftCard>
-        <Text style={styles.sectionTitle}>Paiements missions</Text>
-        {payments.length === 0 ? (
-          <EmptyState message="Aucun paiement pour le moment" />
-        ) : (
-          payments.map((p) => (
-            <View key={p.id} style={styles.txItem}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.txAmount}>+{formatXOF(p.provider_amount || p.amount)}</Text>
-                <Text style={styles.txMeta}>
-                  Mission · {new Date(p.created_at).toLocaleString('fr-FR')}
-                </Text>
-              </View>
-              <Badge label={p.status} tone="success" />
-            </View>
-          ))
-        )}
-      </SoftCard>
+          <SectionHeader title="Paiements reçus" />
+          <Panel style={{ paddingVertical: payments.length ? 2 : 14 }}>
+            {payments.length === 0 ? (
+              <PremiumEmpty
+                icon="cash"
+                title="Aucun paiement pour le moment"
+                text="Terminez votre première mission pour recevoir un paiement."
+                actionLabel="Trouver une mission"
+                onAction={() => router.push('/(tabs)/available')}
+              />
+            ) : (
+              payments.map((p, i) => (
+                <ListRow
+                  key={p.id}
+                  leading={<Avatar icon="arrow-down" size={40} />}
+                  title={`+${formatXOF(p.provider_amount || p.amount)}`}
+                  subtitle="Paiement de mission"
+                  meta={dateLabel(p.created_at)}
+                  pill={<StatusPill label="Reçu" tone="success" />}
+                  last={i === payments.length - 1}
+                  onPress={p.mission ? () => router.push(`/mission/${p.mission}`) : undefined}
+                />
+              ))
+            )}
+          </Panel>
 
-      <SoftCard>
-        <Text style={styles.sectionTitle}>Transactions wallet</Text>
-        {walletTxs.length === 0 ? (
-          <EmptyState message="Aucune transaction wallet" />
-        ) : (
-          walletTxs.map((t) => (
-            <View key={t.id} style={styles.txItem}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.txAmount}>{formatXOF(Number(t.amount))}</Text>
-                <Text style={styles.txMeta}>
-                  {t.description || t.transaction_type} · {new Date(t.created_at).toLocaleString('fr-FR')}
-                </Text>
-              </View>
-              <Badge label={t.status} tone="default" />
-            </View>
-          ))
-        )}
-      </SoftCard>
+          {walletTxs.length > 0 ? (
+            <>
+              <SectionHeader title="Mouvements du portefeuille" />
+              <Panel style={{ paddingVertical: 2 }}>
+                {walletTxs.map((t, i) => (
+                  <ListRow
+                    key={t.id}
+                    leading={<Avatar icon="swap-vertical" size={40} />}
+                    title={formatXOF(Number(t.amount))}
+                    subtitle={t.description || t.transaction_type}
+                    meta={dateLabel(t.created_at)}
+                    pill={<StatusPill label={TX_STATUS[t.status]?.label || t.status} tone={TX_STATUS[t.status]?.tone || 'neutral'} />}
+                    last={i === walletTxs.length - 1}
+                    chevron={false}
+                  />
+                ))}
+              </Panel>
+            </>
+          ) : null}
+        </>
+      )}
     </AppLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  refresh: { color: colors.primary, fontWeight: '700', fontSize: 13 },
-  sectionTitle: { fontWeight: '700', fontSize: 16, color: colors.text, marginBottom: spacing.sm },
-  txItem: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  txAmount: { fontWeight: '800', fontSize: 16, color: colors.primary },
-  txMeta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-});
+const TX_STATUS: Record<string, { label: string; tone: Tone }> = {
+  completed: { label: 'Effectué', tone: 'success' },
+  confirmed: { label: 'Confirmé', tone: 'success' },
+  pending: { label: 'En attente', tone: 'warning' },
+  failed: { label: 'Échoué', tone: 'danger' },
+};

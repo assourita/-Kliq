@@ -10,6 +10,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../../core/services/auth.service';
+import { BrandMarkComponent } from '../../../shared/components/brand/brand-mark.component';
+import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-aside.component';
 
 @Component({
   selector: 'app-verify-email',
@@ -18,101 +20,81 @@ import { AuthService } from '../../../core/services/auth.service';
     CommonModule, RouterModule, ReactiveFormsModule,
     MatFormFieldModule, MatInputModule, MatButtonModule,
     MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
+    BrandMarkComponent, AuthAsideComponent,
   ],
   template: `
-    <div class="auth-page">
-      <aside class="auth-brand">
-        <button mat-button class="back-btn" routerLink="/login">
-          <mat-icon>arrow_back</mat-icon> Connexion
-        </button>
-        <div class="brand-content">
-          <div class="logo">
-            <span class="logo-text">BlockTask</span>
-          </div>
-          <h1>Vérifiez votre email</h1>
-          <p>Un lien de confirmation a été envoyé à votre adresse. Cliquez dessus pour activer votre compte.</p>
+    <div class="au">
+      <main class="au-main">
+        <div class="au-top">
+          <a class="au-brand" routerLink="/"><bt-brand-mark [size]="28"></bt-brand-mark><span>BlockTask</span></a>
+          <a class="au-back" routerLink="/login"><mat-icon>arrow_back</mat-icon> Connexion</a>
         </div>
-      </aside>
 
-      <main class="auth-panel">
-        <div class="panel-inner">
-          <div class="loading-box" *ngIf="verifying">
-            <mat-spinner diameter="36"></mat-spinner>
-            <p>Vérification en cours…</p>
+        <div class="au-body">
+          <div class="au-card">
+            <ng-container *ngIf="verifying">
+              <h1 class="au-title">Vérification en cours…</h1>
+              <div class="bt-skeleton" style="height: 42px; margin-top: 28px; border-radius: 10px"></div>
+            </ng-container>
+
+            <ng-container *ngIf="verified">
+              <h1 class="au-title">Email confirmé</h1>
+              <div class="au-alert au-alert--success">
+                <mat-icon>check_circle</mat-icon>
+                <span>Votre compte est activé. Vous pouvez vous connecter.</span>
+              </div>
+              <div class="au-form">
+                <a class="au-submit" routerLink="/login" style="text-decoration: none">Se connecter</a>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="verifyFailed">
+              <h1 class="au-title">Lien non valide</h1>
+              <div class="au-alert au-alert--danger">
+                <mat-icon>error_outline</mat-icon>
+                <span><strong>{{ verifyError }}</strong> — renvoyez un nouvel email de vérification ci-dessous.</span>
+              </div>
+            </ng-container>
+
+            <ng-container *ngIf="!verifying && !verified">
+              <ng-container *ngIf="!verifyFailed">
+                <h1 class="au-title">Vérifiez votre email</h1>
+                <p class="au-sub">
+                  Un lien de confirmation a été envoyé<ng-container *ngIf="email"> à <strong>{{ email }}</strong></ng-container>.
+                  Cliquez dessus pour activer votre compte.
+                </p>
+                <div class="au-alert au-alert--info">
+                  <mat-icon>mail_outline</mat-icon>
+                  <span>Vous ne le trouvez pas ? Vérifiez vos courriers indésirables ou renvoyez l'email.</span>
+                </div>
+              </ng-container>
+
+              <form [formGroup]="form" (ngSubmit)="resend()" class="au-form" novalidate>
+                <div class="au-field">
+                  <label class="au-label" for="ve-email">Adresse email</label>
+                  <input id="ve-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email" />
+                </div>
+                <button type="submit" class="au-secondary" [disabled]="form.invalid || resending">
+                  <mat-spinner diameter="16" *ngIf="resending"></mat-spinner>
+                  {{ resending ? 'Envoi…' : 'Renvoyer l’email de vérification' }}
+                </button>
+              </form>
+            </ng-container>
+
+            <p class="au-switch">Déjà vérifié ? <a routerLink="/login">Se connecter</a></p>
           </div>
+        </div>
 
-          <div class="success-box" *ngIf="verified">
-            <mat-icon>mark_email_read</mat-icon>
-            <div>
-              <strong>Email confirmé !</strong>
-              <p>Votre compte est activé. Vous pouvez vous connecter.</p>
-              <button mat-raised-button class="submit-btn" routerLink="/login">Se connecter</button>
-            </div>
-          </div>
-
-          <ng-container *ngIf="!verifying && !verified && !verifyFailed">
-            <div class="panel-header">
-              <h2>Confirmez votre adresse</h2>
-              <p *ngIf="email">Email : <strong>{{ email }}</strong></p>
-            </div>
-
-            <div class="info-box">
-              <mat-icon>mail_outline</mat-icon>
-              <p>Ouvrez l'email BlockTask et cliquez sur le lien de confirmation. Vérifiez aussi vos spams.</p>
-            </div>
-
-            <form [formGroup]="form" (ngSubmit)="resend()" class="auth-form">
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Renvoyer à</mat-label>
-                <mat-icon matPrefix>email</mat-icon>
-                <input matInput formControlName="email" type="email">
-              </mat-form-field>
-              <button mat-stroked-button type="submit" [disabled]="form.invalid || resending">
-                <mat-spinner diameter="18" *ngIf="resending"></mat-spinner>
-                <span *ngIf="!resending">Renvoyer l'email</span>
-              </button>
-            </form>
-          </ng-container>
-
-          <div class="error-box" *ngIf="verifyFailed">
-            <mat-icon>error_outline</mat-icon>
-            <div>
-              <strong>{{ verifyError }}</strong>
-              <p>Demandez un nouvel email de vérification.</p>
-            </div>
-          </div>
+        <div class="au-foot">
+          <span>&copy; 2026 BlockTask</span>
+          <a routerLink="/help">Besoin d'aide ?</a>
         </div>
       </main>
+
+      <bt-auth-aside></bt-auth-aside>
     </div>
   `,
-  styles: [`
-    .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
-    .auth-brand {
-      background: linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-      color: #fff; padding: 2rem; display: flex; flex-direction: column;
-    }
-    .back-btn { color: rgba(255,255,255,0.85); align-self: flex-start; margin-bottom: 2rem; }
-    .logo { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
-    .logo-icon { font-size: 1.5rem; }
-    .logo-text { font-size: 1.4rem; font-weight: 800; color: #3CB371; }
-    .auth-brand h1 { font-size: 1.75rem; margin-bottom: 0.75rem; }
-    .auth-brand p { opacity: 0.85; line-height: 1.6; max-width: 360px; }
-    .auth-panel { display: flex; align-items: center; justify-content: center; padding: 2rem; background: #f4f6f9; }
-    .panel-inner { width: 100%; max-width: 420px; }
-    .panel-header h2 { font-size: 1.5rem; font-weight: 800; color: #1a1a2e; margin-bottom: 0.25rem; }
-    .panel-header p { color: #6b7280; margin-bottom: 1.5rem; }
-    .info-box, .success-box, .error-box, .loading-box {
-      display: flex; gap: 1rem; align-items: flex-start; padding: 1rem; border-radius: 12px; margin-bottom: 1rem;
-    }
-    .info-box { background: #ecfdf3; color: #065f46; }
-    .success-box { background: #ecfdf3; color: #065f46; }
-    .error-box { background: #fee2e2; color: #991b1b; }
-    .loading-box { flex-direction: column; align-items: center; color: #6b7280; }
-    .auth-form { display: flex; flex-direction: column; gap: 1rem; }
-    .full-width { width: 100%; }
-    .submit-btn { background: #3CB371 !important; color: #fff !important; }
-    @media (max-width: 768px) { .auth-page { grid-template-columns: 1fr; } .auth-brand { min-height: 200px; } }
-  `],
+  styles: [`:host { display: block; }`],
 })
 export class VerifyEmailComponent implements OnInit {
   email = '';

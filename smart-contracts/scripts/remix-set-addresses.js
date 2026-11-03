@@ -1,27 +1,29 @@
 /**
- * Enregistre les adresses copiées depuis Remix VM et propage vers backend/frontend.
+ * Enregistre les adresses copiées depuis Remix et propage vers backend/frontend.
  *
- * Usage (après chaque déploiement Remix) :
+ * Remix VM (éphémère, tests locaux uniquement) :
  *   npm run remix:addresses -- --escrow 0x... --reputation 0x... --litigation 0x...
- *   npm run remix:addresses          # mode interactif
  *
- * Puis redémarrer Django + ng serve.
+ * Remix → MetaMask → Sepolia (recommandé pour Render / prod testnet) :
+ *   npm run remix:addresses -- --network sepolia --escrow 0x... --reputation 0x... --litigation 0x...
+ *
+ * Puis redémarrer Django + rebuild frontend.
  */
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 const { spawnSync } = require("child_process");
 
-const deploymentPath = path.join(__dirname, "..", "deployments", "remix-vm.json");
-
 function parseArgs() {
   const args = process.argv.slice(2);
-  const out = { apply: true };
+  const out = { apply: true, network: "remix-vm" };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--escrow") out.escrow = args[++i];
     else if (a === "--reputation") out.reputation = args[++i];
     else if (a === "--litigation") out.litigation = args[++i];
+    else if (a === "--network") out.network = args[++i];
+    else if (a === "--sepolia") out.network = "sepolia";
     else if (a === "--no-apply") out.apply = false;
     else if (a === "--help" || a === "-h") out.help = true;
   }
@@ -32,13 +34,16 @@ function isAddress(v) {
   return /^0x[a-fA-F0-9]{40}$/.test(v || "");
 }
 
-function buildDeployment(escrow, reputation, litigation) {
+function buildDeployment(network, escrow, reputation, litigation) {
+  const isSepolia = network === "sepolia";
   return {
-    network: "Remix VM (Prague)",
-    chainId: null,
+    network: isSepolia ? "sepolia" : "Remix VM (Prague)",
+    chainId: isSepolia ? 11155111 : null,
     deployer: "",
     timestamp: new Date().toISOString(),
-    note: "Adresses locales à la session Remix — recopier après chaque redémarrage Remix",
+    note: isSepolia
+      ? "Déployé via Remix + MetaMask sur Sepolia"
+      : "Adresses locales à la session Remix VM — recopier après chaque redémarrage Remix",
     contracts: {
       EscrowContract: { address: escrow, envKey: "ESCROW_CONTRACT_ADDRESS" },
       ReputationContract: { address: reputation, envKey: "REPUTATION_CONTRACT_ADDRESS" },
@@ -63,7 +68,7 @@ function prompt(question) {
 
 async function promptAddresses() {
   console.log("\n📋 Collez les adresses depuis Remix → Deployed Contracts\n");
-  console.log("Ordre de déploiement Remix : Reputation → Escrow → Litigation (escrow en arg)\n");
+  console.log("Ordre Remix : Reputation → Escrow → Litigation (constructeur = adresse Escrow)\n");
 
   let escrow, reputation, litigation;
 
@@ -90,14 +95,17 @@ async function main() {
     console.log(`
 Usage:
   npm run remix:addresses
-  npm run remix:addresses -- --escrow 0x... --reputation 0x... --litigation 0x...
+  npm run remix:addresses -- --sepolia --escrow 0x... --reputation 0x... --litigation 0x...
 
 Options:
-  --no-apply   Enregistre remix-vm.json sans mettre à jour backend/frontend
+  --sepolia / --network sepolia   Enregistre deployments/sepolia.json (Render / MetaMask)
+  --network remix-vm              Session Remix locale (éphémère)
+  --no-apply                      N'applique pas backend/frontend
 `);
     process.exit(0);
   }
 
+  const network = args.network === "sepolia" ? "sepolia" : "remix-vm";
   let { escrow, reputation, litigation } = args;
 
   if (!escrow || !reputation || !litigation) {
@@ -118,18 +126,31 @@ Options:
     }
   }
 
-  const deployment = buildDeployment(escrow, reputation, litigation);
+  const deploymentPath = path.join(__dirname, "..", "deployments", `${network}.json`);
+  const deployment = buildDeployment(network, escrow, reputation, litigation);
+  fs.mkdirSync(path.dirname(deploymentPath), { recursive: true });
   fs.writeFileSync(deploymentPath, JSON.stringify(deployment, null, 2) + "\n");
-  console.log(`\n✅ deployments/remix-vm.json enregistré`);
+  console.log(`\n✅ deployments/${network}.json enregistré`);
 
   if (args.apply) {
-    const result = spawnSync("node", [path.join(__dirname, "apply-config.js"), "remix-vm"], {
+    const result = spawnSync("node", [path.join(__dirname, "apply-config.js"), network], {
       stdio: "inherit",
       cwd: path.join(__dirname, ".."),
     });
     if (result.status !== 0) process.exit(result.status || 1);
   } else {
-    console.log("   Lancez: npm run apply:remix");
+    console.log(`   Lancez: node scripts/apply-config.js ${network}`);
+  }
+
+  if (network === "sepolia") {
+    console.log("\n🔗 Vérifiez sur Etherscan:");
+    console.log(`   Escrow:     https://sepolia.etherscan.io/address/${escrow}`);
+    console.log(`   Reputation: https://sepolia.etherscan.io/address/${reputation}`);
+    console.log(`   Litigation: https://sepolia.etherscan.io/address/${litigation}`);
+    console.log("\n→ Copiez aussi ces adresses + BLOCKCHAIN_RELAYER_* dans Render.");
+  } else {
+    console.log("\n⚠️  Remix VM : adresses inutilisables sur Render (session navigateur uniquement).");
+    console.log("   Pour la prod testnet : redéployez avec Environment = Injected Provider (Sepolia).");
   }
 }
 

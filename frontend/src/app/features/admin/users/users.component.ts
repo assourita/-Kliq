@@ -796,7 +796,7 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
               this.stats.enterprises,
               users.filter(u => u.user_type === 'admin').length
             ],
-            backgroundColor: ['#3CB371', '#4ECDC4', '#6C5CE7', '#FF6B6B'],
+            backgroundColor: ['#2F6BFF', '#0B1B3F', '#9DB8FF', '#8A93A5'],
             borderWidth: 2,
             borderColor: '#fff'
           }]
@@ -817,7 +817,7 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
           datasets: [{
             label: 'Comptes',
             data: [active, inactive],
-            backgroundColor: ['#3CB371', '#FF6B6B'],
+            backgroundColor: ['#12B76A', '#F04438'],
             borderRadius: 8,
             borderWidth: 0
           }]
@@ -842,7 +842,7 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
           datasets: [{
             label: 'Utilisateurs',
             data: kycKeys.map(k => users.filter(u => u.kyc_status === k).length),
-            backgroundColor: ['#94a3b8', '#FFD93D', '#3CB371', '#FF6B6B', '#4ECDC4'],
+            backgroundColor: ['#D5D9E2', '#F79009', '#12B76A', '#F04438', '#8A93A5'],
             borderRadius: 8,
             borderWidth: 0
           }]

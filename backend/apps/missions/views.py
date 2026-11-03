@@ -3,6 +3,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
+from decimal import Decimal
+
 from django.db.models import Q, Count, Avg, Sum
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
@@ -23,6 +25,11 @@ from .permissions import IsMissionOwner, IsMissionProvider, CanApplyToMission
 from apps.users.permissions import HasKycPlatformAccess
 from apps.users.roles import get_effective_role
 from apps.users.employee_helpers import primary_employee
+
+MEDIA_EDITABLE_STATUSES = (
+    Mission.Status.DRAFT, Mission.Status.PENDING,
+    Mission.Status.FUNDED, Mission.Status.ACCEPTED,
+)
 
 
 def _accept_application(mission, application, changed_by):
@@ -311,6 +318,8 @@ class MissionViewSet(viewsets.ModelViewSet):
         mission = self.get_object()
         if mission.client_id != request.user.id:
             return Response({'error': 'Seul le client peut ajouter des médias à cette mission.'}, status=403)
+        if mission.status not in MEDIA_EDITABLE_STATUSES:
+            return Response({'error': 'Les photos ne peuvent plus être modifiées pour cette mission.'}, status=400)
 
         upload = request.FILES.get('file')
         if not upload:
@@ -334,6 +343,9 @@ class MissionViewSet(viewsets.ModelViewSet):
                 )
                 if allowed and mime and not ok:
                     return Response({'error': f'Type de fichier non autorisé ({mime}).'}, status=400)
+        max_files = (field_def.validation or {}).get('max_files', 8) if field_def else 8
+        if mission.media_files.filter(field_name=field_name).count() >= max_files:
+            return Response({'error': f'{max_files} fichiers maximum pour « {label or field_name} ».'}, status=400)
 
         media = MissionMedia.objects.create(
             mission=mission,
@@ -350,6 +362,21 @@ class MissionViewSet(viewsets.ModelViewSet):
             MissionMediaSerializer(media, context={'request': request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=['delete'], url_path=r'media/(?P<media_id>[0-9a-f-]+)')
+    def delete_media(self, request, pk=None, media_id=None):
+        """Suppression d'une photo/document par le client, tant que la mission n'a pas démarré."""
+        mission = self.get_object()
+        if mission.client_id != request.user.id:
+            return Response({'error': 'Seul le client peut supprimer ces médias.'}, status=403)
+        if mission.status not in MEDIA_EDITABLE_STATUSES:
+            return Response({'error': 'Les photos ne peuvent plus être modifiées pour cette mission.'}, status=400)
+        media = mission.media_files.filter(id=media_id).first()
+        if not media:
+            return Response({'error': 'Média introuvable.'}, status=404)
+        media.file.delete(save=False)
+        media.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
     
     @action(detail=False, methods=['get'])
     def available(self, request):
@@ -1193,9 +1220,13 @@ class MissionViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def expire_decision(self, request, pk=None):
         """
-        Décision client après expiration de l'échéance (prestataire assigné).
+        Décision client quand l'échéance est dépassée.
         action: continue | cancel
         new_deadline: requis si action=continue (ISO 8601)
+
+        - financée sans prestataire : cancel = remboursement immédiat
+        - prestataire assigné, non démarrée : cancel = remboursement + caution restituée moins la pénalité
+        - en cours : cancel = demande d'annulation soumise au prestataire (litige s'il refuse)
         """
         mission = self.get_object()
 
@@ -1210,19 +1241,38 @@ class MissionViewSet(viewsets.ModelViewSet):
             )
 
         from .services import (
+            LATE_DEPOSIT_PENALTY_RATE,
             cancel_mission_with_refunds,
             continue_expired_mission,
-            DISPUTE_REQUIRED_STATUSES,
+            request_late_cancellation,
         )
 
-        if mission.status in DISPUTE_REQUIRED_STATUSES:
+        if mission.status == Mission.Status.SUBMITTED:
             return Response(
                 {
-                    'error': 'Mission en cours — ouvrez un litige pour annuler.',
+                    'error': 'Des preuves ont été soumises — validez la mission ou ouvrez un litige.',
                     'dispute_required': True,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        if action_type == 'cancel' and mission.status == Mission.Status.IN_PROGRESS:
+            result = request_late_cancellation(
+                mission,
+                requested_by=request.user,
+                reason=request.data.get('reason', ''),
+            )
+            if not result.get('ok'):
+                return Response(
+                    {'error': result.get('error'), 'dispute_required': result.get('dispute_required', False)},
+                    status=400,
+                )
+            mission.refresh_from_db()
+            return Response({
+                'status': 'Demande d\'annulation envoyée au prestataire',
+                'cancel_request_due_at': result['due_at'],
+                'mission': MissionDetailSerializer(mission, context={'request': request}).data,
+            })
 
         if action_type == 'continue':
             new_deadline_raw = request.data.get('new_deadline')
@@ -1255,23 +1305,62 @@ class MissionViewSet(viewsets.ModelViewSet):
                 'mission': MissionDetailSerializer(mission, context={'request': request}).data,
             })
 
-        # cancel
+        # cancel (mission non démarrée)
+        if mission.deadline >= timezone.now() and not mission.expiry_decision_pending:
+            return Response({'error': 'L\'échéance n\'est pas encore dépassée'}, status=400)
+
+        no_provider = not mission.provider_id and not mission.assigned_enterprise_id
         reason = request.data.get(
             'reason',
-            'Mission annulée par le client après expiration de l\'échéance',
+            (
+                'Échéance dépassée sans prestataire — remboursement demandé par le client'
+                if no_provider
+                else 'Mission non démarrée avant l\'échéance — annulée par le client'
+            ),
         )
         result = cancel_mission_with_refunds(
             mission,
             changed_by=request.user,
             reason=reason,
-            new_status=Mission.Status.CANCELLED,
+            new_status=Mission.Status.EXPIRED if no_provider else Mission.Status.CANCELLED,
+            deposit_penalty_rate=Decimal('0') if no_provider else LATE_DEPOSIT_PENALTY_RATE,
         )
         if not result.get('ok'):
             return Response({'error': result.get('error')}, status=400)
         return Response({
             'status': 'Mission annulée',
             'client_refund': result.get('client_refund'),
+            'refund_failed': result.get('refund_failed', False),
             'deposit_refunded': result.get('deposit_refunded'),
+            'deposit_penalty': result.get('deposit_penalty'),
+        })
+
+    @action(detail=True, methods=['post'])
+    def respond_cancel(self, request, pk=None):
+        """Réponse du prestataire à une demande d'annulation pour retard. accept: bool, message: str"""
+        mission = self.get_object()
+        from .services import respond_late_cancellation
+
+        accept = request.data.get('accept')
+        if isinstance(accept, str):
+            accept = accept.strip().lower() in ('1', 'true', 'yes', 'oui')
+        if accept is None:
+            return Response({'error': 'accept requis (true ou false)'}, status=400)
+
+        result = respond_late_cancellation(
+            mission,
+            responder=request.user,
+            accept=bool(accept),
+            message=request.data.get('message', ''),
+        )
+        if not result.get('ok'):
+            return Response({'error': result.get('error')}, status=400)
+        mission.refresh_from_db()
+        return Response({
+            'status': 'Annulation acceptée' if result.get('accepted') else 'Annulation refusée — litige ouvert',
+            'accepted': result.get('accepted'),
+            'dispute_id': result.get('dispute_id'),
+            'mission': MissionDetailSerializer(mission, context={'request': request}).data,
         })
     
     @action(detail=True, methods=['post'])

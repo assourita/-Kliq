@@ -1,398 +1,256 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
+import { RouterModule, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { MatGridListModule } from '@angular/material/grid-list';
-import { MatBadgeModule } from '@angular/material/badge';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Observable } from 'rxjs';
-import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { AuthService, User } from '../../../core/services/auth.service';
-import { AdminService, AdminStats, AdminActivity } from '../../../core/services/admin.service';
-import { Chart, registerables } from 'chart.js';
-Chart.register(...registerables);
+import { AdminService, AdminStats, AdminActivity, AdminFinances } from '../../../core/services/admin.service';
+import { formatXOF } from '../../../core/constants/africa.constants';
+import { DonutChartComponent, DonutSlice } from '../../../shared/components/premium/premium.components';
+
+interface QueueItem {
+  label: string;
+  hint: string;
+  count: number;
+  icon: string;
+  tone: 'warning' | 'danger' | 'info';
+  link: string;
+}
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatGridListModule,
-    MatBadgeModule,
-    MatProgressSpinnerModule,
-    FormsModule
-  ],
+  imports: [CommonModule, RouterModule, MatIconModule, FormsModule, DonutChartComponent],
   template: `
-    <div class="dashboard-container">
-
-      <!-- Welcome -->
-      <div class="welcome-section">
-        <div class="welcome-text">
-          <h1>👑 Administration</h1>
-          <p>Bonjour {{ (currentUser$ | async)?.first_name || 'Admin' }} — voici le tableau de bord BlockTask</p>
+    <div class="bt-page">
+      <header class="bt-page-head">
+        <div>
+          <span class="bt-eyebrow">Console d'administration</span>
+          <h1>Vue d'ensemble</h1>
+          <p>{{ today | date: 'EEEE d MMMM y' }} · Bonjour {{ (currentUser$ | async)?.first_name || '' }}</p>
         </div>
-        <div class="welcome-search">
-          <div class="search-input-wrap">
-            <mat-icon class="search-icon">search</mat-icon>
-            <input
-              type="text"
-              class="search-input"
-              placeholder="Rechercher un utilisateur, une mission..."
-              [(ngModel)]="searchQuery"
-              (keyup.enter)="onSearch()"
-            />
-            <button class="search-btn" (click)="onSearch()" *ngIf="searchQuery">
-              <mat-icon>arrow_forward</mat-icon>
-            </button>
-          </div>
+        <div class="bt-page-head__actions">
+          <form class="bt-search" (submit)="$event.preventDefault(); onSearch()" role="search">
+            <mat-icon>search</mat-icon>
+            <input type="text" [(ngModel)]="searchQuery" name="q" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" />
+          </form>
+        </div>
+      </header>
+
+      <div class="bt-banner is-alert" *ngIf="finances?.sandbox_mode">
+        <div class="bt-banner__icon"><mat-icon>science</mat-icon></div>
+        <div>
+          <strong>Paiements en mode test</strong>
+          <span>Les encaissements Mobile Money sont simulés : aucun fonds réel ne circule sur la plateforme.</span>
         </div>
       </div>
 
-      <!-- Loading -->
-      <div class="loading-container" *ngIf="loading">
-        <mat-spinner diameter="40"></mat-spinner>
-        <p>Chargement...</p>
+      <!-- Indicateurs d'activité -->
+      <div class="bt-kpis" *ngIf="!loading; else kpiSkeleton">
+        <a class="bt-kpi" routerLink="/admin/users">
+          <div class="bt-kpi__label"><mat-icon>group</mat-icon> Utilisateurs</div>
+          <div class="bt-kpi__value">{{ stats.total_users | number }}</div>
+          <div class="bt-kpi__hint">{{ stats.total_clients }} clients · {{ stats.total_providers }} prestataires · {{ stats.total_enterprises }} entreprises</div>
+        </a>
+        <a class="bt-kpi" routerLink="/admin/missions">
+          <div class="bt-kpi__label"><mat-icon>inventory_2</mat-icon> Missions</div>
+          <div class="bt-kpi__value">{{ stats.total_missions | number }}</div>
+          <div class="bt-kpi__hint">{{ stats.active_missions }} actives · {{ stats.completed_missions }} terminées</div>
+        </a>
+        <a class="bt-kpi" routerLink="/admin/kyc">
+          <div class="bt-kpi__label"><mat-icon>verified_user</mat-icon> KYC en attente</div>
+          <div class="bt-kpi__value">{{ stats.pending_kyc }}</div>
+          <div class="bt-kpi__hint">Identités à vérifier</div>
+        </a>
+        <a class="bt-kpi" routerLink="/admin/disputes">
+          <div class="bt-kpi__label"><mat-icon>gavel</mat-icon> Litiges ouverts</div>
+          <div class="bt-kpi__value">{{ stats.pending_disputes }}</div>
+          <div class="bt-kpi__hint">Paiements suspendus</div>
+        </a>
       </div>
+      <ng-template #kpiSkeleton>
+        <div class="bt-skeleton" style="height: 92px; border-radius: 14px"></div>
+      </ng-template>
 
-      <!-- KPI row -->
-      <div class="kpi-row" *ngIf="!loading">
-        <div class="kpi-card" routerLink="/admin/users">
-          <div class="kpi-icon users"><mat-icon>people</mat-icon></div>
-          <div class="kpi-body">
-            <span class="kpi-value">{{ stats.total_users }}</span>
-            <span class="kpi-label">Utilisateurs</span>
-            <span class="kpi-sub">{{ stats.total_clients }} clients · {{ stats.total_providers }} prestataires</span>
+      <div class="grid">
+        <!-- Fonds sous gestion -->
+        <section class="bt-panel funds" *ngIf="finances; else financesEmpty" aria-labelledby="funds-title">
+          <div class="funds__head">
+            <div>
+              <span class="funds__label" id="funds-title">Fonds bloqués sur la plateforme</span>
+              <div class="funds__total">{{ xof(finances.total_funds_blocked) }}</div>
+            </div>
+            <a class="bt-btn bt-btn--sm" routerLink="/admin/blockchain">Journal escrow <mat-icon>chevron_right</mat-icon></a>
           </div>
-        </div>
-        <div class="kpi-card" routerLink="/admin/missions">
-          <div class="kpi-icon missions"><mat-icon>assignment</mat-icon></div>
-          <div class="kpi-body">
-            <span class="kpi-value">{{ stats.total_missions }}</span>
-            <span class="kpi-label">Missions</span>
-            <span class="kpi-sub">{{ stats.active_missions }} actives · {{ stats.completed_missions }} terminées</span>
-          </div>
-        </div>
-        <div class="kpi-card" routerLink="/admin/kyc">
-          <div class="kpi-icon pending"><mat-icon>pending_actions</mat-icon></div>
-          <div class="kpi-body">
-            <span class="kpi-value">{{ stats.pending_kyc }}</span>
-            <span class="kpi-label">KYC en attente</span>
-            <span class="kpi-sub">Vérifications en cours</span>
-          </div>
-        </div>
-        <div class="kpi-card" routerLink="/admin/disputes">
-          <div class="kpi-icon disputes"><mat-icon>gavel</mat-icon></div>
-          <div class="kpi-body">
-            <span class="kpi-value">{{ stats.pending_disputes }}</span>
-            <span class="kpi-label">Litiges</span>
-            <span class="kpi-sub">À résoudre</span>
-          </div>
-        </div>
-      </div>
 
-      <!-- Charts row 1 -->
-      <div class="charts-row" *ngIf="!loading">
-        <div class="chart-card">
-          <div class="chart-title"><mat-icon>donut_large</mat-icon> Répartition utilisateurs</div>
-          <div class="chart-wrap"><canvas id="usersDonut"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-title"><mat-icon>verified_user</mat-icon> Statut KYC</div>
-          <div class="chart-wrap"><canvas id="kycBar"></canvas></div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-title"><mat-icon>assignment</mat-icon> Missions</div>
-          <div class="chart-wrap"><canvas id="missionsBar"></canvas></div>
-        </div>
-      </div>
+          <div class="funds__bar" aria-hidden="true">
+            <i class="is-escrow" [style.flex]="num(finances.escrow_locked) || 0"></i>
+            <i class="is-provider" [style.flex]="num(finances.provider_deposits_locked) || 0"></i>
+            <i class="is-enterprise" [style.flex]="num(finances.enterprise_deposits_locked) || 0"></i>
+          </div>
 
-      <!-- Recent Activity -->
-      <mat-card class="activity-card" *ngIf="recentActivity.length > 0">
-        <mat-card-header>
-          <mat-card-title>Activité récente</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <div class="activity-list">
-            <div class="activity-item" *ngFor="let activity of recentActivity">
-              <div class="activity-icon" [class]="activity.type">
-                <mat-icon>{{ activity.icon }}</mat-icon>
-              </div>
-              <div class="activity-content">
-                <p class="activity-text">{{ activity.text }}</p>
-                <span class="activity-time">{{ activity.time }}</span>
-              </div>
+          <dl class="funds__rows">
+            <div><dt><i class="is-escrow"></i> Escrow des missions</dt><dd>{{ xof(finances.escrow_locked) }}</dd></div>
+            <div><dt><i class="is-provider"></i> Cautions prestataires bloquées</dt><dd>{{ xof(finances.provider_deposits_locked) }}</dd></div>
+            <div><dt><i class="is-enterprise"></i> Cautions entreprises bloquées</dt><dd>{{ xof(finances.enterprise_deposits_locked) }}</dd></div>
+          </dl>
+
+          <div class="funds__meta">
+            <div>
+              <span>Volume encaissé ce mois</span>
+              <strong>{{ xof(finances.payment_volume_this_month) }}</strong>
+            </div>
+            <div>
+              <span>Commissions ce mois</span>
+              <strong>{{ xof(finances.platform_fees_this_month) }}</strong>
+            </div>
+            <div>
+              <span>Commissions cumulées</span>
+              <strong>{{ xof(finances.platform_fees_total) }}</strong>
             </div>
           </div>
-        </mat-card-content>
-      </mat-card>
+        </section>
+        <ng-template #financesEmpty>
+          <section class="bt-panel">
+            <div class="bt-empty">
+              <div class="bt-empty__icon"><mat-icon>account_balance</mat-icon></div>
+              <strong>Données financières indisponibles</strong>
+              <p>L'API de statistiques n'a pas renvoyé de données financières.</p>
+            </div>
+          </section>
+        </ng-template>
+
+        <!-- File de traitement -->
+        <section class="bt-panel queue" aria-labelledby="queue-title">
+          <div class="bt-section-head">
+            <h2 id="queue-title">À traiter</h2>
+          </div>
+          <a class="queue__row" *ngFor="let q of queue" [routerLink]="q.link" [class.is-zero]="!q.count">
+            <span class="queue__icon" [attr.data-tone]="q.count ? q.tone : 'neutral'"><mat-icon>{{ q.icon }}</mat-icon></span>
+            <span class="queue__body">
+              <strong>{{ q.label }}</strong>
+              <small>{{ q.hint }}</small>
+            </span>
+            <span class="queue__count">{{ q.count }}</span>
+            <mat-icon class="queue__chev">chevron_right</mat-icon>
+          </a>
+        </section>
+      </div>
+
+      <div class="grid grid--even">
+        <section class="bt-panel">
+          <h3 class="bt-panel__title">Répartition des comptes</h3>
+          <bt-donut [slices]="userSlices" [centerTop]="'' + stats.total_users" centerBottom="comptes"></bt-donut>
+        </section>
+        <section class="bt-panel">
+          <h3 class="bt-panel__title">État des missions</h3>
+          <bt-donut [slices]="missionSlices" [centerTop]="'' + stats.total_missions" centerBottom="missions"></bt-donut>
+        </section>
+      </div>
+
+      <section class="bt-panel" aria-labelledby="activity-title">
+        <div class="bt-section-head">
+          <h2 id="activity-title">Journal d'activité</h2>
+        </div>
+        <ul class="feed" *ngIf="recentActivity.length; else noActivity">
+          <li *ngFor="let a of recentActivity">
+            <span class="feed__icon" [attr.data-type]="a.type"><mat-icon>{{ a.icon }}</mat-icon></span>
+            <span class="feed__text">{{ a.text }}</span>
+            <time>{{ a.time_display || a.time }}</time>
+          </li>
+        </ul>
+        <ng-template #noActivity>
+          <p class="muted">Aucune activité récente.</p>
+        </ng-template>
+      </section>
     </div>
   `,
   styles: [`
-    .dashboard-container {
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      max-width: 1400px;
-      margin: 0 auto;
+    :host { display: block; }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; }
+    .grid--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .funds { padding: 20px 22px; }
+    .funds__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .funds__label { font-size: 13px; color: var(--bt-muted); font-weight: 500; }
+    .funds__total { margin-top: 4px; font-size: 30px; font-weight: 650; letter-spacing: -0.03em; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+
+    .funds__bar { display: flex; gap: 3px; height: 10px; margin: 18px 0 14px; border-radius: 999px; overflow: hidden; background: #EEF0F3; }
+    .funds__bar i { display: block; min-width: 0; }
+
+    .is-escrow { background: var(--bt-navy-900); }
+    .is-provider { background: var(--bt-blue); }
+    .is-enterprise { background: #7FA6FF; }
+
+    .funds__rows { margin: 0; display: flex; flex-direction: column; }
+    .funds__rows div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--bt-border); font-size: 13.5px; }
+    .funds__rows dt { display: flex; align-items: center; gap: 8px; color: var(--bt-text); }
+    .funds__rows dt i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .funds__rows dd { margin: 0; font-weight: 600; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+
+    .funds__meta {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      margin: 14px -22px -20px; padding: 14px 22px; border-top: 1px solid var(--bt-border); background: #FAFBFC;
+      border-radius: 0 0 14px 14px;
+      span { display: block; font-size: 12px; color: var(--bt-muted); }
+      strong { display: block; margin-top: 2px; font-size: 15px; font-weight: 650; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
     }
 
-    .loading-container {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 40px;
-      gap: 16px;
-      color: #ebf8e8;
+    .queue { padding: 16px 12px 8px; }
+    .queue .bt-section-head { padding: 0 8px; }
+    .queue__row {
+      display: flex; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 10px;
+      text-decoration: none; color: inherit;
+      transition: background var(--bt-fast) var(--bt-ease);
+      &:hover { background: #FAFBFC; }
+      &.is-zero { opacity: 0.6; }
     }
+    .queue__icon {
+      width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &[data-tone='warning'] { background: var(--bt-warning-soft); color: var(--bt-warning-strong); }
+      &[data-tone='danger'] { background: var(--bt-danger-soft); color: var(--bt-danger-strong); }
+      &[data-tone='info'] { background: var(--bt-blue-soft); color: var(--bt-blue-strong); }
+      &[data-tone='neutral'] { background: var(--bt-surface-sunken); color: var(--bt-subtle); }
+    }
+    .queue__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .queue__body strong { font-size: 13.5px; font-weight: 600; color: var(--bt-ink); }
+    .queue__body small { font-size: 12px; color: var(--bt-muted); }
+    .queue__count { font-size: 15px; font-weight: 650; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+    .queue__chev { font-size: 18px; width: 18px; height: 18px; color: var(--bt-subtle); }
 
+    .feed { list-style: none; margin: 0; padding: 0; }
+    .feed li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bt-border); font-size: 13.5px; }
+    .feed li:first-child { border-top: none; }
+    .feed__icon {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bt-surface-sunken); color: var(--bt-muted);
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
+      &[data-type='dispute'] { background: var(--bt-danger-soft); color: var(--bt-danger-strong); }
+      &[data-type='kyc'] { background: var(--bt-warning-soft); color: var(--bt-warning-strong); }
+      &[data-type='mission'] { background: var(--bt-blue-soft); color: var(--bt-blue-strong); }
+    }
+    .feed__text { flex: 1; min-width: 0; color: var(--bt-text); }
+    .feed time { font-size: 12px; color: var(--bt-subtle); white-space: nowrap; }
+    .muted { margin: 0; color: var(--bt-muted); font-size: 13px; }
 
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
     }
-
-    .stat-card {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 20px;
+    @media (max-width: 760px) {
+      .grid--even { grid-template-columns: minmax(0, 1fr); }
+      .funds__meta { grid-template-columns: minmax(0, 1fr); }
+      .feed time { display: none; }
     }
-
-    .stat-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .stat-icon.users { background: #dbeafe; color: #2563eb; }
-    .stat-icon.missions { background: #d1fae5; color: #059669; }
-    .stat-icon.pending { background: #fef3c7; color: #d97706; }
-    .stat-icon.disputes { background: #fee2e2; color: #dc2626; }
-
-    .stat-content {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .stat-value {
-      font-size: 24px;
-      font-weight: 700;
-      color: #1f3721;
-    }
-
-    .stat-label {
-      font-size: 14px;
-      color: #6b7280;
-    }
-
-    .stat-sublabel {
-      font-size: 12px;
-      color: #9ca3af;
-      margin-top: 2px;
-    }
-
-    .quick-actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }
-
-    .action-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 16px 24px;
-      font-weight: 500;
-      background: #3CB371 !important;
-      color: white !important;
-      position: relative;
-    }
-
-    .badge {
-      background: #ef4444;
-      color: white;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 12px;
-      margin-left: 8px;
-    }
-
-    .activity-card {
-      .activity-list {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .activity-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 12px;
-        border-radius: 8px;
-        background: #f9fafb;
-      }
-
-      .activity-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .activity-icon.user { background: #dbeafe; color: #2563eb; }
-      .activity-icon.kyc { background: #fef3c7; color: #d97706; }
-      .activity-icon.mission { background: #d1fae5; color: #059669; }
-      .activity-icon.dispute { background: #fee2e2; color: #dc2626; }
-
-      .activity-content {
-        flex: 1;
-      }
-
-      .activity-text {
-        margin: 0 0 4px 0;
-        font-size: 14px;
-        color: #374151;
-      }
-
-      .activity-time {
-        font-size: 12px;
-        color: #9ca3af;
-      }
-    }
-
-    /* KPI */
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-    }
-    .kpi-card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      border: 1px solid #eee;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-      cursor: pointer;
-      transition: box-shadow 0.2s, transform 0.2s;
-    }
-    .kpi-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.1); transform: translateY(-2px); }
-    .kpi-icon {
-      width: 48px; height: 48px; border-radius: 12px;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .kpi-icon.users    { background: #dbeafe; color: #2563eb; }
-    .kpi-icon.missions { background: #d1fae5; color: #059669; }
-    .kpi-icon.pending  { background: #fef3c7; color: #d97706; }
-    .kpi-icon.disputes { background: #fee2e2; color: #dc2626; }
-    .kpi-body { display: flex; flex-direction: column; }
-    .kpi-value { font-size: 26px; font-weight: 700; color: #1a1a2e; line-height: 1; }
-    .kpi-label { font-size: 13px; color: #6b7280; margin-top: 4px; font-weight: 500; }
-    .kpi-sub   { font-size: 11px; color: #9ca3af; margin-top: 2px; }
-
-    /* Search */
-    .welcome-section {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-      color: white;
-      padding: 28px 32px;
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
-    .welcome-text h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; }
-    .welcome-text p  { margin: 0; font-size: 14px; opacity: 0.8; }
-
-    .welcome-search { flex: 1; min-width: 260px; max-width: 420px; }
-    .search-input-wrap {
-      display: flex;
-      align-items: center;
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.25);
-      border-radius: 12px;
-      padding: 8px 14px;
-      gap: 8px;
-      transition: background 0.2s, border-color 0.2s;
-    }
-    .search-input-wrap:focus-within {
-      background: rgba(255,255,255,0.18);
-      border-color: #3CB371;
-    }
-    .search-icon { color: rgba(255,255,255,0.6); font-size: 20px; width: 20px; height: 20px; flex-shrink: 0; }
-    .search-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #fff;
-      font-size: 14px;
-      &::placeholder { color: rgba(255,255,255,0.5); }
-    }
-    .search-btn {
-      background: #3CB371;
-      border: none;
-      border-radius: 8px;
-      width: 30px; height: 30px;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      mat-icon { color: #fff; font-size: 18px; width: 18px; height: 18px; }
-    }
-
-    /* Charts */
-    .charts-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 20px;
-    }
-    .chart-card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 20px;
-      border: 1px solid #eee;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    }
-    .chart-title {
-      display: flex; align-items: center; gap: 8px;
-      font-size: 14px; font-weight: 700; color: #1a1a2e; margin-bottom: 16px;
-    }
-    .chart-wrap { height: 220px; position: relative; }
-
-    @media (max-width: 900px) {
-      .kpi-row { grid-template-columns: repeat(2, 1fr); }
-      .charts-row { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 600px) {
-      .kpi-row { grid-template-columns: 1fr 1fr; }
-    }
-  `]
+  `],
 })
-export class AdminDashboardComponent implements OnInit, AfterViewInit {
+export class AdminDashboardComponent implements OnInit {
   currentUser$: Observable<User | null>;
   loading = true;
-  private charts: Chart[] = [];
   searchQuery = '';
+  today = new Date();
 
   stats: AdminStats = {
     total_users: 0,
@@ -403,25 +261,81 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit {
     pending_kyc: 0,
     pending_disputes: 0,
     active_missions: 0,
-    completed_missions: 0
+    completed_missions: 0,
   };
-  
+  finances: AdminFinances | null = null;
+  queue: QueueItem[] = [];
+  userSlices: DonutSlice[] = [];
+  missionSlices: DonutSlice[] = [];
   recentActivity: AdminActivity[] = [];
 
   constructor(
     private authService: AuthService,
     private adminService: AdminService,
-    private router: Router
+    private router: Router,
   ) {
     this.currentUser$ = this.authService.currentUser$;
   }
 
   ngOnInit(): void {
-    this.loadStats();
-    this.loadActivity();
+    this.adminService.getStats().subscribe({
+      next: (stats) => {
+        this.stats = stats;
+        this.buildSlices();
+        this.buildQueue();
+        this.loading = false;
+      },
+      error: () => { this.loading = false; },
+    });
+    this.adminService.getFinances().subscribe({
+      next: (f) => {
+        this.finances = f;
+        this.buildQueue();
+      },
+      error: () => { this.finances = null; },
+    });
+    this.adminService.getRecentActivity().subscribe({
+      next: (activity) => { this.recentActivity = activity; },
+      error: () => {},
+    });
   }
 
-  ngAfterViewInit(): void {}
+  private buildSlices(): void {
+    const s = this.stats;
+    const others = Math.max(0, s.total_users - s.total_clients - s.total_providers - s.total_enterprises);
+    this.userSlices = [
+      { label: 'Clients', value: s.total_clients, color: '#0B1B3F' },
+      { label: 'Prestataires', value: s.total_providers, color: '#2F6BFF' },
+      { label: 'Entreprises', value: s.total_enterprises, color: '#7FA6FF' },
+      { label: 'Administrateurs', value: others, color: '#D5D9E2' },
+    ];
+    const other = Math.max(0, s.total_missions - s.active_missions - s.completed_missions - s.pending_disputes);
+    this.missionSlices = [
+      { label: 'Actives', value: s.active_missions, color: '#2F6BFF' },
+      { label: 'Terminées', value: s.completed_missions, color: '#12B76A' },
+      { label: 'En litige', value: s.pending_disputes, color: '#F04438' },
+      { label: 'Autres', value: other, color: '#D5D9E2' },
+    ];
+  }
+
+  private buildQueue(): void {
+    const f = this.finances;
+    this.queue = [
+      { label: 'Litiges à arbitrer', hint: 'Fonds gelés en attente de décision', count: this.stats.pending_disputes, icon: 'gavel', tone: 'danger', link: '/admin/disputes' },
+      { label: 'Vérifications KYC', hint: 'Pièces d\'identité à contrôler', count: this.stats.pending_kyc, icon: 'verified_user', tone: 'warning', link: '/admin/kyc' },
+      { label: 'Paiements échoués', hint: 'Encaissements à analyser', count: f?.payments_failed ?? 0, icon: 'error_outline', tone: 'danger', link: '/admin/blockchain' },
+      { label: 'Paiements en attente', hint: 'Confirmation opérateur attendue', count: f?.payments_pending ?? 0, icon: 'hourglass_top', tone: 'warning', link: '/admin/blockchain' },
+      { label: 'Opérations escrow en attente', hint: 'Dépôts ou libérations non confirmés', count: f?.escrow_transactions_pending ?? 0, icon: 'lock_clock', tone: 'info', link: '/admin/blockchain' },
+    ];
+  }
+
+  num(v: number | string | null | undefined): number {
+    return Number(v || 0);
+  }
+
+  xof(v: number | string | null | undefined): string {
+    return formatXOF(Number(v || 0));
+  }
 
   onSearch(): void {
     if (this.searchQuery.trim()) {
@@ -429,91 +343,4 @@ export class AdminDashboardComponent implements OnInit, AfterViewInit {
       this.searchQuery = '';
     }
   }
-
-  loadStats(): void {
-    this.adminService.getStats().subscribe({
-      next: (stats) => {
-        this.stats = stats;
-        this.loading = false;
-        setTimeout(() => this.renderCharts(), 150);
-      },
-      error: () => { this.loading = false; }
-    });
-  }
-
-  loadActivity(): void {
-    this.adminService.getRecentActivity().subscribe({
-      next: (activity) => { this.recentActivity = activity; },
-      error: () => {}
-    });
-  }
-
-  renderCharts(): void {
-    this.charts.forEach(c => c.destroy());
-    this.charts = [];
-
-    const el1 = document.getElementById('usersDonut') as HTMLCanvasElement;
-    if (el1) {
-      this.charts.push(new Chart(el1, {
-        type: 'doughnut',
-        data: {
-          labels: ['Clients', 'Prestataires', 'Entreprises', 'Admins'],
-          datasets: [{
-            data: [
-              this.stats.total_clients,
-              this.stats.total_providers,
-              this.stats.total_enterprises,
-              Math.max(0, this.stats.total_users - this.stats.total_clients - this.stats.total_providers - this.stats.total_enterprises)
-            ],
-            backgroundColor: ['#3CB371', '#4ECDC4', '#6C5CE7', '#FF6B6B'],
-            borderWidth: 2, borderColor: '#fff'
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } } }
-      }));
-    }
-
-    const el2 = document.getElementById('kycBar') as HTMLCanvasElement;
-    if (el2) {
-      this.charts.push(new Chart(el2, {
-        type: 'bar',
-        data: {
-          labels: ['En attente', 'Vérifiés', 'Rejetés'],
-          datasets: [{
-            label: 'KYC',
-            data: [this.stats.pending_kyc, 0, 0],
-            backgroundColor: ['#FFD93D', '#3CB371', '#FF6B6B'],
-            borderRadius: 8, borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-        }
-      }));
-    }
-
-    const el3 = document.getElementById('missionsBar') as HTMLCanvasElement;
-    if (el3) {
-      this.charts.push(new Chart(el3, {
-        type: 'bar',
-        data: {
-          labels: ['Total', 'Actives', 'Terminées', 'Litiges'],
-          datasets: [{
-            label: 'Missions',
-            data: [this.stats.total_missions, this.stats.active_missions, this.stats.completed_missions, this.stats.pending_disputes],
-            backgroundColor: ['#6C5CE7', '#3CB371', '#4ECDC4', '#FF6B6B'],
-            borderRadius: 8, borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-        }
-      }));
-    }
-  }
 }
-

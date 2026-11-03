@@ -17,11 +17,13 @@ import { getPaymentMethods } from '../../../src/api/payments';
 import { sendLocation } from '../../../src/api/tracking';
 import { useAuth } from '../../../src/context/AuthContext';
 import { PrimaryButton, SecondaryButton } from '../../../src/components/buttons';
-import { Card, Loader } from '../../../src/components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { Loader } from '../../../src/components/ui';
 import { AppLayout } from '../../../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../../../src/components/widgets';
+import { PageHeader } from '../../../src/components/widgets';
+import { HeroCard, Panel, SecureBanner } from '../../../src/components/premium';
 import { DEFAULT_PHONE_PREFIX, formatXOF, MOBILE_MONEY_OPERATORS } from '../../../src/constants/africa';
-import { colors, radius, spacing } from '../../../src/constants/theme';
+import { colors, spacing } from '../../../src/constants/theme';
 import { ApiError } from '../../../src/api/client';
 import type { Mission, Operator } from '../../../src/types';
 
@@ -179,34 +181,28 @@ export default function MissionDepositScreen() {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        <PageHeader
-          title="Déposer la caution"
-          subtitle={mission.title}
+        <PageHeader title="Déposer la caution" subtitle={mission.title} />
+
+        <HeroCard
+          icon="shield-checkmark"
+          label="Caution requise"
+          amount={formatXOF(required)}
+          caption="Bloquée pendant la mission, libérée à sa validation"
+          stats={[
+            { icon: 'wallet', value: formatXOF(balance), label: 'Votre solde' },
+            { icon: 'card', value: needsTopUp ? formatXOF(topUpValue) : '0 FCFA', label: 'À payer' },
+          ]}
         />
 
-        <View style={styles.summaryRow}>
-          <Card style={styles.summaryCard}>
-            <Text style={styles.summaryLabel}>Caution requise</Text>
-            <Text style={styles.summaryValue}>{formatXOF(required)}</Text>
-          </Card>
-          <Card style={styles.summaryCard}>
-            <Text style={styles.summaryLabel}>Votre solde</Text>
-            <Text style={[styles.summaryValue, needsTopUp && styles.insufficient]}>
-              {formatXOF(balance)}
-            </Text>
-          </Card>
-        </View>
-
         {needsTopUp ? (
-          <SoftCard style={styles.mmCard}>
+          <Panel>
             <Text style={styles.sectionTitle}>Paiement Mobile Money</Text>
             <Text style={styles.mmHint}>
-              Solde insuffisant — un paiement de {formatXOF(topUpValue)} minimum sera débité
-              de votre compte {operator === 'orange' ? 'Orange Money' : 'Moov Money'} pour alimenter
-              la caution, puis la mission {isEnterprise ? 'sera confirmée' : 'démarrera automatiquement'}.
+              Votre solde est insuffisant : {formatXOF(topUpValue)} minimum seront débités pour alimenter la caution,
+              puis la mission {isEnterprise ? 'sera confirmée' : 'démarrera automatiquement'}.
             </Text>
 
-            <Text style={styles.fieldLabel}>Montant à payer (XOF)</Text>
+            <Text style={styles.fieldLabel}>Montant à payer</Text>
             <TextInput
               style={styles.input}
               keyboardType="numeric"
@@ -216,17 +212,19 @@ export default function MissionDepositScreen() {
 
             <Text style={styles.fieldLabel}>Opérateur</Text>
             <View style={styles.ops}>
-              {MOBILE_MONEY_OPERATORS.map((op) => (
-                <Pressable
-                  key={op.id}
-                  style={[styles.opBtn, operator === op.id && styles.opBtnActive]}
-                  onPress={() => setOperator(op.id)}
-                >
-                  <Text style={[styles.opText, operator === op.id && styles.opTextActive]}>
-                    {op.name}
-                  </Text>
-                </Pressable>
-              ))}
+              {MOBILE_MONEY_OPERATORS.map((op) => {
+                const on = operator === op.id;
+                return (
+                  <Pressable
+                    key={op.id}
+                    style={[styles.opBtn, on && { borderColor: op.color, backgroundColor: `${op.color}14` }]}
+                    onPress={() => setOperator(op.id)}
+                  >
+                    <View style={[styles.opDot, { backgroundColor: op.color }]} />
+                    <Text style={[styles.opText, on && { color: colors.text }]}>{op.name}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             <Text style={styles.fieldLabel}>Numéro Mobile Money</Text>
@@ -234,11 +232,12 @@ export default function MissionDepositScreen() {
               style={styles.input}
               keyboardType="phone-pad"
               placeholder={`${DEFAULT_PHONE_PREFIX} 70 00 00 00`}
+              placeholderTextColor="#A3A3B8"
               value={phone}
               onChangeText={setPhone}
             />
 
-            <Text style={styles.fieldLabel}>Code OTP (test : 1234)</Text>
+            <Text style={styles.fieldLabel}>Code de confirmation</Text>
             <TextInput
               style={styles.input}
               keyboardType="number-pad"
@@ -246,24 +245,27 @@ export default function MissionDepositScreen() {
               onChangeText={setOtp}
               maxLength={6}
             />
-          </SoftCard>
+            <Text style={styles.otpHint}>Mode test : 1234</Text>
+          </Panel>
         ) : (
-          <SoftCard>
-            <Text style={styles.okBalance}>
-              ✓ Solde suffisant — la caution sera bloquée depuis votre compte BlockTask.
-            </Text>
-          </SoftCard>
+          <SecureBanner
+            title="Solde suffisant"
+            text="La caution sera bloquée depuis votre solde BlockTask, sans nouveau paiement."
+          />
         )}
 
         {!isEnterprise ? (
-          <Pressable style={styles.consentRow} onPress={() => setGpsConsent((v) => !v)}>
+          <Pressable style={[styles.consentRow, gpsConsent && styles.consentRowOn]} onPress={() => setGpsConsent((v) => !v)}>
             <View style={[styles.checkbox, gpsConsent && styles.checkboxOn]}>
-              {gpsConsent ? <Text style={styles.checkMark}>✓</Text> : null}
+              {gpsConsent ? <Ionicons name="checkmark" size={15} color="#fff" /> : null}
             </View>
-            <Text style={styles.consentText}>
-              J'accepte de partager ma position GPS en temps réel avec le client jusqu'à la
-              fin de la mission (remise des preuves et validation).
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.consentTitle}>Partage de position</Text>
+              <Text style={styles.consentText}>
+                J'accepte de partager ma position GPS en temps réel avec le client jusqu'à la fin de la mission
+                (remise des preuves et validation).
+              </Text>
+            </View>
           </Pressable>
         ) : null}
 
@@ -292,70 +294,61 @@ export default function MissionDepositScreen() {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xl + 80 },
-  summaryRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  summaryCard: { flex: 1, alignItems: 'center', paddingVertical: spacing.lg },
-  summaryLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase' },
-  summaryValue: { fontSize: 20, fontWeight: '800', color: colors.text, marginTop: 4 },
-  insufficient: { color: colors.danger },
-  mmCard: { marginBottom: spacing.md },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  mmHint: {
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 20,
-    marginBottom: spacing.md,
-    backgroundColor: '#f0faf4',
-    padding: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  fieldLabel: { fontWeight: '600', color: colors.text, marginBottom: 6, marginTop: 4 },
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginBottom: 4 },
+  mmHint: { fontSize: 12.5, color: colors.textMuted, lineHeight: 18, marginBottom: spacing.sm },
+  fieldLabel: { fontWeight: '700', color: colors.text, fontSize: 13, marginBottom: 7, marginTop: spacing.sm },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    marginBottom: spacing.sm,
+    borderWidth: 1.5,
+    borderColor: '#ECEAF5',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    marginBottom: 4,
     backgroundColor: colors.surface,
     color: colors.text,
+    fontSize: 15,
   },
-  ops: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
+  ops: { flexDirection: 'row', gap: spacing.sm },
   opBtn: {
     flex: 1,
-    padding: spacing.sm,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#ECEAF5',
+    backgroundColor: colors.surface,
   },
-  opBtnActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  opText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  opTextActive: { color: colors.primary },
-  okBalance: { fontSize: 14, color: '#065f46', lineHeight: 20 },
+  opDot: { width: 10, height: 10, borderRadius: 5 },
+  opText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  otpHint: { fontSize: 11.5, color: colors.textMuted },
   consentRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
+    gap: 12,
     marginBottom: spacing.lg,
-    padding: spacing.md,
-    backgroundColor: '#fffbeb',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: '#fcd34d',
+    padding: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#ECEAF5',
   },
+  consentRowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 8,
     borderWidth: 2,
-    borderColor: colors.primary,
+    borderColor: '#C9C3F5',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
+    marginTop: 1,
   },
-  checkboxOn: { backgroundColor: colors.primary },
-  checkMark: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  consentText: { flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 },
+  checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  consentTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text, marginBottom: 2 },
+  consentText: { fontSize: 12.5, color: colors.textMuted, lineHeight: 18 },
   actions: { gap: spacing.sm, marginBottom: spacing.md },
   footerNote: { fontSize: 12, color: colors.textMuted, textAlign: 'center', lineHeight: 18 },
 });

@@ -293,12 +293,16 @@ class MobileMoneyService:
         payment.save(update_fields=['metadata'])
 
         from apps.notifications.services import notify_mission_event
-        notify_mission_event(
-            payment.mission,
-            'cancelled',
-            payment.client,
-            'Remboursement reçu',
-            f'Vous avez été remboursé de {amount} {payment.currency} pour « {payment.mission.title} ».',
-        )
+        try:
+            notify_mission_event(
+                payment.mission,
+                'cancelled',
+                payment.client,
+                'Remboursement reçu',
+                f'Vous avez été remboursé de {amount} {payment.currency} pour « {payment.mission.title} ».',
+            )
+        except Exception:
+            # L'argent est rendu : une notification en échec ne doit pas annuler le remboursement
+            logger.exception('Notification de remboursement impossible (paiement %s)', payment.id)
 
         return {'transaction_id': tx_id, 'amount': str(amount), 'sandbox': True}

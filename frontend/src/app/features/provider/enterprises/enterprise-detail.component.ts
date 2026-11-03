@@ -215,49 +215,49 @@ type MissionFilter = 'all' | 'in_progress' | 'completed' | 'other';
   styles: [`
     .page { max-width: 920px; margin: 0 auto; padding: 24px; padding-bottom: 56px; }
     .back {
-      display: inline-flex; align-items: center; gap: 4px; color: #64748b; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 4px; color: #5B6475; text-decoration: none;
       font-size: 13px; font-weight: 600; margin-bottom: 16px;
       mat-icon { font-size: 18px; width: 18px; height: 18px; }
-      &:hover { color: #16a34a; }
+      &:hover { color: #2F6BFF; }
     }
     .loading { display: flex; justify-content: center; padding: 48px; }
 
     .hero {
       display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap;
-      padding: 20px; border: 1px solid #e2e8f0; border-radius: 16px;
-      background: linear-gradient(180deg, #f0fdf4 0%, #fff 55%);
+      padding: 20px; border: 1px solid #E6E8EE; border-radius: 16px;
+      background: linear-gradient(180deg, #F5F8FF 0%, #fff 55%);
       margin-bottom: 16px;
     }
     .avatar, .avatar-img { width: 64px; height: 64px; border-radius: 14px; flex-shrink: 0; }
     .avatar {
-      background: #16a34a; color: #fff; font-weight: 700; font-size: 18px;
+      background: #2F6BFF; color: #fff; font-weight: 700; font-size: 18px;
       display: flex; align-items: center; justify-content: center;
     }
-    .avatar-img { object-fit: cover; border: 1px solid #e2e8f0; }
+    .avatar-img { object-fit: cover; border: 1px solid #E6E8EE; }
     .hero-text { flex: 1; min-width: 200px; }
-    h1 { margin: 0 0 4px; font-size: 24px; color: #0f172a; }
-    .role { margin: 0; font-size: 14px; color: #334155; font-weight: 600;
-      span { font-weight: 500; color: #64748b; }
+    h1 { margin: 0 0 4px; font-size: 24px; color: #101828; }
+    .role { margin: 0; font-size: 14px; color: #344054; font-weight: 600;
+      span { font-weight: 500; color: #5B6475; }
     }
-    .meta { margin: 4px 0 0; font-size: 12px; color: #94a3b8; }
+    .meta { margin: 4px 0 0; font-size: 12px; color: #8A93A5; }
 
     .stats {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;
     }
     .stat {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;
+      background: #fff; border: 1px solid #E6E8EE; border-radius: 18px; padding: 14px;
       text-align: center;
-      strong { display: block; font-size: 22px; color: #0f172a; }
-      span { font-size: 12px; color: #64748b; }
+      strong { display: block; font-size: 22px; color: #101828; }
+      span { font-size: 12px; color: #5B6475; }
     }
 
     .section { margin-bottom: 24px; }
     .section.payroll-cta {
       display: flex; justify-content: space-between; gap: 16px; align-items: center;
-      flex-wrap: wrap; border: 1px solid #e2e8f0; background: #f8fafc;
-      border-radius: 12px; padding: 16px 18px;
+      flex-wrap: wrap; border: 1px solid #E6E8EE; background: #F7F8FA;
+      border-radius: 18px; padding: 16px 18px;
       h2 { margin: 0 0 6px; }
-      p { margin: 0; color: #64748b; font-size: 13px; }
+      p { margin: 0; color: #5B6475; font-size: 13px; }
     }
     .section-head {
       display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center;
@@ -266,34 +266,34 @@ type MissionFilter = 'all' | 'in_progress' | 'completed' | 'other';
     }
     h2 {
       display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
-      font-size: 16px; color: #0f172a;
-      mat-icon { color: #16a34a; }
+      font-size: 16px; color: #101828;
+      mat-icon { color: #2F6BFF; }
     }
     .filters { display: flex; flex-wrap: wrap; gap: 6px; }
     .filters button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+      border: 1px solid #E6E8EE; background: #fff; color: #5B6475;
       border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-      &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
+      &.active { background: var(--bt-blue-soft); border-color: var(--bt-blue-border); color: var(--bt-blue-strong); }
     }
 
     .info-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;
     }
     .info-block {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;
-      h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
-      p { margin: 0 0 4px; font-size: 13px; color: #475569; line-height: 1.45; }
-      a { font-size: 13px; color: #16a34a; word-break: break-all; }
+      background: #fff; border: 1px solid #E6E8EE; border-radius: 18px; padding: 14px;
+      h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #8A93A5; }
+      p { margin: 0 0 4px; font-size: 13px; color: #344054; line-height: 1.45; }
+      a { font-size: 13px; color: #2F6BFF; word-break: break-all; }
     }
 
     .cards { display: flex; flex-direction: column; gap: 10px; }
     .item-card {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px;
+      background: #fff; border: 1px solid #E6E8EE; border-radius: 18px; padding: 14px 16px;
       &.link { text-decoration: none; color: inherit; display: block; transition: border-color .15s;
-        &:hover { border-color: #86efac; }
+        &:hover { border-color: #D6E2FF; }
       }
-      h3 { margin: 0; font-size: 15px; color: #0f172a; }
-      p { margin: 6px 0 0; font-size: 13px; color: #64748b; }
+      h3 { margin: 0; font-size: 15px; color: #101828; }
+      p { margin: 6px 0 0; font-size: 13px; color: #5B6475; }
     }
     .item-top {
       display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start;
@@ -301,15 +301,15 @@ type MissionFilter = 'all' | 'in_progress' | 'completed' | 'other';
     .badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge {
       font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
-      background: #f1f5f9; color: #64748b;
-      &.on, &.in_progress { background: #dcfce7; color: #166534; }
-      &.completed { background: #e0f2fe; color: #075985; }
-      &.cancelled, &.disputed { background: #fee2e2; color: #991b1b; }
-      &.muted { background: #eef2ff; color: #3730a3; }
-      &.chef { background: #fef3c7; color: #92400e; }
-      &.other { background: #f1f5f9; color: #64748b; }
+      background: #F2F4F7; color: #5B6475;
+      &.on, &.in_progress { background: #ECFDF3; color: #067647; }
+      &.completed { background: #EEF3FF; color: #1849D6; }
+      &.cancelled, &.disputed { background: #FEF3F2; color: #B42318; }
+      &.muted { background: #EEF3FF; color: #1849D6; }
+      &.chef { background: #FFFAEB; color: #B54708; }
+      &.other { background: #F2F4F7; color: #5B6475; }
     }
-    .empty-inline { color: #94a3b8; font-size: 14px; margin: 0; padding: 12px 0; }
+    .empty-inline { color: #8A93A5; font-size: 14px; margin: 0; padding: 12px 0; }
 
     @media (max-width: 640px) {
       .page { padding: 16px; }

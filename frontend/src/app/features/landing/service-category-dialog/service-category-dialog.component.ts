@@ -73,7 +73,7 @@ interface CategorySchema {
         <mat-icon>close</mat-icon>
       </button>
 
-      <div class="hero" [style.background]="data.accent || '#16a34a'">
+      <div class="hero" [style.background]="data.accent || '#2F6BFF'">
         <div class="hero-icon">
           <mat-icon>{{ data.category.icon || 'category' }}</mat-icon>
         </div>
@@ -235,7 +235,7 @@ interface CategorySchema {
     .hero {
       display: flex; gap: 14px; align-items: center;
       padding: 22px 48px 22px 20px; color: #fff;
-      border-radius: 12px 12px 0 0;
+      border-radius: 18px 12px 0 0;
     }
     .hero-icon {
       width: 52px; height: 52px; border-radius: 14px;
@@ -247,17 +247,17 @@ interface CategorySchema {
     .body { padding: 18px 20px; overflow-y: auto; }
     .stats { display: flex; gap: 12px; margin-bottom: 16px; }
     .stat {
-      flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+      flex: 1; background: #F7F8FA; border: 1px solid #E6E8EE; border-radius: 18px;
       padding: 12px; display: flex; flex-direction: column; gap: 2px;
     }
-    .stat strong { font-size: 1.25rem; color: #15803d; }
+    .stat strong { font-size: 1.25rem; color: #1849D6; }
     .stat span { font-size: 0.78rem; color: #64748b; }
     section { margin-bottom: 18px; }
     h3 {
       display: flex; align-items: center; gap: 8px;
       margin: 0 0 10px; font-size: 0.95rem; color: #0f172a;
     }
-    h3 mat-icon { font-size: 20px; width: 20px; height: 20px; color: #16a34a; }
+    h3 mat-icon { font-size: 20px; width: 20px; height: 20px; color: #2F6BFF; }
     .info-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .info-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; color: #334155; }
     .info-list mat-icon { font-size: 18px; width: 18px; height: 18px; color: #64748b; margin-top: 1px; }
@@ -268,7 +268,7 @@ interface CategorySchema {
       border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600;
     }
     .deposit-box {
-      background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 14px;
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 18px; padding: 14px;
     }
     .deposit-mode { margin: 0 0 8px; font-weight: 700; color: #92400e; }
     .deposit-box > p { margin: 0 0 10px; color: #78350f; font-size: 0.88rem; line-height: 1.45; }
@@ -279,11 +279,11 @@ interface CategorySchema {
       display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: #78350f; font-weight: 600;
     }
     .preview-fields input {
-      border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+      border: 1px solid #fcd34d; border-radius: 12px; padding: 8px 10px; font-size: 0.9rem;
     }
-    .preview-result { margin: 10px 0 0; color: #166534; font-size: 0.9rem; }
+    .preview-result { margin: 10px 0 0; color: #163FB0; font-size: 0.9rem; }
     .fields { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-    .fields li { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+    .fields li { border: 1px solid #E6E8EE; border-radius: 14px; padding: 10px 12px; }
     .fields strong { color: #0f172a; }
     .req { margin-left: 8px; font-size: 0.72rem; color: #b45309; font-weight: 700; text-transform: uppercase; }
     .fields p { margin: 4px 0 0; font-size: 0.82rem; color: #64748b; }
@@ -292,7 +292,7 @@ interface CategorySchema {
     .error { color: #b91c1c; font-size: 0.88rem; }
     .actions {
       display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;
-      padding: 14px 20px; border-top: 1px solid #e2e8f0;
+      padding: 14px 20px; border-top: 1px solid #E6E8EE;
     }
     @media (max-width: 560px) {
       .preview-fields { grid-template-columns: 1fr; }

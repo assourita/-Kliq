@@ -61,8 +61,8 @@ import { MatIconModule } from '@angular/material/icon';
       padding: 6px;
       background: #fff;
       border-radius: 14px;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      border: 1px solid #E6E8EE;
+      box-shadow: var(--bt-shadow-soft);
     }
     .tab-group {
       display: flex;
@@ -74,7 +74,7 @@ import { MatIconModule } from '@angular/material/icon';
       align-items: center;
       gap: 6px;
       padding: 10px 16px;
-      border-radius: 10px;
+      border-radius: 14px;
       font-size: 13px;
       font-weight: 600;
       color: #6b7280;
@@ -83,7 +83,7 @@ import { MatIconModule } from '@angular/material/icon';
       mat-icon { font-size: 18px; width: 18px; height: 18px; }
       &:hover { background: #f3f4f6; color: #374151; }
       &.active {
-        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+        background: linear-gradient(135deg, #F3F6FF 0%, #E8EFFF 100%);
         color: #047857;
         box-shadow: inset 0 0 0 1px #6ee7b7;
       }
@@ -94,7 +94,7 @@ import { MatIconModule } from '@angular/material/icon';
       flex-wrap: wrap;
       align-items: center;
     }
-    .create-btn { border-radius: 10px !important; }
+    .create-btn { border-radius: 14px !important; }
     @media (max-width: 640px) {
       .nav-bar { flex-direction: column; align-items: stretch; }
       .tab-group { width: 100%; }

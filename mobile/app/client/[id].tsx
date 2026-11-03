@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { getClientPublicProfile, type PublicClientProfile } from '../../src/api/profile';
-import { Badge, Card, Loader } from '../../src/components/ui';
+import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  InfoBanner,
+  Panel,
+  SectionHeader,
+  StatStrip,
+  StatusPill,
+} from '../../src/components/premium';
 import { colors, spacing } from '../../src/constants/theme';
 
 export default function ClientPublicScreen() {
@@ -37,87 +47,69 @@ export default function ClientPublicScreen() {
   if (!profile) {
     return (
       <AppLayout showBack title="Client">
-        <Text style={styles.error}>Profil introuvable.</Text>
+        <Panel>
+          <PremiumEmpty icon="person" title="Profil introuvable" />
+        </Panel>
       </AppLayout>
     );
   }
 
-  const displayName = profile.enterprise_name
-    || `${profile.first_name} ${profile.last_name}`.trim();
+  const isEnterprise = profile.user_type === 'enterprise';
+  const displayName = profile.enterprise_name || `${profile.first_name} ${profile.last_name}`.trim();
+  const posted = profile.missions_posted ?? 0;
+  const completed = profile.missions_completed ?? 0;
+  const rate = posted > 0 ? Math.round((completed / posted) * 100) : 0;
 
   return (
-    <AppLayout showBack title="Client">
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{profile.first_name.charAt(0)}</Text>
-      </View>
-      <Text style={styles.name}>{displayName}</Text>
-      {profile.user_type === 'enterprise' && profile.enterprise_name ? (
-        <Text style={styles.subtitle}>
-          {profile.first_name} {profile.last_name} · Entreprise
-        </Text>
-      ) : null}
-      {profile.city ? <Text style={styles.city}>{profile.city}{profile.country ? `, ${profile.country}` : ''}</Text> : null}
-
-      <View style={styles.badges}>
-        {profile.identity_verified ? <Badge label="KYC vérifié" tone="success" /> : null}
-        {profile.user_type === 'enterprise' ? <Badge label="Entreprise" tone="info" /> : null}
-      </View>
-
-      <Card>
-        <View style={styles.stats}>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{profile.missions_posted ?? 0}</Text>
-            <Text style={styles.statLabel}>Missions publiées</Text>
+    <AppLayout showBack title={isEnterprise ? 'Entreprise cliente' : 'Client'}>
+      <Panel style={styles.head}>
+        <Avatar name={displayName} icon={isEnterprise ? 'business' : undefined} size={72} />
+        <Text style={styles.name}>{displayName}</Text>
+        {isEnterprise && profile.enterprise_name ? (
+          <Text style={styles.sub}>Représentée par {profile.first_name} {profile.last_name}</Text>
+        ) : null}
+        {profile.city ? (
+          <View style={styles.cityRow}>
+            <Ionicons name="location-outline" size={13} color={colors.textMuted} />
+            <Text style={styles.sub}>{profile.city}{profile.country ? `, ${profile.country}` : ''}</Text>
           </View>
-          <View style={styles.stat}>
-            <Text style={styles.statValue}>{profile.missions_completed ?? 0}</Text>
-            <Text style={styles.statLabel}>Terminées</Text>
-          </View>
+        ) : null}
+        <View style={styles.badges}>
+          {profile.identity_verified ? <StatusPill label="Identité vérifiée" tone="success" /> : <StatusPill label="Identité non vérifiée" tone="neutral" />}
+          {isEnterprise ? <StatusPill label="Entreprise" tone="violet" /> : null}
         </View>
-      </Card>
+      </Panel>
+
+      <StatStrip
+        items={[
+          { icon: 'briefcase', value: posted, label: 'Publiées' },
+          { icon: 'checkmark-done', value: completed, label: 'Terminées' },
+          { icon: 'trending-up', value: posted ? `${rate}%` : '—', label: 'Taux de réalisation' },
+        ]}
+      />
 
       {profile.bio ? (
-        <Card>
-          <Text style={styles.section}>À propos</Text>
-          <Text style={styles.bio}>{profile.bio}</Text>
-        </Card>
+        <>
+          <SectionHeader title="À propos" />
+          <Panel>
+            <Text style={styles.bio}>{profile.bio}</Text>
+          </Panel>
+        </>
       ) : null}
 
-      <Text style={styles.hint}>
-        Coordonnées complètes visibles une fois la mission démarrée.
-      </Text>
+      <InfoBanner
+        icon="lock-closed"
+        text="Les coordonnées complètes du client sont visibles une fois la mission démarrée. Le paiement est déjà sécurisé en escrow."
+      />
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  error: { textAlign: 'center', color: colors.textMuted, paddingVertical: spacing.xl },
-  avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginBottom: spacing.sm,
-  },
-  avatarText: { color: colors.primary, fontWeight: '800', fontSize: 28 },
-  name: { fontSize: 20, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  subtitle: { fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
-  city: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginVertical: spacing.md },
-  stats: { flexDirection: 'row', justifyContent: 'space-around' },
-  stat: { alignItems: 'center' },
-  statValue: { fontSize: 22, fontWeight: '800', color: colors.text },
-  statLabel: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
-  section: { fontWeight: '700', marginBottom: spacing.sm, color: colors.text },
-  bio: { color: colors.text, lineHeight: 21 },
-  hint: {
-    marginTop: spacing.md,
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
+  head: { alignItems: 'center', paddingVertical: spacing.lg, gap: 6 },
+  name: { fontSize: 19, fontWeight: '800', color: colors.text, letterSpacing: -0.4, marginTop: 4, textAlign: 'center' },
+  sub: { fontSize: 12.5, color: colors.textMuted, textAlign: 'center' },
+  cityRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', marginTop: 6 },
+  bio: { color: colors.text, lineHeight: 21, fontSize: 13.5 },
 });

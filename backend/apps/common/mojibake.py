@@ -1,8 +1,8 @@
-"""Détection et correction du mojibake (UTF-8 mal interprété en Latin-1/CP1252).
+"""Détection et correction du mojibake (UTF-8 mal interprété).
 
-Exemples :
-  "M\\u00c3\\u00a9nage" (MÃ©nage) → "Ménage"
-  "R\\u00c3\\u00a9paration" → "Réparation"
+Cas couverts :
+  Latin-1 / CP1252 : "MÃ©nage" → "Ménage"
+  CP437 / OEM (dump Render) : "Yaound├⌐" → "Yaoundé", "JΓÇÖai" → "J’ai"
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ MOJIBAKE_MARKERS = (
     '\u00c3\u00a4',  # ä
     '\u00c3\u00af',  # ï
     '\u00c3\u00ab',  # ë
-    '\u00c3\u0089',  # É (latin-1 0xC3 0x89)
+    '\u00c3\u0089',  # É
     '\u00c3\u0088',  # È
     '\u00c3\u0080',  # À
     '\u00c3\u00a1',  # á
@@ -47,7 +47,20 @@ MOJIBAKE_MARKERS = (
     '\u00e2\u0080\u00a6',  # …
 )
 
-# Champs à ne jamais toucher (secrets / hashes / tokens)
+# UTF-8 relu en CP437 (dump SQL Windows / console) — ex. é → ├⌐, ’ → ΓÇÖ
+CP437_MOJIBAKE_MARKERS = (
+    '\u251c\u2310',  # é (C3 A9)
+    '\u0393\u00c7\u00d6',  # ’ (E2 80 99)
+    '\u0393\u00c7\u00dc',  # “
+    '\u0393\u00c7\u009d',  # ”
+    '\u0393\u00c7\u0094',  # —
+    '\u0393\u00c7\u00a6',  # …
+    '\u251c\u00a0',  # à-ish
+    '\u251c\u00a2',
+    '\u251c\u00a7',
+    '\u251c\u00aa',
+)
+
 SKIP_FIELD_NAMES = {
     'password', 'password_hash', 'secret', 'secret_key', 'token',
     'access_token', 'refresh_token', 'api_key', 'private_key',
@@ -60,8 +73,11 @@ def looks_mojibake(value: str) -> bool:
         return False
     if any(m in value for m in MOJIBAKE_MARKERS):
         return True
-    # Heuristique large : présence de Ã / Â / â€ souvent issus d'un mauvais décodage
+    if any(m in value for m in CP437_MOJIBAKE_MARKERS):
+        return True
     if '\u00c3' in value or '\u00c2\u00a0' in value or '\u00e2\u0080' in value:
+        return fix_mojibake(value) is not None
+    if '\u251c' in value or '\u0393\u00c7' in value or '\u2310' in value:
         return fix_mojibake(value) is not None
     return False
 
@@ -72,8 +88,13 @@ def _mojibake_score(value: str) -> int:
     score += value.count('\u00c3') * 3
     score += value.count('\u00c2') * 2
     score += value.count('\ufffd') * 5
+    score += value.count('\u251c') * 4
+    score += value.count('\u2310') * 4
+    score += value.count('\u0393') * 3
     for marker in MOJIBAKE_MARKERS:
         score += value.count(marker) * 4
+    for marker in CP437_MOJIBAKE_MARKERS:
+        score += value.count(marker) * 5
     return score
 
 
@@ -85,9 +106,9 @@ def fix_mojibake(value: str) -> Optional[str]:
     best = value
     best_score = _mojibake_score(value)
 
-    for encoding in ('latin-1', 'cp1252'):
+    for encoding in ('cp437', 'latin-1', 'cp1252'):
         current = value
-        for _ in range(2):  # jusqu'à double encodage
+        for _ in range(2):
             try:
                 candidate = current.encode(encoding).decode('utf-8')
             except (UnicodeEncodeError, UnicodeDecodeError):
@@ -108,15 +129,13 @@ def fix_mojibake(value: str) -> Optional[str]:
 
 
 def looks_question_mark_corruption(value: str) -> bool:
-    """Accents FR remplacés par ?? / ??? / U+FFFD (perte irréversible partielle)."""
     if not value or not isinstance(value, str):
         return False
     return '??' in value or '\ufffd' in value
 
 
-# Remplacements contextuels (ordre important : plus spécifiques d'abord)
 _QUESTION_MARK_REPLACEMENTS: tuple[tuple[str, str], ...] = (
-    ('???', '\u2192'),  # → (Niveau bronze → gold)
+    ('???', '\u2192'),
     (' mis ?? jour', ' mis à jour'),
     ('Mis ?? jour', 'Mis à jour'),
     ('re??ue', 'reçue'),
@@ -143,7 +162,7 @@ _QUESTION_MARK_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ('d??j', 'déj'),
     ('apr??s', 'après'),
     ('Apr??s', 'Après'),
-    ('avant-hier', 'avant-hier'),  # noop guard
+    ('avant-hier', 'avant-hier'),
     ('cr????', 'créé'),
     ('cr??e', 'crée'),
     ('cr??é', 'créé'),
@@ -186,7 +205,6 @@ def fix_question_mark_corruption(value: str) -> Optional[str]:
     for old, new in _QUESTION_MARK_REPLACEMENTS:
         if old in fixed:
             fixed = fixed.replace(old, new)
-    # Reliquats : un accent FR manquant → é (couvre la majorité des cas restants)
     if '??' in fixed:
         fixed = fixed.replace('??', 'é')
     if fixed != value:
@@ -195,7 +213,6 @@ def fix_question_mark_corruption(value: str) -> Optional[str]:
 
 
 def fix_corrupted_text(value: str) -> Optional[str]:
-    """Corrige mojibake puis corruption ?? / U+FFFD. None si rien à faire."""
     if not value or not isinstance(value, str):
         return None
     current = value
@@ -211,12 +228,21 @@ def fix_corrupted_text(value: str) -> Optional[str]:
     return current if changed else None
 
 
+def clean_text(value: Optional[str]) -> Optional[str]:
+    """Retourne la chaîne corrigée si besoin, sinon la valeur d'origine."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return value
+    fixed = fix_corrupted_text(value)
+    return fixed if fixed is not None else value
+
+
 def looks_corrupted_text(value: str) -> bool:
     return looks_mojibake(value) or looks_question_mark_corruption(value)
 
 
 def walk_fix_json(data: Any) -> tuple[Any, bool]:
-    """Parcourt récursivement dict/list et corrige les strings corrompues."""
     changed = False
     if isinstance(data, str):
         fixed = fix_corrupted_text(data)

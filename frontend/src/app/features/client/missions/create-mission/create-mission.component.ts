@@ -26,6 +26,11 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { EnterpriseMissionsNavComponent } from '../../../enterprise/enterprise-missions-nav.component';
 import { CategorySchemaService, CategorySchema, FieldDefinition } from '../../../../core/services/category-schema.service';
 import { MissionService } from '../../../../core/services/mission.service';
+import { categoryVisual } from '../../../../core/utils/category-visual';
+import {
+  PlacesAutocompleteDirective,
+  PlaceSelectedEvent,
+} from '../../../../shared/directives/places-autocomplete.directive';
 
 interface CategoryRules {
   slug: string;
@@ -92,29 +97,19 @@ interface CategoryConfig {
     MatProgressSpinnerModule,
     MatSnackBarModule,
     EnterpriseMissionsNavComponent,
+    PlacesAutocompleteDirective,
   ],
   template: `
     <app-enterprise-missions-nav *ngIf="isEnterprise" />
     <div class="create-mission-container">
-      <header class="page-intro">
-        <p class="page-eyebrow">Nouvelle mission</p>
-        <h1>Créer une mission</h1>
-        <p class="page-lead">Décrivez votre besoin, précisez le lieu et payez en toute sécurité.</p>
+      <header class="cm-head">
+        <a class="cm-back" [routerLink]="backLink"><mat-icon>arrow_back</mat-icon> Mes missions</a>
+        <h1>Publier une mission</h1>
+        <p>Décrivez votre besoin en 4 étapes. Le paiement reste bloqué en escrow jusqu'à votre validation.</p>
       </header>
 
+      <div class="cm-layout">
       <mat-card class="form-card">
-        <mat-card-header>
-          <div class="header-content">
-            <div class="header-icon-wrap" aria-hidden="true">
-              <mat-icon class="header-icon">add_task</mat-icon>
-            </div>
-            <div class="header-text">
-              <mat-card-title>Formulaire de publication</mat-card-title>
-              <mat-card-subtitle>Quatre étapes courtes — vous pouvez revenir en arrière à tout moment</mat-card-subtitle>
-            </div>
-          </div>
-        </mat-card-header>
-
         <mat-card-content>
           <div class="listing-mode-box" *ngIf="isEnterprise">
             <label class="listing-option">
@@ -162,19 +157,51 @@ interface CategoryConfig {
                   ></textarea>
                 </mat-form-field>
 
-                <div class="form-row">
-                  <div class="native-select-wrapper">
-                    <label class="field-label">Catégorie *</label>
-                    <select class="native-select" formControlName="category" [attr.disabled]="loadingCategories ? '' : null">
-                      <option value="" disabled *ngIf="loadingCategories">Chargement...</option>
-                      <option value="" disabled selected *ngIf="!loadingCategories">Sélectionnez une catégorie</option>
-                      <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
-                    </select>
-                    <div class="error-msg" *ngIf="missionDetailsForm.get('category')?.hasError('required') && missionDetailsForm.get('category')?.touched">
-                      Sélectionnez une catégorie
+                <div class="cat-picker" role="radiogroup" aria-label="Catégorie de la mission">
+                  <div class="cat-picker__head">
+                    <label class="field-label">Type de service *</label>
+                    <div class="cat-search" *ngIf="categories.length > 8">
+                      <mat-icon>search</mat-icon>
+                      <input type="text" [(ngModel)]="categoryQuery" [ngModelOptions]="{standalone: true}"
+                             placeholder="Rechercher un service" aria-label="Rechercher une catégorie" />
                     </div>
                   </div>
+                  <div class="cat-grid" *ngIf="!loadingCategories; else catLoading">
+                    <button
+                      type="button"
+                      *ngFor="let cat of filteredCategories"
+                      class="cat-tile"
+                      role="radio"
+                      [attr.aria-checked]="missionDetailsForm.value.category === cat.id"
+                      [class.is-selected]="missionDetailsForm.value.category === cat.id"
+                      (click)="selectCategory(cat)"
+                    >
+                      <span class="cat-tile__icon" [style.background]="catVisual(cat).bg" [style.color]="catVisual(cat).tint">
+                        <mat-icon>{{ catVisual(cat).icon }}</mat-icon>
+                      </span>
+                      <span class="cat-tile__name">{{ cat.name }}</span>
+                      <mat-icon class="cat-tile__check" *ngIf="missionDetailsForm.value.category === cat.id">check_circle</mat-icon>
+                    </button>
+                    <p class="cat-empty" *ngIf="!filteredCategories.length">Aucun service ne correspond à « {{ categoryQuery }} ».</p>
+                  </div>
+                  <ng-template #catLoading>
+                    <div class="cat-grid">
+                      <div class="bt-skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6]" style="height: 52px; border-radius: 10px"></div>
+                    </div>
+                  </ng-template>
+                  <div class="error-msg" *ngIf="missionDetailsForm.get('category')?.hasError('required') && missionDetailsForm.get('category')?.touched">
+                    Sélectionnez un type de service
+                  </div>
+                  <div class="cat-rules" *ngIf="apiRules as rules">
+                    <span *ngIf="rules.requires_deposit"><mat-icon>shield</mat-icon> Caution prestataire</span>
+                    <span *ngIf="rules.requires_gps_tracking"><mat-icon>near_me</mat-icon> Suivi GPS</span>
+                    <span *ngIf="rules.requires_photo"><mat-icon>photo_camera</mat-icon> Preuve photo</span>
+                    <span *ngIf="rules.requires_vehicle"><mat-icon>local_shipping</mat-icon> Véhicule</span>
+                    <span *ngIf="rules.requires_id_verification"><mat-icon>badge</mat-icon> Identité vérifiée</span>
+                  </div>
+                </div>
 
+                <div class="form-row">
                   <mat-form-field appearance="outline">
                     <mat-label>Budget (FCFA)</mat-label>
                     <input matInput type="number" formControlName="budget" placeholder="50000">
@@ -262,7 +289,8 @@ interface CategoryConfig {
                     </h3>
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>{{ pickupAddressLabel }}</mat-label>
-                      <input matInput formControlName="pickup_address" [placeholder]="pickupAddressPlaceholder">
+                      <input matInput formControlName="pickup_address" [placeholder]="pickupAddressPlaceholder"
+                             appPlacesAutocomplete (placeSelected)="onAddressPlaceSelected('pickup', $event)">
                       <mat-error *ngIf="locationsForm.get('pickup_address')?.hasError('required')">
                         L'adresse est requise
                       </mat-error>
@@ -287,7 +315,8 @@ interface CategoryConfig {
                     </h3>
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>{{ deliveryAddressLabel }}</mat-label>
-                      <input matInput formControlName="delivery_address" [placeholder]="deliveryAddressPlaceholder">
+                      <input matInput formControlName="delivery_address" [placeholder]="deliveryAddressPlaceholder"
+                             appPlacesAutocomplete (placeSelected)="onAddressPlaceSelected('delivery', $event)">
                       <mat-error *ngIf="locationsForm.get('delivery_address')?.hasError('required')">
                         L'adresse est requise
                       </mat-error>
@@ -315,7 +344,8 @@ interface CategoryConfig {
                     </h3>
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>Adresse complète</mat-label>
-                      <input matInput formControlName="service_location" placeholder="Ex: Bamako, quartier, rue, immeuble, apt">
+                      <input matInput formControlName="service_location" placeholder="Ex: Bamako, quartier, rue, immeuble, apt"
+                             appPlacesAutocomplete (placeSelected)="onAddressPlaceSelected('service', $event)">
                       <mat-error *ngIf="locationsForm.get('service_location')?.hasError('required')">
                         L'adresse est requise
                       </mat-error>
@@ -678,6 +708,64 @@ interface CategoryConfig {
           </mat-stepper>
         </mat-card-content>
       </mat-card>
+
+      <aside class="cm-summary" aria-label="Récapitulatif de la mission">
+        <div class="cm-summary__card">
+          <div class="cm-summary__mission">
+            <span class="cm-summary__icon" [style.background]="selectedCategory ? catVisual(selectedCategory).bg : '#F2F4F7'"
+                  [style.color]="selectedCategory ? catVisual(selectedCategory).tint : '#8A93A5'">
+              <mat-icon>{{ selectedCategory ? catVisual(selectedCategory).icon : 'add_task' }}</mat-icon>
+            </span>
+            <div>
+              <span class="cm-summary__cat">{{ selectedCategory?.name || 'Type de service' }}</span>
+              <strong>{{ missionDetailsForm.value.title || 'Titre de la mission' }}</strong>
+            </div>
+          </div>
+
+          <ul class="cm-summary__facts">
+            <li>
+              <mat-icon>event</mat-icon>
+              <span>{{ missionDetailsForm.value.deadline ? scheduleSummary : 'Date à définir' }}</span>
+            </li>
+            <li *ngIf="showsRouteLocations">
+              <mat-icon>route</mat-icon>
+              <span>{{ locationsForm.value.pickup_address || 'Départ' }} → {{ locationsForm.value.delivery_address || 'Arrivée' }}</span>
+            </li>
+            <li *ngIf="showsServiceLocation">
+              <mat-icon>place</mat-icon>
+              <span>{{ locationsForm.value.service_location || 'Adresse à définir' }}</span>
+            </li>
+            <li *ngIf="showDepositPreview()">
+              <mat-icon>shield</mat-icon>
+              <span>Caution prestataire {{ estimatedDepositPreview | number:'1.0-0' }} FCFA</span>
+            </li>
+          </ul>
+
+          <dl class="cm-summary__money">
+            <dt>Budget du service</dt>
+            <dd>{{ paymentBudget | number:'1.0-0' }} FCFA</dd>
+            <ng-container *ngIf="clientFundsPurchase && paymentShoppingAdvance > 0">
+              <dt>Courses avancées</dt>
+              <dd>{{ paymentShoppingAdvance | number:'1.0-0' }} FCFA</dd>
+            </ng-container>
+            <dt class="muted">dont frais BlockTask (5 %)</dt>
+            <dd class="muted">{{ paymentPlatformFee | number:'1.0-0' }} FCFA</dd>
+            <dt class="muted">Net pour le prestataire</dt>
+            <dd class="muted">{{ paymentProviderNet | number:'1.0-0' }} FCFA</dd>
+            <dt class="total">Total à payer</dt>
+            <dd class="total">{{ paymentTotalDebited | number:'1.0-0' }} FCFA</dd>
+          </dl>
+        </div>
+
+        <div class="cm-summary__escrow">
+          <mat-icon>lock</mat-icon>
+          <div>
+            <strong>Protégé par l'escrow BlockTask</strong>
+            <span>Votre paiement est bloqué, puis versé au prestataire uniquement après votre validation des preuves.</span>
+          </div>
+        </div>
+      </aside>
+      </div>
     </div>
   `,
   styles: [`
@@ -714,7 +802,7 @@ interface CategoryConfig {
         font-weight: 700;
         letter-spacing: 0.06em;
         text-transform: uppercase;
-        color: #16a34a;
+        color: #2F6BFF;
       }
 
       h1 {
@@ -739,14 +827,14 @@ interface CategoryConfig {
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
       background: #ffffff;
       overflow: visible;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
       max-width: 100%;
       box-sizing: border-box;
 
       mat-card-header {
         margin-bottom: 0;
         padding: 22px 28px;
-        background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+        background: linear-gradient(180deg, #F7F5FF 0%, #ffffff 100%);
         border-bottom: 1px solid #dcfce7;
       }
 
@@ -768,12 +856,12 @@ interface CategoryConfig {
         width: 48px;
         height: 48px;
         border-radius: 14px;
-        background: #16a34a;
+        background: #2F6BFF;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        box-shadow: 0 8px 18px rgba(22, 163, 74, 0.28);
+        box-shadow: 0 8px 18px rgba(47, 107, 255, 0.28);
       }
 
       .header-icon {
@@ -811,8 +899,8 @@ interface CategoryConfig {
     }
 
     .step-panel {
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
+      border: 1px solid #E6E8EE;
+      background: #F7F8FA;
       border-radius: 14px;
       padding: 20px 20px 8px;
       margin-bottom: 8px;
@@ -821,7 +909,7 @@ interface CategoryConfig {
     .step-panel__head {
       margin-bottom: 18px;
       padding-bottom: 14px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #E6E8EE;
 
       h2 {
         margin: 0;
@@ -876,7 +964,7 @@ interface CategoryConfig {
         }
 
         .mat-datepicker-toggle-active {
-          color: #16a34a;
+          color: #2F6BFF;
         }
 
         .mdc-text-field--outlined {
@@ -892,7 +980,7 @@ interface CategoryConfig {
         .mdc-text-field--outlined.mdc-text-field--focused .mdc-notched-outline__leading,
         .mdc-text-field--outlined.mdc-text-field--focused .mdc-notched-outline__notch,
         .mdc-text-field--outlined.mdc-text-field--focused .mdc-notched-outline__trailing {
-          border-color: #16a34a;
+          border-color: #2F6BFF;
           border-width: 2px;
         }
 
@@ -913,7 +1001,7 @@ interface CategoryConfig {
         }
 
         .mat-mdc-floating-label.mdc-floating-label--float-above {
-          color: #16a34a;
+          color: #2F6BFF;
         }
 
         .mat-mdc-input-element {
@@ -943,7 +1031,7 @@ interface CategoryConfig {
       .field-label {
         font-size: 12px;
         font-weight: 600;
-        color: #166534;
+        color: #163FB0;
         margin-bottom: 6px;
         margin-left: 4px;
       }
@@ -955,7 +1043,7 @@ interface CategoryConfig {
         color: #0f172a;
         background: #fff;
         border: 1.5px solid #cbd5e1;
-        border-radius: 12px;
+        border-radius: 18px;
         cursor: pointer;
         appearance: none;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%2364748b'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
@@ -966,8 +1054,8 @@ interface CategoryConfig {
 
         &:focus {
           outline: none;
-          border-color: #16a34a;
-          box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+          border-color: #2F6BFF;
+          box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15);
         }
 
         &:disabled {
@@ -1006,13 +1094,13 @@ interface CategoryConfig {
       }
 
       .mat-datepicker-content {
-        border-radius: 12px;
+        border-radius: 18px;
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
         margin-top: 4px;
       }
 
       .mat-calendar {
-        border-radius: 12px;
+        border-radius: 18px;
         width: 320px;
       }
 
@@ -1041,12 +1129,12 @@ interface CategoryConfig {
       }
 
       .mat-calendar-body-selected {
-        background-color: #16a34a;
+        background-color: #2F6BFF;
         color: white;
       }
 
       .mat-calendar-body-today:not(.mat-calendar-body-selected) {
-        border-color: #16a34a;
+        border-color: #2F6BFF;
       }
 
       .mat-calendar-table-header {
@@ -1054,7 +1142,7 @@ interface CategoryConfig {
       }
 
       .mat-calendar-body-cell-content:hover:not(.mat-calendar-body-selected) {
-        background-color: rgba(22, 163, 74, 0.1);
+        background-color: rgba(47, 107, 255, 0.1);
       }
 
       /* Fix calendar period button (month/year) */
@@ -1083,20 +1171,21 @@ interface CategoryConfig {
 
       ::ng-deep {
         .mat-horizontal-stepper-header-container {
-          margin-bottom: 20px;
-          padding: 10px 12px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 14px;
+          margin: 0 -24px 20px;
+          padding: 6px 12px;
+          background: #fff;
+          border: none;
+          border-bottom: 1px solid var(--bt-border);
+          border-radius: 0;
         }
 
         .mat-step-header {
           padding: 12px 16px;
-          border-radius: 10px;
+          border-radius: 14px;
           transition: all 0.2s ease;
 
           &:hover {
-            background-color: rgba(22, 163, 74, 0.06);
+            background-color: rgba(47, 107, 255, 0.06);
           }
 
           .mat-step-icon {
@@ -1110,13 +1199,13 @@ interface CategoryConfig {
           }
 
           .mat-step-icon-selected {
-            background: #16a34a;
-            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+            background: #2F6BFF;
+            box-shadow: 0 4px 12px rgba(47, 107, 255, 0.35);
             transform: none;
           }
 
           .mat-step-icon-state-edit {
-            background: #16a34a;
+            background: #2F6BFF;
           }
 
           .mat-step-label {
@@ -1125,7 +1214,7 @@ interface CategoryConfig {
             color: #64748b;
 
             &.mat-step-label-active {
-              color: #166534;
+              color: #163FB0;
             }
           }
         }
@@ -1152,8 +1241,8 @@ interface CategoryConfig {
       margin-bottom: 20px;
       padding: 20px;
       background: #fff;
-      border-radius: 12px;
-      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      border: 1px solid #E6E8EE;
 
       h3 {
         display: flex;
@@ -1165,7 +1254,7 @@ interface CategoryConfig {
         font-weight: 700;
 
         mat-icon {
-          color: #16a34a;
+          color: #2F6BFF;
           font-size: 20px;
           width: 20px;
           height: 20px;
@@ -1175,14 +1264,14 @@ interface CategoryConfig {
 
     .category-rules-info {
       display: flex; gap: 12px; align-items: flex-start;
-      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 14px;
       padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #0c4a6e;
       mat-icon { color: #0284c7; flex-shrink: 0; }
       p { margin: 0 0 6px; &:last-child { margin: 0; } }
     }
     .deposit-preview {
       display: flex; align-items: center; gap: 8px;
-      background: #fef3c7; border-radius: 8px; padding: 10px 12px;
+      background: #fef3c7; border-radius: 12px; padding: 10px 12px;
       margin-bottom: 16px; font-size: 14px; color: #92400e;
       mat-icon { color: #d97706; }
     }
@@ -1193,7 +1282,7 @@ interface CategoryConfig {
     .custom-fields-section {
       background: #f0f9ff;
       border: 1px solid #bae6fd;
-      border-radius: 12px;
+      border-radius: 18px;
       padding: 20px;
       margin-bottom: 24px;
 
@@ -1254,7 +1343,7 @@ interface CategoryConfig {
         display: block;
         font-size: 12px;
         font-weight: 500;
-        color: #16a34a;
+        color: #2F6BFF;
         margin-bottom: 4px;
         margin-left: 12px;
       }
@@ -1264,10 +1353,10 @@ interface CategoryConfig {
         padding: 20px 40px 6px 16px;
         font-size: 15px;
         color: #1e293b;
-        background: #f8fafc;
+        background: #F7F8FA;
         border: none;
         border-bottom: 1px solid #cbd5e1;
-        border-radius: 12px 12px 0 0;
+        border-radius: 18px 12px 0 0;
         cursor: pointer;
         appearance: none;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%2364748b'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
@@ -1278,7 +1367,7 @@ interface CategoryConfig {
 
         &:focus {
           outline: none;
-          border-bottom-color: #16a34a;
+          border-bottom-color: #2F6BFF;
           border-bottom-width: 2px;
           background-color: #f1f5f9;
         }
@@ -1311,7 +1400,7 @@ interface CategoryConfig {
         align-items: center;
         gap: 8px;
         padding: 8px;
-        border-radius: 8px;
+        border-radius: 12px;
         transition: background 0.2s ease;
 
         &:hover {
@@ -1333,16 +1422,16 @@ interface CategoryConfig {
       gap: 16px;
       margin-bottom: 24px;
       padding: 20px;
-      background: #f8fafc;
-      border-radius: 12px;
-      border: 1px solid #e2e8f0;
+      background: #F7F8FA;
+      border-radius: 18px;
+      border: 1px solid #E6E8EE;
 
       mat-checkbox {
         display: flex;
         align-items: center;
         gap: 8px;
         padding: 8px;
-        border-radius: 8px;
+        border-radius: 12px;
         transition: background 0.2s ease;
 
         &:hover {
@@ -1358,11 +1447,11 @@ interface CategoryConfig {
     }
 
     .summary-card {
-      background: #f8fafc;
+      background: #F7F8FA;
       padding: 24px;
-      border-radius: 12px;
+      border-radius: 18px;
       margin-top: 24px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
 
       h4 {
         margin: 0 0 20px 0;
@@ -1375,7 +1464,7 @@ interface CategoryConfig {
         display: flex;
         justify-content: space-between;
         padding: 12px 0;
-        border-bottom: 1px solid #e2e8f0;
+        border-bottom: 1px solid #E6E8EE;
         font-size: 14px;
 
         &:last-child {
@@ -1397,12 +1486,12 @@ interface CategoryConfig {
         gap: 12px;
         margin-top: 20px;
         padding: 16px;
-        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-        border-radius: 10px;
-        border: 1px solid #6ee7b7;
+        background: linear-gradient(135deg, #F3F6FF 0%, #E8EFFF 100%);
+        border-radius: 16px;
+        border: 1px solid #D6E2FF;
 
         mat-icon {
-          color: #059669;
+          color: #2F6BFF;
           font-size: 24px;
           width: 24px;
           height: 24px;
@@ -1412,7 +1501,7 @@ interface CategoryConfig {
         p {
           margin: 0;
           font-size: 13px;
-          color: #065f46;
+          color: #163FB0;
           line-height: 1.5;
 
           strong {
@@ -1430,7 +1519,7 @@ interface CategoryConfig {
       margin-top: 12px;
       padding: 12px 16px;
       background: #eff6ff;
-      border-radius: 8px;
+      border-radius: 12px;
       font-size: 13px;
       color: #1e40af;
 
@@ -1474,9 +1563,9 @@ interface CategoryConfig {
         margin-top: 16px;
         padding: 12px 16px;
         background: #f0fdf4;
-        border-radius: 8px;
+        border-radius: 12px;
         font-size: 13px;
-        color: #166534;
+        color: #163FB0;
 
         mat-icon {
           font-size: 18px;
@@ -1491,7 +1580,7 @@ interface CategoryConfig {
 
         .duration-value {
           font-weight: 600;
-          color: #15803d;
+          color: #1849D6;
           min-width: 60px;
         }
       }
@@ -1505,10 +1594,10 @@ interface CategoryConfig {
       gap: 12px;
       margin-top: 20px;
       padding-top: 18px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid #E6E8EE;
 
       button {
-        border-radius: 10px;
+        border-radius: 14px;
         font-weight: 600;
         padding: 0 22px;
         height: 44px;
@@ -1528,17 +1617,17 @@ interface CategoryConfig {
     }
 
     .submit-btn {
-      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      background: linear-gradient(135deg, #2F6BFF 0%, #1849D6 100%);
       color: white;
       padding: 0 32px;
       height: 48px;
-      border-radius: 10px;
+      border-radius: 14px;
       font-weight: 600;
-      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.4);
+      box-shadow: 0 4px 14px rgba(47, 107, 255, 0.4);
       transition: all 0.2s ease;
 
       &:hover {
-        box-shadow: 0 6px 20px rgba(22, 163, 74, 0.5);
+        box-shadow: 0 6px 20px rgba(47, 107, 255, 0.5);
         transform: translateY(-2px);
       }
 
@@ -1559,7 +1648,7 @@ interface CategoryConfig {
       min-width: 0;
     }
     .checkout-summary {
-      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      background: var(--bt-surface-strong);
       color: #f8fafc;
       border-radius: 16px;
       padding: 24px;
@@ -1578,7 +1667,7 @@ interface CategoryConfig {
     }
     .mission-recap {
       background: rgba(255,255,255,0.06);
-      border-radius: 12px;
+      border-radius: 18px;
       padding: 14px;
       margin-bottom: 16px;
       .recap-label { display: block; font-size: 11px; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; }
@@ -1598,12 +1687,12 @@ interface CategoryConfig {
     }
     .escrow-pill {
       display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #a7f3d0;
-      background: rgba(52, 211, 153, 0.12); border-radius: 10px; padding: 10px 12px;
+      background: rgba(52, 211, 153, 0.12); border-radius: 14px; padding: 10px 12px;
       mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
     }
     .checkout-payment {
       background: #fff;
-      border: 1px solid #e5e7eb;
+      border: 1px solid #E6E8EE;
       border-radius: 16px;
       padding: 24px;
       box-shadow: 0 4px 24px rgba(0,0,0,0.04);
@@ -1615,7 +1704,7 @@ interface CategoryConfig {
       display: flex; gap: 14px; align-items: flex-start;
       background: linear-gradient(135deg, #ecfdf5, #d1fae5);
       border: 1px solid #a7f3d0;
-      border-radius: 12px;
+      border-radius: 18px;
       padding: 16px;
       margin-bottom: 24px;
       mat-icon { color: #059669; }
@@ -1627,10 +1716,10 @@ interface CategoryConfig {
     .operator-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
     .operator-tile {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 20px 12px; border-radius: 14px; border: 2px solid #e5e7eb;
+      padding: 20px 12px; border-radius: 14px; border: 2px solid #E6E8EE;
       background: #fff; cursor: pointer; transition: all 0.2s;
       .op-logo {
-        width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+        width: 48px; height: 48px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
         font-weight: 800; font-size: 16px; color: #fff;
       }
       .op-name { font-size: 13px; font-weight: 600; color: #1f2937; }
@@ -1652,7 +1741,7 @@ interface CategoryConfig {
     }
     .country-chip {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-width: 72px; padding: 12px 10px; background: #f3f4f6; border-radius: 12px; border: 1px solid #e5e7eb;
+      min-width: 72px; padding: 12px 10px; background: #f3f4f6; border-radius: 18px; border: 1px solid #E6E8EE;
       span { font-size: 20px; }
       strong { font-size: 13px; color: #374151; margin-top: 4px; }
     }
@@ -1680,7 +1769,7 @@ interface CategoryConfig {
     /* Legacy payment styles (kept for compatibility) */
     .payment-summary-card {
       background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-      border-radius: 12px;
+      border-radius: 18px;
       padding: 20px;
       margin-bottom: 24px;
 
@@ -1715,12 +1804,12 @@ interface CategoryConfig {
         &.total {
           padding-top: 12px;
           margin-top: 8px;
-          border-top: 2px solid #3CB371;
+          border-top: 2px solid #2F6BFF;
 
           span, strong {
             font-size: 18px;
             font-weight: 700;
-            color: #3CB371;
+            color: #2F6BFF;
           }
         }
       }
@@ -1747,23 +1836,23 @@ interface CategoryConfig {
       align-items: center;
       gap: 12px;
       padding: 16px 24px;
-      border: 2px solid #e2e8f0;
-      border-radius: 12px;
+      border: 2px solid #E6E8EE;
+      border-radius: 18px;
       cursor: pointer;
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: #3CB371;
-        background: rgba(60, 179, 113, 0.05);
+        border-color: #2F6BFF;
+        background: rgba(47, 107, 255, 0.05);
       }
 
       &.selected {
-        border-color: #3CB371;
-        background: rgba(60, 179, 113, 0.1);
+        border-color: #2F6BFF;
+        background: rgba(47, 107, 255, 0.1);
       }
 
       mat-icon {
-        color: #3CB371;
+        color: #2F6BFF;
       }
 
       span {
@@ -1773,8 +1862,8 @@ interface CategoryConfig {
     }
 
     .mobile-money-form {
-      background: #f8fafc;
-      border-radius: 12px;
+      background: #F7F8FA;
+      border-radius: 18px;
       padding: 20px;
       margin-top: 16px;
     }
@@ -1824,8 +1913,8 @@ interface CategoryConfig {
       width: 100%;
       padding: 14px 40px 14px 16px;
       font-size: 16px;
-      border: 2px solid #e2e8f0;
-      border-radius: 8px;
+      border: 2px solid #E6E8EE;
+      border-radius: 12px;
       background: white;
       color: #1e293b;
       appearance: none;
@@ -1835,13 +1924,13 @@ interface CategoryConfig {
       transition: border-color 0.2s, box-shadow 0.2s;
 
       &:hover {
-        border-color: #3CB371;
+        border-color: #2F6BFF;
       }
 
       &:focus {
         outline: none;
-        border-color: #3CB371;
-        box-shadow: 0 0 0 3px rgba(60, 179, 113, 0.1);
+        border-color: #2F6BFF;
+        box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.1);
       }
 
       option {
@@ -1890,9 +1979,9 @@ interface CategoryConfig {
         padding: 10px 14px;
         background: #f0fdf4;
         border: 1px solid #bbf7d0;
-        border-radius: 10px;
+        border-radius: 14px;
         font-size: 13px;
-        color: #166534;
+        color: #163FB0;
         strong { font-size: 15px; }
       }
 
@@ -1905,8 +1994,8 @@ interface CategoryConfig {
       width: 100%;
       padding: 14px 12px;
       font-size: 14px;
-      border: 2px solid #e2e8f0;
-      border-radius: 8px;
+      border: 2px solid #E6E8EE;
+      border-radius: 12px;
       background: white;
       color: #1e293b;
       appearance: none;
@@ -1916,13 +2005,13 @@ interface CategoryConfig {
       transition: border-color 0.2s, box-shadow 0.2s;
 
       &:hover {
-        border-color: #3CB371;
+        border-color: #2F6BFF;
       }
 
       &:focus {
         outline: none;
-        border-color: #3CB371;
-        box-shadow: 0 0 0 3px rgba(60, 179, 113, 0.1);
+        border-color: #2F6BFF;
+        box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.1);
       }
     }
 
@@ -1933,7 +2022,7 @@ interface CategoryConfig {
       margin-top: 16px;
       padding: 12px;
       background: #dbeafe;
-      border-radius: 8px;
+      border-radius: 12px;
       color: #1e40af;
       font-size: 14px;
 
@@ -1948,12 +2037,12 @@ interface CategoryConfig {
       gap: 16px;
       padding: 20px;
       background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
-      border: 1px solid #86efac;
-      border-radius: 12px;
+      border: 1px solid #BBF7D0;
+      border-radius: 18px;
       margin-top: 24px;
 
       mat-icon {
-        color: #16a34a;
+        color: #2F6BFF;
         font-size: 32px;
         width: 32px;
         height: 32px;
@@ -1962,13 +2051,13 @@ interface CategoryConfig {
       div {
         strong {
           display: block;
-          color: #166534;
+          color: #163FB0;
           margin-bottom: 4px;
         }
 
         p {
           margin: 0;
-          color: #15803d;
+          color: #1849D6;
           font-size: 14px;
           line-height: 1.5;
         }
@@ -2029,6 +2118,7 @@ interface CategoryConfig {
         .mat-horizontal-stepper-header-container {
           overflow-x: auto;
           -webkit-overflow-scrolling: touch;
+          margin: 0 -14px 16px;
         }
 
         .mat-step-header {
@@ -2058,7 +2148,7 @@ interface CategoryConfig {
       padding: 14px;
       border: 1px solid #bbf7d0;
       background: #f0fdf4;
-      border-radius: 12px;
+      border-radius: 18px;
     }
     .listing-option {
       display: flex;
@@ -2068,15 +2158,162 @@ interface CategoryConfig {
       font-size: 13px;
       color: #475569;
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 14px;
       background: #fff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
       strong { display: block; color: #0f172a; margin-bottom: 2px; }
-      input { margin-top: 3px; accent-color: #16a34a; }
+      input { margin-top: 3px; accent-color: #2F6BFF; }
       &:has(input:checked) {
-        border-color: #86efac;
+        border-color: #D6E2FF;
         background: #f0fdf4;
       }
+    }
+
+    /* ================= Design system BlockTask ================= */
+    .create-mission-container { padding: 0 0 48px; max-width: 1180px; }
+
+    .cm-head { margin-bottom: 20px; }
+    .cm-back {
+      display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px;
+      font-size: 13px; font-weight: 500; color: var(--bt-muted); text-decoration: none;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
+      &:hover { color: var(--bt-ink); }
+    }
+    .cm-head h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.025em; color: var(--bt-ink); }
+    .cm-head p { margin: 4px 0 0; font-size: 14px; color: var(--bt-muted); }
+
+    .cm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+
+    .form-card {
+      border-radius: 14px; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs) !important;
+      mat-card-content { padding: 8px 24px 24px; }
+    }
+
+    .step-panel { background: #fff; border: none; padding: 4px 0 0; border-radius: 0; }
+    .step-panel__head {
+      border-bottom: none; margin-bottom: 16px; padding-bottom: 0;
+      h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; color: var(--bt-ink); }
+      p { color: var(--bt-muted); }
+    }
+
+    .step-actions {
+      border-top: 1px solid var(--bt-border); margin-top: 8px; padding-top: 16px;
+    }
+
+    .location-section {
+      border: 1px solid var(--bt-border); border-radius: 12px; background: #FAFBFC; box-shadow: none;
+      h3 { color: var(--bt-ink); font-weight: 600; }
+      h3 mat-icon { color: var(--bt-blue); }
+    }
+
+    .listing-mode-box { margin-bottom: 16px; }
+
+    /* Sélecteur de catégorie en tuiles */
+    .cat-picker { margin-bottom: 18px; }
+    .cat-picker__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .cat-picker .field-label { font-size: 13px; font-weight: 600; color: var(--bt-ink); margin: 0; }
+
+    .cat-search {
+      position: relative; display: flex; align-items: center; flex: 0 1 240px;
+      mat-icon { position: absolute; left: 9px; font-size: 17px; width: 17px; height: 17px; color: var(--bt-subtle); }
+      input {
+        width: 100%; height: 32px; padding: 0 10px 0 32px; border-radius: 8px; border: 1px solid var(--bt-border-strong);
+        font: inherit; font-size: 13px; background: #fff;
+        &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
+      }
+    }
+
+    .cat-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px;
+      max-height: 300px; overflow-y: auto; padding: 2px;
+    }
+
+    .cat-tile {
+      position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px;
+      border-radius: 10px; border: 1px solid var(--bt-border); background: #fff; cursor: pointer;
+      font: inherit; text-align: left; color: var(--bt-ink);
+      transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease), background var(--bt-fast) var(--bt-ease);
+      &:hover { border-color: var(--bt-border-strong); background: #FAFBFC; }
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
+      &.is-selected { border-color: var(--bt-blue); background: var(--bt-blue-soft); box-shadow: 0 0 0 1px var(--bt-blue); }
+    }
+    .cat-tile__icon {
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    }
+    .cat-tile__name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.25; }
+    .cat-tile__check { font-size: 18px; width: 18px; height: 18px; color: var(--bt-blue); }
+    .cat-empty { grid-column: 1 / -1; margin: 8px 0; font-size: 13px; color: var(--bt-muted); }
+
+    .cat-rules {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+      span {
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
+        background: var(--bt-surface-sunken); border: 1px solid var(--bt-border); font-size: 12px; font-weight: 500; color: var(--bt-text);
+      }
+      mat-icon { font-size: 14px; width: 14px; height: 14px; color: var(--bt-subtle); }
+    }
+
+    /* Récapitulatif fixe */
+    .cm-summary {
+      position: sticky; top: calc(var(--bt-topbar-h) + 16px);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .cm-summary__card {
+      background: #fff; border: 1px solid var(--bt-border); border-radius: 14px; box-shadow: var(--bt-shadow-xs); overflow: hidden;
+    }
+    .cm-summary__mission {
+      display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--bt-border);
+      > div { min-width: 0; }
+      strong { display: block; font-size: 14.5px; font-weight: 600; color: var(--bt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .cm-summary__icon {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    }
+    .cm-summary__cat { display: block; font-size: 12px; color: var(--bt-muted); }
+
+    .cm-summary__facts {
+      list-style: none; margin: 0; padding: 12px 18px; display: grid; gap: 8px; border-bottom: 1px solid var(--bt-border);
+      li { display: flex; gap: 8px; font-size: 13px; color: var(--bt-text); line-height: 1.4; min-width: 0; }
+      li span { min-width: 0; overflow-wrap: anywhere; }
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--bt-subtle); flex-shrink: 0; margin-top: 1px; }
+    }
+
+    .cm-summary__money {
+      display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin: 0; padding: 14px 18px; font-size: 13.5px;
+      dt { color: var(--bt-text); }
+      dd { margin: 0; text-align: right; font-weight: 500; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
+      .muted { color: var(--bt-muted); font-size: 12.5px; font-weight: 400; }
+      .total { padding-top: 10px; border-top: 1px solid var(--bt-border); font-weight: 650; font-size: 15px; color: var(--bt-ink); }
+    }
+
+    .cm-summary__escrow {
+      display: flex; gap: 10px; padding: 14px 16px; border-radius: 14px;
+      background: var(--bt-navy-900); color: #fff;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #7FA6FF; flex-shrink: 0; margin-top: 1px; }
+      strong { display: block; font-size: 13.5px; font-weight: 600; }
+      span { display: block; margin-top: 2px; font-size: 12.5px; color: rgba(255, 255, 255, 0.72); line-height: 1.45; }
+    }
+
+    /* Le récapitulatif latéral remplace celui de l'étape 3 sur grand écran */
+    @media (min-width: 1101px) {
+      .summary-card .summary-item { display: none; }
+      .summary-card h4 { display: none; }
+    }
+
+    @media (max-width: 1100px) {
+      .cm-layout { grid-template-columns: minmax(0, 1fr); }
+      .cm-summary { position: static; order: -1; }
+      .cm-summary__facts, .cm-summary__escrow { display: none; }
+      .cm-summary__money { grid-template-columns: 1fr auto; }
+      .cm-summary__money dt.muted, .cm-summary__money dd.muted { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .form-card mat-card-content { padding: 4px 14px 16px; }
+      .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 260px; }
     }
   `]
 })
@@ -2188,9 +2425,13 @@ export class CreateMissionComponent implements OnInit {
 
     this.locationsForm = this.fb.group({
       pickup_address: ['', Validators.required],
+      pickup_latitude: [null as number | null],
+      pickup_longitude: [null as number | null],
       pickup_contact_name: [''],
       pickup_contact_phone: [''],
       delivery_address: ['', Validators.required],
+      delivery_latitude: [null as number | null],
+      delivery_longitude: [null as number | null],
       delivery_contact_name: [''],
       delivery_contact_phone: [''],
       service_location: [''],
@@ -2207,6 +2448,30 @@ export class CreateMissionComponent implements OnInit {
 
   get isEnterprise(): boolean {
     return this.authService.getActiveRole() === 'enterprise';
+  }
+
+  categoryQuery = '';
+
+  get backLink(): string {
+    return this.missionsBasePath();
+  }
+
+  get filteredCategories(): Category[] {
+    const q = this.categoryQuery.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!q) return this.categories;
+    return this.categories.filter((c) =>
+      c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q),
+    );
+  }
+
+  catVisual(cat: Category) {
+    return categoryVisual(cat.name, cat.slug);
+  }
+
+  selectCategory(cat: Category): void {
+    const control = this.missionDetailsForm.get('category');
+    control?.setValue(cat.id);
+    control?.markAsTouched();
   }
 
   get paymentBudget(): number {
@@ -2252,6 +2517,33 @@ export class CreateMissionComponent implements OnInit {
     return this.isCoursesCategory
       ? 'Ex: Super U ACI 2000, Bamako'
       : 'Ex: Cocody, Rue des Jardins';
+  }
+
+  onAddressPlaceSelected(
+    kind: 'pickup' | 'delivery' | 'service',
+    place: PlaceSelectedEvent,
+  ): void {
+    if (kind === 'pickup') {
+      this.locationsForm.patchValue({
+        pickup_address: place.address,
+        pickup_latitude: place.latitude,
+        pickup_longitude: place.longitude,
+      });
+      return;
+    }
+    if (kind === 'delivery') {
+      this.locationsForm.patchValue({
+        delivery_address: place.address,
+        delivery_latitude: place.latitude,
+        delivery_longitude: place.longitude,
+      });
+      return;
+    }
+    this.locationsForm.patchValue({
+      service_location: place.address,
+      delivery_latitude: place.latitude,
+      delivery_longitude: place.longitude,
+    });
   }
 
   get deliverySectionTitle(): string {
@@ -2378,16 +2670,24 @@ export class CreateMissionComponent implements OnInit {
     return null;
   }
 
-  private async uploadCustomMedia(missionId: string): Promise<void> {
+  /** Envoie les fichiers un par un ; renvoie le nombre d'échecs sans bloquer le paiement. */
+  private async uploadCustomMedia(missionId: string): Promise<number> {
+    let failed = 0;
     for (const field of this.getCustomFields()) {
       if (field.type !== 'file') continue;
       const files = this.getCustomFiles(field.name);
       for (const file of files) {
-        await lastValueFrom(
-          this.missionService.uploadMissionMedia(missionId, file, field.name, field.label),
-        );
+        try {
+          await lastValueFrom(
+            this.missionService.uploadMissionMedia(missionId, file, field.name, field.label),
+          );
+        } catch (err) {
+          failed += 1;
+          console.error('Upload média mission échoué', file.name, err);
+        }
       }
     }
+    return failed;
   }
 
   private applyApiRules(): void {
@@ -2680,6 +2980,8 @@ export class CreateMissionComponent implements OnInit {
         pickup_contact_name: '',
         pickup_contact_phone: '',
         delivery_address: this.locationsForm.value.service_location,
+        delivery_latitude: this.locationsForm.value.delivery_latitude,
+        delivery_longitude: this.locationsForm.value.delivery_longitude,
         delivery_contact_name: '', // Hidden until mission accepted
         delivery_contact_phone: '' // Hidden until mission accepted
       };
@@ -2687,9 +2989,13 @@ export class CreateMissionComponent implements OnInit {
       // Delivery: full pickup/delivery with contacts
       locationData = {
         pickup_address: this.locationsForm.value.pickup_address,
+        pickup_latitude: this.locationsForm.value.pickup_latitude,
+        pickup_longitude: this.locationsForm.value.pickup_longitude,
         pickup_contact_name: this.locationsForm.value.pickup_contact_name || '',
         pickup_contact_phone: this.locationsForm.value.pickup_contact_phone || '',
         delivery_address: this.locationsForm.value.delivery_address,
+        delivery_latitude: this.locationsForm.value.delivery_latitude,
+        delivery_longitude: this.locationsForm.value.delivery_longitude,
         delivery_contact_name: this.locationsForm.value.delivery_contact_name || '',
         delivery_contact_phone: this.locationsForm.value.delivery_contact_phone || ''
       };
@@ -2697,9 +3003,13 @@ export class CreateMissionComponent implements OnInit {
       // Other types
       locationData = {
         pickup_address: this.locationsForm.value.pickup_address || '',
+        pickup_latitude: this.locationsForm.value.pickup_latitude,
+        pickup_longitude: this.locationsForm.value.pickup_longitude,
         pickup_contact_name: '',
         pickup_contact_phone: '',
         delivery_address: this.locationsForm.value.delivery_address || '',
+        delivery_latitude: this.locationsForm.value.delivery_latitude,
+        delivery_longitude: this.locationsForm.value.delivery_longitude,
         delivery_contact_name: '',
         delivery_contact_phone: ''
       };
@@ -2745,15 +3055,15 @@ export class CreateMissionComponent implements OnInit {
 
     this.http.post<any>(`${this.apiUrl}/missions/`, missionData, { headers: this.h() }).subscribe({
       next: async (mission) => {
-        try {
-          await this.uploadCustomMedia(mission.id);
-        } catch (uploadErr: any) {
-          this.isSubmitting = false;
-          const msg = uploadErr?.error?.error || uploadErr?.error?.detail || 'Erreur upload des photos';
-          this.snackBar.open(msg, 'Fermer', { duration: 5000 });
-          this.router.navigate(this.missionDetailPath(mission.id));
-          return;
-        }
+        const failedUploads = await this.uploadCustomMedia(mission.id);
+        const warnFailedUploads = () => {
+          if (!failedUploads) return;
+          this.snackBar.open(
+            `${failedUploads} photo(s) n'ont pas pu être envoyées — ajoutez-les depuis la page de la mission.`,
+            'Fermer',
+            { duration: 8000 },
+          );
+        };
 
         const paymentId = mission.payment_id;
         if (!paymentId) {
@@ -2767,6 +3077,7 @@ export class CreateMissionComponent implements OnInit {
             this.anchorMissionOnChain(mission, deadline).finally(() => {
               this.isSubmitting = false;
               this.router.navigate(this.missionDetailPath(mission.id));
+              warnFailedUploads();
             });
           },
           error: (payErr) => {

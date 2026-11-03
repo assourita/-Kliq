@@ -30,7 +30,7 @@ if (__DEV__ && GOOGLE_WEB_CLIENT_ID) {
 }
 
 export function useGoogleAuth() {
-  const config: Google.GoogleAuthRequestConfig = {
+  const config: Partial<Google.GoogleAuthRequestConfig> = {
     webClientId: GOOGLE_WEB_CLIENT_ID,
   };
 

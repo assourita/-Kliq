@@ -33,7 +33,6 @@ export default function ForgotPasswordScreen() {
     <AuthLayout
       title="Mot de passe oublié"
       subtitle="Recevez un lien de réinitialisation par email."
-      showBack
     >
       {sent ? (
         <Text style={styles.success}>

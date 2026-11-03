@@ -24,14 +24,18 @@ import { environment } from '../../../../environments/environment';
 
       <div *ngIf="setupQr" class="setup-box">
         <img [src]="setupQr" alt="QR Code 2FA" class="qr" />
-        <p class="hint">Scannez le QR code, puis entrez le code à 6 chiffres.</p>
+        <p class="hint">Scannez le QR code (ou saisissez la clé manuelle), puis entrez le code à 6 chiffres <strong>actuel</strong>.</p>
+        <p class="secret" *ngIf="setupSecret" (click)="copySecret()" title="Cliquer pour copier">
+          Clé : <code>{{ setupSecret }}</code>
+        </p>
         <mat-form-field appearance="outline" class="full">
           <mat-label>Code de vérification</mat-label>
-          <input matInput [(ngModel)]="confirmCode" maxlength="6" inputmode="numeric" />
+          <input matInput [(ngModel)]="confirmCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
         </mat-form-field>
         <button mat-raised-button color="primary" (click)="confirmSetup()" [disabled]="loading || confirmCode.length < 6">
           Activer la 2FA
         </button>
+        <button mat-button type="button" (click)="cancelSetup()" [disabled]="loading">Annuler</button>
       </div>
 
       <div class="actions" *ngIf="!setupQr">
@@ -52,13 +56,15 @@ import { environment } from '../../../../environments/environment';
   `,
   styles: [`
     .twofa-card {
-      padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fafafa;
+      padding: 20px; border: 1px solid #E6E8EE; border-radius: 18px; background: #F7F8FA;
       h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; }
       p { margin: 0 0 16px; color: #6b7280; font-size: 14px; }
       .enabled { color: #047857; font-weight: 600; }
       .setup-box { text-align: center; }
       .qr { width: 180px; height: 180px; margin: 0 auto 12px; display: block; }
       .hint { font-size: 13px; color: #6b7280; }
+      .secret { font-size: 12px; color: #374151; cursor: pointer; word-break: break-all; }
+      .secret code { font-size: 12px; background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
       .full { width: 100%; margin-bottom: 12px; }
       .actions { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
     }
@@ -69,6 +75,7 @@ export class TwoFactorSettingsComponent implements OnInit {
   enabled = false;
   loading = false;
   setupQr: string | null = null;
+  setupSecret: string | null = null;
   confirmCode = '';
   disableCode = '';
 
@@ -90,10 +97,13 @@ export class TwoFactorSettingsComponent implements OnInit {
 
   startSetup(): void {
     this.loading = true;
-    this.http.post<{ qr_code: string }>(`${this.apiUrl}/users/2fa/setup/`, {}, { headers: this.h() }).subscribe({
+    this.http.post<{ qr_code: string; secret: string }>(`${this.apiUrl}/users/2fa/setup/`, {}, { headers: this.h() }).subscribe({
       next: (r) => {
         this.setupQr = r.qr_code;
+        this.setupSecret = r.secret;
+        this.confirmCode = '';
         this.loading = false;
+        this.snack.open('Scannez ce QR (supprimez l’ancien compte BlockTask dans l’app si besoin)', 'OK', { duration: 5000 });
       },
       error: () => {
         this.loading = false;
@@ -102,19 +112,34 @@ export class TwoFactorSettingsComponent implements OnInit {
     });
   }
 
+  cancelSetup(): void {
+    this.setupQr = null;
+    this.setupSecret = null;
+    this.confirmCode = '';
+  }
+
+  copySecret(): void {
+    if (!this.setupSecret) return;
+    navigator.clipboard?.writeText(this.setupSecret);
+    this.snack.open('Clé copiée', 'OK', { duration: 2000 });
+  }
+
   confirmSetup(): void {
     this.loading = true;
-    this.http.post(`${this.apiUrl}/users/2fa/confirm/`, { code: this.confirmCode }, { headers: this.h() }).subscribe({
+    const code = (this.confirmCode || '').replace(/\D/g, '');
+    this.http.post(`${this.apiUrl}/users/2fa/confirm/`, { code }, { headers: this.h() }).subscribe({
       next: () => {
         this.enabled = true;
         this.setupQr = null;
+        this.setupSecret = null;
         this.confirmCode = '';
         this.loading = false;
         this.snack.open('2FA activée', 'Fermer', { duration: 3000 });
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
-        this.snack.open('Code invalide', 'Fermer', { duration: 3000 });
+        const msg = err?.error?.error || 'Code invalide — vérifiez l’heure du téléphone et rescanner le dernier QR';
+        this.snack.open(msg, 'Fermer', { duration: 5000 });
       },
     });
   }

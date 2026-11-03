@@ -1,26 +1,27 @@
 // Synced with colors.ts for Sass module consumers.
+// Primary = BlockTask violet #2F6BFF
 
-$primary-50: #f0fdf4;
-$primary-100: #dcfce7;
-$primary-200: #bbf7d0;
-$primary-300: #86efac;
-$primary-400: #4ade80;
-$primary-500: #22c55e;
-$primary-600: #16a34a;
-$primary-700: #15803d;
-$primary-800: #166534;
-$primary-900: #14532d;
+$primary-50: #F5F8FF;
+$primary-100: #EEF3FF;
+$primary-200: #D4D1FF;
+$primary-300: #B3AEFF;
+$primary-400: #8F88FF;
+$primary-500: #2F6BFF;
+$primary-600: #1F57E6;
+$primary-700: #4A43C4;
+$primary-800: #3B36A0;
+$primary-900: #2D2A7A;
 
-$secondary-50: #faf5ff;
-$secondary-100: #f3e8ff;
-$secondary-200: #e9d5ff;
-$secondary-300: #d8b4fe;
-$secondary-400: #c084fc;
-$secondary-500: #a855f7;
-$secondary-600: #9333ea;
-$secondary-700: #7e22ce;
-$secondary-800: #6b21a8;
-$secondary-900: #581c87;
+$secondary-50: #F5F8FF;
+$secondary-100: #EEF3FF;
+$secondary-200: #D4D1FF;
+$secondary-300: #B3AEFF;
+$secondary-400: #8F88FF;
+$secondary-500: #2F6BFF;
+$secondary-600: #1F57E6;
+$secondary-700: #4A43C4;
+$secondary-800: #3B36A0;
+$secondary-900: #2D2A7A;
 
 $neutral-50: #fafafa;
 $neutral-100: #f5f5f5;
@@ -71,7 +72,7 @@ $info-600: #2563eb;
 $info-700: #1d4ed8;
 
 $background-primary: #ffffff;
-$background-secondary: #fafafa;
+$background-secondary: #F8F9FC;
 $background-tertiary: #f5f5f5;
 $background-overlay: rgba(0, 0, 0, 0.5);
 
@@ -81,9 +82,9 @@ $surface-active: #e5e7eb;
 $border-primary: #e5e7eb;
 $border-secondary: #d1d5db;
 $border-tertiary: #9ca3af;
-$border-focus: #a855f7;
+$border-focus: #2F6BFF;
 
-$text-primary: #171717;
+$text-primary: #0F1117;
 $text-secondary: #404040;
-$text-tertiary: #737373;
+$text-tertiary: #6B7280;
 $text-inverse: #ffffff;

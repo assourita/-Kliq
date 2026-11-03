@@ -2,10 +2,7 @@ import { Component, Inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDividerModule } from '@angular/material/divider';
 import { EnterpriseEmployee } from '../../../core/services/enterprise.service';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -31,129 +28,103 @@ export interface EmployeeDetailDialogResult {
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    MatDialogModule, MatButtonModule, MatIconModule, MatChipsModule, MatDividerModule,
+    MatDialogModule, MatIconModule,
   ],
   template: `
-    <div class="dialog-wrap">
-      <div class="dialog-header">
-        <div class="avatar">{{ data.employee.first_name[0] }}{{ data.employee.last_name[0] }}</div>
-        <div class="header-text">
+    <div class="ed">
+      <header class="ed__head">
+        <span class="ed__avatar" [class.is-off]="!data.employee.is_active">{{ data.employee.first_name[0] }}{{ data.employee.last_name[0] }}</span>
+        <div class="ed__title">
           <h2>{{ data.employee.first_name }} {{ data.employee.last_name }}</h2>
-          <mat-chip [class]="data.employee.is_active ? 'active' : 'inactive'">
-            {{ data.employee.is_active ? 'Actif' : 'Inactif' }}
-          </mat-chip>
+          <p>{{ data.employee.position || roleLabel(data.employee.role) }}</p>
         </div>
-        <button mat-icon-button type="button" (click)="close()" aria-label="Fermer">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
+        <span class="bt-badge" [ngClass]="data.employee.is_active ? 'bt-badge--success' : 'bt-badge--neutral'">
+          {{ data.employee.is_active ? 'Actif' : 'Inactif' }}
+        </span>
+        <button type="button" class="ed__close" (click)="close()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
 
-      <mat-divider></mat-divider>
-
-      <div class="dialog-body">
+      <div class="ed__body">
         <ng-container *ngIf="editing; else viewMode">
-          <div class="form-grid">
-            <input class="field" [(ngModel)]="form.first_name" placeholder="Prénom *" />
-            <input class="field" [(ngModel)]="form.last_name" placeholder="Nom *" />
-            <input class="field" [(ngModel)]="form.email" placeholder="Email" readonly />
-            <input class="field" [(ngModel)]="form.phone" placeholder="Téléphone" />
-            <input class="field" [(ngModel)]="form.position" placeholder="Poste" />
-            <select class="field" [(ngModel)]="form.role">
-              <option value="agent">Agent terrain</option>
-              <option value="manager">Manager</option>
-              <option value="admin">Administrateur</option>
-              <option value="hr">Ressources humaines</option>
-              <option value="accountant">Comptable</option>
-            </select>
-            <input class="field" type="number" min="0.1" step="0.1" [(ngModel)]="form.pay_weight" placeholder="Coefficient paie (ex. 1.0)" />
-            <input class="field" [(ngModel)]="form.pay_phone" placeholder="Mobile Money paie" />
+          <div class="ed__grid">
+            <label class="ed__f"><span>Prénom</span><input class="ed__input" [(ngModel)]="form.first_name" /></label>
+            <label class="ed__f"><span>Nom</span><input class="ed__input" [(ngModel)]="form.last_name" /></label>
+            <label class="ed__f is-wide"><span>Email</span><input class="ed__input" [(ngModel)]="form.email" readonly /></label>
+            <label class="ed__f"><span>Téléphone</span><input class="ed__input" [(ngModel)]="form.phone" /></label>
+            <label class="ed__f"><span>Poste</span><input class="ed__input" [(ngModel)]="form.position" /></label>
+            <label class="ed__f is-wide">
+              <span>Rôle</span>
+              <select class="ed__input" [(ngModel)]="form.role">
+                <option value="agent">Agent terrain</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Administrateur</option>
+                <option value="hr">Ressources humaines</option>
+                <option value="accountant">Comptable</option>
+              </select>
+            </label>
+            <label class="ed__f"><span>Coefficient de paie</span><input class="ed__input" type="number" min="0.1" step="0.1" [(ngModel)]="form.pay_weight" /></label>
+            <label class="ed__f"><span>Mobile Money (paie)</span><input class="ed__input" [(ngModel)]="form.pay_phone" /></label>
           </div>
         </ng-container>
 
         <ng-template #viewMode>
-          <div class="detail-row">
-            <span class="label">Email</span>
-            <span>{{ data.employee.email }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Téléphone</span>
-            <span>{{ data.employee.phone || '—' }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Poste</span>
-            <span>{{ data.employee.position || '—' }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Rôle</span>
-            <span>{{ roleLabel(data.employee.role) }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Missions terminées</span>
-            <span>{{ data.employee.missions_completed }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Coefficient paie</span>
-            <span>{{ data.employee.pay_weight || 1 }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Mobile Money paie</span>
-            <span>{{ data.employee.pay_phone || '—' }}</span>
-          </div>
+          <dl class="bt-dl">
+            <dt>Email</dt><dd>{{ data.employee.email }}</dd>
+            <dt>Téléphone</dt><dd>{{ data.employee.phone || '—' }}</dd>
+            <dt>Poste</dt><dd>{{ data.employee.position || '—' }}</dd>
+            <dt>Rôle</dt><dd>{{ roleLabel(data.employee.role) }}</dd>
+            <dt>Missions terminées</dt><dd>{{ data.employee.missions_completed || 0 }}</dd>
+            <dt>Coefficient de paie</dt><dd>{{ data.employee.pay_weight || 1 }}</dd>
+            <dt>Mobile Money (paie)</dt><dd>{{ data.employee.pay_phone || '—' }}</dd>
+          </dl>
         </ng-template>
       </div>
 
-      <mat-divider></mat-divider>
-
-      <div class="dialog-actions">
+      <footer class="ed__foot">
         <ng-container *ngIf="editing; else actionsView">
-          <button mat-button type="button" (click)="editing = false">Annuler</button>
-          <button mat-raised-button color="primary" type="button" (click)="save()">
-            <mat-icon>save</mat-icon> Enregistrer
-          </button>
+          <button type="button" class="bt-btn" (click)="editing = false">Annuler</button>
+          <button type="button" class="bt-btn bt-btn--primary" (click)="save()"><mat-icon>check</mat-icon> Enregistrer</button>
         </ng-container>
         <ng-template #actionsView>
-          <button mat-stroked-button color="warn" type="button" (click)="remove()">
-            <mat-icon>delete</mat-icon> Supprimer
-          </button>
-          <button mat-stroked-button type="button" (click)="toggle()">
+          <button type="button" class="bt-btn bt-btn--danger ed__delete" (click)="remove()"><mat-icon>delete_outline</mat-icon> Supprimer</button>
+          <button type="button" class="bt-btn" (click)="toggle()">
+            <mat-icon>{{ data.employee.is_active ? 'pause_circle' : 'play_circle' }}</mat-icon>
             {{ data.employee.is_active ? 'Désactiver' : 'Activer' }}
           </button>
-          <button mat-raised-button color="primary" type="button" (click)="editing = true">
-            <mat-icon>edit</mat-icon> Modifier
-          </button>
+          <button type="button" class="bt-btn bt-btn--primary" (click)="editing = true"><mat-icon>edit</mat-icon> Modifier</button>
         </ng-template>
-      </div>
+      </footer>
     </div>
   `,
   styles: [`
-    .dialog-wrap { width: min(480px, 92vw); }
-    .dialog-header {
-      display: flex; align-items: flex-start; gap: 14px; padding: 20px 20px 16px;
+    .ed { width: min(500px, 92vw); }
+    .ed__head { display: flex; align-items: center; gap: 12px; padding: 20px 20px 16px; border-bottom: 1px solid var(--bt-border); }
+    .ed__avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--bt-navy-900); color: #fff; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 14px; text-transform: uppercase;
+      &.is-off { background: #E4E7EC; color: var(--bt-muted); }
     }
-    .avatar {
-      width: 52px; height: 52px; border-radius: 50%; background: #3CB371; color: #fff;
-      display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+    .ed__title { flex: 1; min-width: 0;
+      h2 { margin: 0; font-size: 16px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 2px 0 0; font-size: 13px; color: var(--bt-muted); }
     }
-    .header-text { flex: 1;
-      h2 { margin: 0 0 8px; font-size: 18px; }
+    .ed__close { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--bt-border); background: #fff; color: var(--bt-muted);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &:hover { background: var(--bt-surface-sunken); color: var(--bt-ink); }
     }
-    mat-chip.active { background: #d1fae5 !important; color: #065f46 !important; }
-    mat-chip.inactive { background: #f3f4f6 !important; color: #6b7280 !important; }
-    .dialog-body { padding: 16px 20px; max-height: 50vh; overflow-y: auto; }
-    .detail-row {
-      display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
-      border-bottom: 1px solid #f3f4f6; font-size: 14px;
+    .ed__body { padding: 16px 20px; max-height: 56vh; overflow-y: auto; }
+    .ed__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .ed__f { display: flex; flex-direction: column; gap: 6px; min-width: 0;
+      &.is-wide { grid-column: 1 / -1; }
+      > span { font-size: 12.5px; font-weight: 600; color: var(--bt-ink); }
     }
-    .detail-row .label { color: #6b7280; font-weight: 600; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .field {
-      padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
-      grid-column: span 1;
+    .ed__input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--bt-border-strong);
+      background: #fff; font: inherit; font-size: 13.5px; color: var(--bt-ink);
+      &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
+      &[readonly] { background: var(--bt-surface-sunken); color: var(--bt-muted); }
     }
-    .field:nth-child(3), .field:nth-child(4) { grid-column: span 2; }
-    .dialog-actions {
-      display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 16px 20px;
-    }
+    .ed__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--bt-border); background: #FAFBFC; }
+    .ed__delete { margin-right: auto; }
   `],
 })
 export class EmployeeDetailPanelComponent {

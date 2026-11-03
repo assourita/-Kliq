@@ -181,7 +181,7 @@ import { environment } from '../../../../environments/environment';
       .profile-container.has-onboarding-bar { padding-bottom: 160px; }
     }
     .profile-header {
-      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+      background: var(--bt-surface-strong);
       color: #fff; border-radius: 16px; padding: 28px 32px;
       display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
     }
@@ -206,7 +206,7 @@ import { environment } from '../../../../environments/environment';
     .header-info { flex: 1; h1 { margin: 0 0 6px; font-size: 22px; } }
     .user-type-badge {
       background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #fbbf24;
-      padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 700;
+      padding: 2px 10px; border-radius: 18px; font-size: 11px; font-weight: 700;
     }
     .header-meta {
       display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 13px; opacity: 0.85;
@@ -214,9 +214,9 @@ import { environment } from '../../../../environments/environment';
     }
     .verified-badge {
       display: flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.2);
-      border: 1px solid #10b981; color: #6ee7b7; padding: 8px 14px; border-radius: 12px; font-size: 13px;
+      border: 1px solid #10b981; color: #6ee7b7; padding: 8px 14px; border-radius: 18px; font-size: 13px;
     }
-    .profile-tabs { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+    .profile-tabs { background: #fff; border-radius: 16px; box-shadow: var(--bt-shadow-soft); overflow: hidden; }
     :host ::ng-deep .profile-tabs .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label { color: #d97706 !important; }
     :host ::ng-deep .profile-tabs .mat-mdc-tab-indicator .mdc-tab-indicator__content--underline { border-color: #d97706 !important; }
     .tab-content { padding: 24px; }
@@ -227,7 +227,7 @@ import { environment } from '../../../../environments/environment';
     .req { color: #e17055; }
     .field-input {
       width: 100%; box-sizing: border-box; padding: 10px 14px;
-      border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px; outline: none; font-family: inherit;
+      border: 1.5px solid #d1d5db; border-radius: 12px; font-size: 14px; outline: none; font-family: inherit;
     }
     .field-input:focus { border-color: #d97706; box-shadow: 0 0 0 3px rgba(217,119,6,0.1); }
     .field-wrap.field-missing .field-label { color: #dc2626; }

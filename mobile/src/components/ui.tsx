@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, spacing } from '../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, shadowSoft, spacing } from '../constants/theme';
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.screen, style]}>{children}</View>;
@@ -16,6 +17,9 @@ export function Loader() {
 export function EmptyState({ message }: { message: string }) {
   return (
     <View style={styles.empty}>
+      <View style={styles.emptyBubble}>
+        <Ionicons name="file-tray-outline" size={26} color={colors.primary} />
+      </View>
       <Text style={styles.emptyText}>{message}</Text>
     </View>
   );
@@ -108,7 +112,7 @@ export function StarRating({
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return <View style={[styles.card, shadowSoft, style]}>{children}</View>;
 }
 
 export function Title({ children }: { children: React.ReactNode }) {
@@ -135,22 +139,22 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: 22,
     padding: spacing.md,
     marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   title: {
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
     marginBottom: spacing.sm,
+    letterSpacing: -0.6,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     color: colors.textMuted,
     marginBottom: spacing.md,
+    lineHeight: 19,
   },
   badge: {
     alignSelf: 'flex-start',
@@ -159,37 +163,45 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     marginBottom: spacing.sm,
   },
-  badge_default: { backgroundColor: '#f3f4f6' },
-  badge_success: { backgroundColor: '#d1fae5' },
-  badge_warning: { backgroundColor: '#fef3c7' },
-  badge_danger: { backgroundColor: '#fee2e2' },
-  badge_info: { backgroundColor: '#dbeafe' },
-  badgeText: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
-  badgeText_default: { color: '#6b7280' },
-  badgeText_success: { color: '#065f46' },
-  badgeText_warning: { color: '#92400e' },
-  badgeText_danger: { color: '#991b1b' },
-  badgeText_info: { color: '#1e40af' },
+  badge_default: { backgroundColor: '#F1F0F7' },
+  badge_success: { backgroundColor: '#DCFCE7' },
+  badge_warning: { backgroundColor: '#FFEDD5' },
+  badge_danger: { backgroundColor: '#FEE2E2' },
+  badge_info: { backgroundColor: '#EDE9FE' },
+  badgeText: { fontSize: 11, fontWeight: '800' },
+  badgeText_default: { color: '#6B7280' },
+  badgeText_success: { color: '#15803D' },
+  badgeText_warning: { color: '#C2410C' },
+  badgeText_danger: { color: '#B91C1C' },
+  badgeText_info: { color: '#6D28D9' },
   fieldLabel: {
     fontSize: 13,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginBottom: 6,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 7,
     marginTop: spacing.sm,
   },
-  empty: { paddingTop: 48, alignItems: 'center' },
-  emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
+  empty: { paddingTop: 40, paddingBottom: 16, alignItems: 'center', gap: 10 },
+  emptyBubble: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: { color: colors.textMuted, fontSize: 13.5, textAlign: 'center', paddingHorizontal: 24, lineHeight: 19 },
   chipGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.sm },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: '#ECEAF5',
     backgroundColor: colors.surface,
   },
-  chipActive: { borderColor: colors.primary, backgroundColor: '#ecfdf3' },
-  chipText: { color: colors.textMuted, fontWeight: '600', fontSize: 13 },
+  chipActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
+  chipText: { color: colors.textMuted, fontWeight: '700', fontSize: 13 },
   chipTextActive: { color: colors.primary },
   stars: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
   star: { color: '#d1d5db' },

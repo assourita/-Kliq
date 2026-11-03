@@ -67,6 +67,18 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'email_verified', 'phone_verified', 'created_at', 'secondary_role']
 
+    def to_representation(self, instance):
+        from apps.common.media import media_absolute_url
+        from apps.common.mojibake import clean_text
+        data = super().to_representation(instance)
+        data['profile_picture'] = media_absolute_url(
+            instance.profile_picture, self.context.get('request')
+        )
+        for key in ('first_name', 'last_name', 'city', 'country', 'bio', 'address', 'full_name'):
+            if key in data and isinstance(data[key], str):
+                data[key] = clean_text(data[key])
+        return data
+
 
 class UserProfileSerializer(serializers.ModelSerializer):
     """Sérialiseur profil complet"""
@@ -110,14 +122,22 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'kyc_access_status', 'can_access_platform', 'kyc_block_message',
         ]
 
+    def to_representation(self, instance):
+        from apps.common.media import media_absolute_url
+        from apps.common.mojibake import clean_text
+        data = super().to_representation(instance)
+        data['profile_picture'] = media_absolute_url(
+            instance.profile_picture, self.context.get('request')
+        )
+        for key in ('first_name', 'last_name', 'city', 'country', 'bio', 'address', 'full_name'):
+            if key in data and isinstance(data[key], str):
+                data[key] = clean_text(data[key])
+        return data
+
     def _file_url(self, obj, field_name: str) -> str | None:
+        from apps.common.media import media_absolute_url
         field = getattr(obj, field_name, None)
-        if not field:
-            return None
-        request = self.context.get('request')
-        if request:
-            return request.build_absolute_uri(field.url)
-        return field.url
+        return media_absolute_url(field, self.context.get('request'))
 
     def get_id_card_front_url(self, obj):
         return self._file_url(obj, 'id_card_front')
@@ -403,13 +423,8 @@ class AdminKycListSerializer(serializers.ModelSerializer):
         ]
 
     def _file_url(self, obj, field_name: str):
-        field = getattr(obj, field_name, None)
-        if not field:
-            return None
-        request = self.context.get('request')
-        if request:
-            return request.build_absolute_uri(field.url)
-        return field.url
+        from apps.common.media import media_absolute_url
+        return media_absolute_url(getattr(obj, field_name, None), self.context.get('request'))
 
     def get_id_card_front_url(self, obj):
         return self._file_url(obj, 'id_card_front')

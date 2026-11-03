@@ -1,6 +1,6 @@
 /** Charge le SDK Google Maps JS une seule fois. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function loadGoogleMaps(apiKey: string): Promise<any> {
+export function loadGoogleMaps(apiKey: string, libraries = 'geometry,places'): Promise<any> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('window unavailable'));
   }
@@ -17,7 +17,7 @@ export function loadGoogleMaps(apiKey: string): Promise<any> {
   }
   w.__btGmapsPromise = new Promise((resolve: (v: unknown) => void, reject: (e: Error) => void) => {
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=geometry`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=${encodeURIComponent(libraries)}&v=weekly`;
     script.async = true;
     script.defer = true;
     script.onload = () => {

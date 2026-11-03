@@ -11,11 +11,12 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from './AppHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useFooterVisibility } from '../../context/FooterVisibilityContext';
 import { guardPlatformAccess } from '../../utils/navigation';
-import { colors, spacing } from '../../constants/theme';
+import { colors, shadowSoft, spacing } from '../../constants/theme';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -53,12 +54,27 @@ export function AppLayout({
       style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <AppHeader title={title} />
-      {showBack && (
-        <Pressable style={styles.backRow} onPress={() => router.back()}>
-          <Text style={styles.backText}>Retour</Text>
-        </Pressable>
-      )}
+      <AppHeader />
+      {showBack || title ? (
+        <View style={styles.titleRow}>
+          {showBack ? (
+            <Pressable
+              style={({ pressed }) => [styles.backBtn, shadowSoft, pressed && { opacity: 0.8 }]}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Retour"
+            >
+              <Ionicons name="chevron-back" size={20} color={colors.text} />
+            </Pressable>
+          ) : null}
+          {title ? (
+            <Text style={styles.pageTitle} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       {scroll ? (
         <ScrollView
           style={styles.scroll}
@@ -83,8 +99,24 @@ export function AppLayout({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
-  backRow: { paddingHorizontal: spacing.md, paddingVertical: 10, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
-  backText: { color: colors.primary, fontWeight: '700', fontSize: 14 },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingTop: 4,
+    paddingBottom: 6,
+    backgroundColor: colors.background,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pageTitle: { flex: 1, fontSize: 16, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
   scroll: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md },
 });

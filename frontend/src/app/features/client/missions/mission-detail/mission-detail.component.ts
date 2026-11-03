@@ -13,7 +13,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MissionService, Mission } from '../../../../core/services/mission.service';
+import { MissionThumbComponent } from '../../../../shared/components/premium/premium.components';
+import { EscrowFlowComponent } from '../../../../shared/components/escrow-flow/escrow-flow.component';
+import { MissionMediaComponent } from '../../../../shared/components/mission-media/mission-media.component';
 import { PaymentService } from '../../../../core/services/payment.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { ProofService, MissionProof } from '../../../../core/services/proof.service';
 import { MissionApplicationsComponent } from '../mission-applications/mission-applications.component';
 import { ChatComponent } from '../../../../shared/components/chat/chat.component';
@@ -25,6 +29,9 @@ import { environment } from '../../../../../environments/environment';
   selector: 'app-mission-detail',
   standalone: true,
   imports: [
+    MissionThumbComponent,
+    EscrowFlowComponent,
+    MissionMediaComponent,
     CommonModule, RouterModule, FormsModule,
     MatCardModule, MatButtonModule, MatIconModule, MatChipsModule,
     MatProgressBarModule, MatSnackBarModule, MatFormFieldModule, MatInputModule,
@@ -45,13 +52,20 @@ import { environment } from '../../../../../environments/environment';
         </div>
 
         <div class="hero" [class]="'hero-' + mission.status">
-          <div class="hero-badges">
-            <span class="category-badge" *ngIf="mission.category">
-              <mat-icon>{{ mission.category.icon || 'category' }}</mat-icon>
-              {{ mission.category.name }}
+          <div class="hero-top">
+            <span class="hero-thumb">
+              <bt-mission-thumb [category]="mission.category?.name" [title]="mission.title" [size]="64"></bt-mission-thumb>
             </span>
+            <div style="min-width: 0">
+              <div class="hero-badges">
+                <span class="category-badge" *ngIf="mission.category">
+                  <mat-icon>{{ mission.category.icon || 'category' }}</mat-icon>
+                  {{ mission.category.name }}
+                </span>
+              </div>
+              <h1>{{ mission.title }}</h1>
+            </div>
           </div>
-          <h1>{{ mission.title }}</h1>
           <p class="hero-desc">{{ mission.description }}</p>
           <div class="hero-stats">
             <div class="stat-card highlight">
@@ -93,6 +107,19 @@ import { environment } from '../../../../../environments/environment';
             </div>
           </div>
         </div>
+
+        <bt-escrow-flow
+          class="escrow-main"
+          [status]="mission.status"
+          [amount]="mission.final_price ?? mission.budget"
+          [currency]="mission.currency"
+          perspective="client"
+          [providerName]="mission.provider ? (mission.provider.first_name + ' ' + mission.provider.last_name) : ''"
+          [depositAmount]="mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit"
+          [depositPaid]="!!mission.deposit_paid"
+          [txHash]="mission.escrow_tx_hash"
+          [blockchainStatus]="mission.blockchain_status"
+        ></bt-escrow-flow>
 
         <mat-card class="section-card enterprise-progress" *ngIf="showEnterpriseProgress()">
           <mat-card-header>
@@ -142,17 +169,51 @@ import { environment } from '../../../../../environments/environment';
           </mat-card-content>
         </mat-card>
 
-        <mat-card class="expiry-alert" *ngIf="showExpiryDecision()">
+        <div class="bt-banner is-alert refund-banner" *ngIf="mission.refund_pending">
+          <span class="bt-banner__icon"><mat-icon>sync</mat-icon></span>
+          <div>
+            <strong>Remboursement en cours</strong>
+            <span>Le remboursement Mobile Money n'a pas encore abouti. Une nouvelle tentative est faite automatiquement.</span>
+          </div>
+        </div>
+
+        <mat-card class="expiry-alert" *ngIf="expiryMode() as mode">
           <mat-card-content>
             <div class="expiry-alert-inner">
-              <mat-icon>schedule</mat-icon>
+              <mat-icon>{{ mode === 'late' ? 'running_with_errors' : 'schedule' }}</mat-icon>
               <div>
-                <strong>Échéance dépassée — action requise</strong>
-                <p>
-                  L'échéance de cette mission est dépassée. Prolongez-la ou annulez pour récupérer vos fonds
-                  (la caution du prestataire sera restituée en cas d'annulation).
-                </p>
-                <p class="expiry-due" *ngIf="mission.expiry_decision_due_at">
+                <ng-container [ngSwitch]="mode">
+                  <ng-container *ngSwitchCase="'no_provider'">
+                    <strong>Échéance dépassée sans prestataire</strong>
+                    <p>
+                      Prolongez la mission pour garder les candidatures, ou demandez le remboursement.
+                      Sans décision, vos fonds vous sont remboursés automatiquement.
+                    </p>
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'not_started'">
+                    <strong>Mission non démarrée à l'échéance</strong>
+                    <p>
+                      Prolongez-la ou annulez-la : vous êtes remboursé intégralement, et la caution du prestataire
+                      lui est restituée moins une pénalité de 20 %.
+                    </p>
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'late'">
+                    <strong>Mission en retard</strong>
+                    <p>
+                      L'échéance est dépassée alors que la mission est en cours. Prolongez-la, ou demandez son
+                      annulation : le prestataire est consulté, et un litige est ouvert s'il refuse ou ne répond pas.
+                    </p>
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'cancel_pending'">
+                    <strong>Demande d'annulation envoyée</strong>
+                    <p>
+                      Le prestataire doit répondre avant le
+                      {{ mission.cancel_request_due_at | date:'dd/MM/yyyy HH:mm' }}. Sans réponse, un litige est ouvert.
+                      Vous pouvez encore prolonger la mission à la place.
+                    </p>
+                  </ng-container>
+                </ng-container>
+                <p class="expiry-due" *ngIf="mission.expiry_decision_due_at && (mode === 'no_provider' || mode === 'not_started')">
                   Décision avant le {{ mission.expiry_decision_due_at | date:'dd/MM/yyyy HH:mm' }}
                 </p>
               </div>
@@ -174,24 +235,11 @@ import { environment } from '../../../../../environments/environment';
               <button mat-raised-button color="primary" [disabled]="expiryLoading" (click)="openExtendForm()">
                 <mat-icon>update</mat-icon> Prolonger la mission
               </button>
-              <button mat-stroked-button color="warn" [disabled]="expiryLoading" (click)="cancelAfterExpiry()">
-                <mat-icon>cancel</mat-icon> Annuler et rembourser
+              <button mat-stroked-button color="warn" *ngIf="mode !== 'cancel_pending'"
+                [disabled]="expiryLoading" (click)="cancelAfterExpiry(mode)">
+                <mat-icon>{{ mode === 'late' ? 'gavel' : 'cancel' }}</mat-icon>
+                {{ mode === 'late' ? 'Demander l\\'annulation' : mode === 'no_provider' ? 'Être remboursé' : 'Annuler et rembourser' }}
               </button>
-            </div>
-          </mat-card-content>
-        </mat-card>
-
-        <mat-card class="expiry-alert funded-overdue" *ngIf="isFundedOverdueNoProvider()">
-          <mat-card-content>
-            <div class="expiry-alert-inner">
-              <mat-icon>info</mat-icon>
-              <div>
-                <strong>Échéance dépassée — aucun prestataire</strong>
-                <p>
-                  Aucun prestataire n'a été assigné à temps. Vos fonds bloqués en escrow vous seront
-                  remboursés automatiquement.
-                </p>
-              </div>
             </div>
           </mat-card-content>
         </mat-card>
@@ -202,7 +250,8 @@ import { environment } from '../../../../../environments/environment';
               <mat-icon>check_circle</mat-icon>
               <div>
                 <strong>Mission expirée</strong>
-                <p>Cette mission a expiré sans prestataire. Vos fonds ont été remboursés.</p>
+                <p *ngIf="!mission.refund_pending">L'échéance est passée sans prestataire. Les fonds éventuellement versés vous ont été remboursés.</p>
+                <p *ngIf="mission.refund_pending">L'échéance est passée sans prestataire. Votre remboursement est en cours.</p>
               </div>
             </div>
           </mat-card-content>
@@ -251,29 +300,7 @@ import { environment } from '../../../../../environments/environment';
               </mat-card-content>
             </mat-card>
 
-            <mat-card class="section-card" *ngIf="mission.media?.length">
-              <mat-card-header>
-                <mat-card-title><mat-icon>photo_library</mat-icon> Photos / documents</mat-card-title>
-              </mat-card-header>
-              <mat-card-content>
-                <div class="media-grid">
-                  <a
-                    class="media-item"
-                    *ngFor="let m of mission.media"
-                    [href]="m.url"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    <img *ngIf="isImageMedia(m)" [src]="m.url" [alt]="m.label || m.file_name">
-                    <div class="media-doc" *ngIf="!isImageMedia(m)">
-                      <mat-icon>description</mat-icon>
-                      <span>{{ m.file_name }}</span>
-                    </div>
-                    <span class="media-caption">{{ m.label || m.field_name }}</span>
-                  </a>
-                </div>
-              </mat-card-content>
-            </mat-card>
+            <bt-mission-media [mission]="mission" [editable]="true" (changed)="loadMission()"></bt-mission-media>
 
             <mat-card class="section-card" *ngIf="specialInstructions && !customDetailHas('special_instructions')">
               <mat-card-header>
@@ -516,22 +543,6 @@ import { environment } from '../../../../../environments/environment';
               </mat-card-content>
             </mat-card>
 
-            <mat-card class="side-card escrow-card">
-              <mat-card-header>
-                <mat-card-title><mat-icon>account_balance_wallet</mat-icon> Sécurisation</mat-card-title>
-              </mat-card-header>
-              <mat-card-content>
-                <div class="escrow-row">
-                  <span>Escrow</span>
-                  <strong class="ok" *ngIf="mission.status === 'funded' || mission.status === 'accepted' || mission.status === 'in_progress'">Fonds bloqués</strong>
-                  <strong *ngIf="mission.status === 'completed'" class="ok">Libéré</strong>
-                </div>
-                <div class="escrow-row" *ngIf="mission.blockchain_status">
-                  <span>Blockchain</span>
-                  <strong>{{ mission.blockchain_status }}</strong>
-                </div>
-              </mat-card-content>
-            </mat-card>
           </aside>
         </div>
       </ng-container>
@@ -546,7 +557,7 @@ import { environment } from '../../../../../environments/environment';
   `,
   styles: [`
     .page {
-      padding: 24px;
+      padding: 0;
       max-width: 1200px;
       margin: 0 auto;
       width: 100%;
@@ -560,46 +571,61 @@ import { environment } from '../../../../../environments/environment';
 
     .status-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      background: var(--bt-surface-sunken); color: var(--bt-muted); border: 1px solid var(--bt-border);
     }
-    .status-badge mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .status-funded { background: #dbeafe; color: #1e40af; }
-    .status-pending { background: #fef3c7; color: #92400e; }
-    .status-accepted { background: #ede9fe; color: #6C5CE7; }
-    .status-in_progress { background: #d1fae5; color: #065f46; }
-    .status-submitted { background: #cffafe; color: #155e75; }
-    .status-completed { background: #d1fae5; color: #065f46; }
-    .status-cancelled { background: #fee2e2; color: #991b1b; }
+    .status-badge mat-icon { font-size: 15px; width: 15px; height: 15px; }
+    .status-funded, .status-accepted, .status-in_progress, .status-published {
+      background: var(--bt-blue-soft); color: var(--bt-blue-strong); border-color: var(--bt-blue-border);
+    }
+    .status-pending, .status-submitted {
+      background: var(--bt-warning-soft); color: var(--bt-warning-strong); border-color: var(--bt-warning-border);
+    }
+    .status-completed { background: var(--bt-success-soft); color: var(--bt-success-strong); border-color: var(--bt-success-border); }
+    .status-cancelled, .status-disputed { background: var(--bt-danger-soft); color: var(--bt-danger-strong); border-color: var(--bt-danger-border); }
 
     .hero {
-      background: linear-gradient(135deg, #f5f3ff 0%, #f0fdf4 100%);
-      border: 1px solid #e9d5ff;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background:
+        radial-gradient(520px 220px at 100% 0%, rgba(47, 107, 255, 0.34), transparent 62%),
+        var(--bt-surface-strong);
       border-radius: 16px;
-      padding: 20px 24px;
+      padding: 24px;
       margin-bottom: 16px;
+      color: #fff;
+      box-shadow: var(--bt-shadow-hero);
     }
-    .hero-badges { margin-bottom: 12px; }
+    .hero-top { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+    .hero-thumb { display: inline-flex; padding: 2px; border-radius: 18px; background: rgba(255, 255, 255, 0.16); flex-shrink: 0; }
+    .hero-badges { margin-bottom: 6px; }
     .category-badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
-      background: white; border: 1px solid #e5e7eb;
+      padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.9);
     }
     .category-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .hero h1 { font-size: 1.5rem; font-weight: 700; margin: 0 0 8px; color: #111827; }
-    .hero-desc { color: #4b5563; line-height: 1.55; margin: 0; }
-    .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
-    .stat-card { background: white; border-radius: 12px; padding: 14px 16px; border: 1px solid #e5e7eb; }
-    .stat-card.highlight { border-color: #6C5CE7; background: #faf5ff; }
-    .stat-label { display: block; font-size: 11px; text-transform: uppercase; color: #6b7280; margin-bottom: 4px; }
-    .stat-value { font-size: 20px; font-weight: 700; color: #111827; }
-    .stat-card.overdue { border-color: #f59e0b; background: #fffbeb; }
-    .stat-overdue { display: block; font-size: 11px; font-weight: 700; color: #d97706; margin-top: 4px; }
+    .hero h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; margin: 0; color: #fff; }
+    .hero-desc { color: rgba(255, 255, 255, 0.74); line-height: 1.55; margin: 0; font-size: 14px; }
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0;
+      margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .stat-card { padding: 0 16px; border-left: 1px solid rgba(255, 255, 255, 0.1); }
+    .stat-card:first-child { padding-left: 0; border-left: none; }
+    .stat-label { display: block; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62); margin-bottom: 4px; }
+    .stat-value { font-size: 18px; font-weight: 650; color: #fff; font-variant-numeric: tabular-nums; }
+    .stat-card.overdue .stat-value { color: #FEC84B; }
+    .stat-overdue { display: block; font-size: 11.5px; font-weight: 600; color: #FEC84B; margin-top: 2px; }
 
-    .timeline-card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; }
+    .timeline-card { background: white; border: 1px solid var(--bt-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; box-shadow: var(--bt-shadow-xs); }
+    .escrow-main { margin-bottom: 16px; }
 
+    .refund-banner { margin-bottom: 16px; }
     .expiry-alert {
       margin-bottom: 24px;
-      border-radius: 12px;
+      border-radius: 18px;
       border: 1px solid #f59e0b;
       background: #fffbeb;
     }
@@ -610,7 +636,7 @@ import { environment } from '../../../../../environments/environment';
     .expiry-due { margin-top: 8px !important; font-weight: 600; }
     .expiry-actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .expiry-extend { display: flex; flex-direction: column; gap: 8px; }
-    .expired-info { border-color: #6b7280; background: #f9fafb; }
+    .expired-info { border-color: #6b7280; background: #F7F8FA; }
     .expired-info mat-icon { color: #059669 !important; }
     .funded-overdue { border-color: #3b82f6; background: #eff6ff; }
     .funded-overdue mat-icon { color: #2563eb !important; }
@@ -618,13 +644,19 @@ import { environment } from '../../../../../environments/environment';
 
     .timeline { display: flex; justify-content: space-between; min-width: 480px; }
     .step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
-    .step:not(:last-child)::after { content: ''; position: absolute; top: 14px; left: 50%; width: 100%; height: 2px; background: #e5e7eb; }
-    .step.done:not(:last-child)::after { background: #6C5CE7; }
-    .step-dot { width: 28px; height: 28px; border-radius: 50%; background: #e5e7eb; display: flex; align-items: center; justify-content: center; z-index: 1; position: relative; font-size: 12px; font-weight: 700; }
-    .step.done .step-dot, .step.active .step-dot { background: #6C5CE7; color: white; }
-    .step-dot mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .step-label { font-size: 11px; color: #6b7280; margin-top: 8px; text-align: center; }
-    .step.active .step-label { color: #6C5CE7; font-weight: 600; }
+    .step:not(:last-child)::after { content: ''; position: absolute; top: 12px; left: calc(50% + 14px); width: calc(100% - 28px); height: 2px; border-radius: 2px; background: var(--bt-border); }
+    .step.done:not(:last-child)::after { background: var(--bt-success); }
+    .step-dot {
+      width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1.5px solid var(--bt-border-strong);
+      display: flex; align-items: center; justify-content: center; z-index: 1; position: relative;
+      font-size: 11px; font-weight: 650; color: var(--bt-subtle);
+    }
+    .step.done .step-dot { background: var(--bt-success); border-color: var(--bt-success); color: #fff; }
+    .step.active .step-dot { border-color: var(--bt-blue); color: var(--bt-blue); box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.14); }
+    .step-dot mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    .step-label { font-size: 12px; color: var(--bt-subtle); margin-top: 8px; text-align: center; }
+    .step.done .step-label { color: var(--bt-muted); }
+    .step.active .step-label { color: var(--bt-ink); font-weight: 600; }
 
     .layout {
       display: grid;
@@ -635,20 +667,20 @@ import { environment } from '../../../../../environments/environment';
     }
     .section-card {
       margin-bottom: 14px;
-      border-radius: 12px;
+      border-radius: 18px;
       max-width: 100%;
       min-width: 0;
       overflow: hidden;
     }
     .section-card mat-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-    .section-card mat-card-title mat-icon { color: #16a34a; }
-    .route { background: #f9fafb; border-radius: 12px; padding: 12px 14px; }
+    .section-card mat-card-title mat-icon { color: #2F6BFF; }
+    .route { background: #F7F8FA; border-radius: 18px; padding: 12px 14px; }
     .route-point { display: flex; gap: 12px; }
     .route-icon {
       width: 36px; height: 36px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .pickup .route-icon { background: #ecfdf3; color: #16a34a; }
+    .pickup .route-icon { background: #ecfdf3; color: #2F6BFF; }
     .delivery .route-icon { background: #dbeafe; color: #2563eb; }
     .route-point strong { font-size: 13px; color: #374151; }
     .route-point p { margin: 4px 0 0; font-size: 14px; color: #6b7280; }
@@ -662,21 +694,6 @@ import { environment } from '../../../../../environments/environment';
     .detail-row:last-child { border-bottom: none; }
     .detail-label { font-size: 13px; color: #6b7280; font-weight: 500; }
     .detail-value { font-size: 14px; color: #111827; white-space: pre-wrap; }
-    .media-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px;
-    }
-    .media-item {
-      display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit;
-    }
-    .media-item img {
-      width: 100%; height: 120px; object-fit: cover; border-radius: 10px; background: #f3f4f6;
-    }
-    .media-doc {
-      height: 120px; border-radius: 10px; background: #f3f4f6; display: flex;
-      flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-      padding: 8px; text-align: center; font-size: 12px; color: #4b5563;
-    }
-    .media-caption { font-size: 12px; color: #6b7280; }
     .proofs-card mat-card-subtitle { margin-top: 4px; color: #0f766e; font-weight: 500; }
     .proofs-loading { display: flex; justify-content: center; padding: 24px; }
     .empty-proofs { margin: 0; color: #6b7280; font-size: 14px; }
@@ -688,16 +705,16 @@ import { environment } from '../../../../../environments/environment';
     .proof-tile {
       display: flex; flex-direction: column; gap: 8px;
       text-decoration: none; color: inherit;
-      border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
+      border: 1px solid #E6E8EE; border-radius: 18px; overflow: hidden;
       background: #fff; transition: box-shadow 0.15s, border-color 0.15s;
     }
-    .proof-tile:hover { border-color: #16a34a; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.12); }
+    .proof-tile:hover { border-color: #2F6BFF; box-shadow: 0 4px 14px rgba(47, 107, 255, 0.12); }
     .proof-tile img {
       width: 100%; height: 160px; object-fit: cover; display: block; background: #f3f4f6;
     }
     .proof-doc {
       height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 8px; padding: 12px; text-align: center; background: #f9fafb; color: #4b5563; font-size: 13px;
+      gap: 8px; padding: 12px; text-align: center; background: #F7F8FA; color: #4b5563; font-size: 13px;
     }
     .proof-meta { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 2px; }
     .proof-meta strong { font-size: 13px; color: #111827; }
@@ -705,9 +722,9 @@ import { environment } from '../../../../../environments/environment';
 
     .decision-card {
       border: 1px solid #a7f3d0;
-      background: linear-gradient(180deg, #f0fdf4 0%, #fff 48%);
+      background: linear-gradient(180deg, #F7F5FF 0%, #fff 48%);
     }
-    .decision-card mat-card-subtitle { color: #166534; margin-top: 4px; line-height: 1.4; }
+    .decision-card mat-card-subtitle { color: #163FB0; margin-top: 4px; line-height: 1.4; }
     .decision-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -731,9 +748,9 @@ import { environment } from '../../../../../environments/environment';
 
     .side-decision {
       display: flex; flex-direction: column; gap: 10px;
-      padding: 12px; border-radius: 10px; background: #f0fdf4; border: 1px solid #bbf7d0;
+      padding: 12px; border-radius: 14px; background: #f0fdf4; border: 1px solid #bbf7d0;
     }
-    .side-decision-hint { margin: 0; font-size: 12px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.03em; }
+    .side-decision-hint { margin: 0; font-size: 12px; font-weight: 700; color: #163FB0; text-transform: uppercase; letter-spacing: 0.03em; }
     .side-decision-note { margin: 0; font-size: 12px; color: #3f6212; line-height: 1.4; }
     .counterparty-profile p {
       display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; color: #374151;
@@ -743,16 +760,16 @@ import { environment } from '../../../../../environments/environment';
     .counterparty-profile .bio { display: block; margin-top: 8px; color: #6b7280; font-size: 13px; line-height: 1.4; }
     .stat-value.schedule { font-size: 15px; }
     .enterprise-progress .ep-steps { display: flex; flex-direction: column; gap: 10px; }
-    .ep-step { display: flex; align-items: center; gap: 10px; color: #94a3b8; font-size: 14px; padding: 8px 12px; border-radius: 8px; background: #f9fafb; }
+    .ep-step { display: flex; align-items: center; gap: 10px; color: #94a3b8; font-size: 14px; padding: 8px 12px; border-radius: 12px; background: #F7F8FA; }
     .ep-step.done { color: #059669; background: #ecfdf5; }
     .ep-step mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .ep-hint { margin: 12px 0 0; font-size: 13px; color: #64748b; }
     .ep-team {
       margin-top: 8px;
       padding: 10px 12px;
-      background: #f8fafc;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
+      background: #F7F8FA;
+      border-radius: 14px;
+      border: 1px solid #E6E8EE;
     }
     .ep-team-label {
       display: block;
@@ -763,16 +780,16 @@ import { environment } from '../../../../../environments/environment';
     }
     .ep-team ul { margin: 0; padding-left: 18px; font-size: 13px; color: #334155; }
 
-    .route { background: #f9fafb; border-radius: 12px; padding: 16px; }
+    .route { background: #F7F8FA; border-radius: 18px; padding: 16px; }
     .route-point { display: flex; gap: 12px; }
     .route-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-    .pickup .route-icon { background: #ede9fe; color: #6C5CE7; }
+    .pickup .route-icon { background: #E8EFFF; color: #2F6BFF; }
     .delivery .route-icon { background: #d1fae5; color: #059669; }
     .route-point p { margin: 4px 0; color: #6b7280; font-size: 14px; }
     .route-point small { font-size: 12px; color: #9ca3af; }
     .route-connector { width: 2px; height: 24px; background: #e5e7eb; margin: 4px 0 4px 17px; }
 
-    .instructions { background: #fef3c7; padding: 12px 16px; border-radius: 8px; color: #92400e; margin: 0; }
+    .instructions { background: #fef3c7; padding: 12px 16px; border-radius: 12px; color: #92400e; margin: 0; }
     .waiting-card mat-card-content { display: flex; gap: 16px; align-items: center; background: #fffbeb; }
     .waiting-card mat-icon { font-size: 40px; width: 40px; height: 40px; color: #f59e0b; }
     .waiting-card h4 { margin: 0 0 4px; }
@@ -781,17 +798,17 @@ import { environment } from '../../../../../environments/environment';
 
     .history-list { display: flex; flex-direction: column; gap: 16px; }
     .history-item { display: flex; gap: 12px; }
-    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: #6C5CE7; margin-top: 6px; }
+    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: #2F6BFF; margin-top: 6px; }
     .history-item p { margin: 2px 0; font-size: 13px; color: #6b7280; }
     .history-item small { font-size: 12px; color: #9ca3af; }
 
-    .action-card { border-radius: 12px; position: sticky; top: 80px; }
+    .action-card { border-radius: 14px; position: sticky; top: calc(var(--bt-topbar-h) + 16px); }
     .action-list { display: flex; flex-direction: column; gap: 12px; }
     .full-width { width: 100%; }
-    .payment-inline { padding: 12px; background: #f9fafb; box-shadow: none; border: 1px solid #e5e7eb; }
+    .payment-inline { padding: 12px; background: #F7F8FA; box-shadow: none; border: 1px solid #E6E8EE; }
     .payment-inline p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
 
-    .side-card { border-radius: 12px; margin-bottom: 16px; }
+    .side-card { border-radius: 18px; margin-bottom: 16px; }
     .contact-row { display: flex; align-items: center; gap: 8px; margin: 0; }
     .contact-lock { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; margin: 0; }
     .escrow-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
@@ -826,7 +843,6 @@ import { environment } from '../../../../../environments/environment';
       .timeline-card { padding: 12px; margin-bottom: 16px; }
       .timeline { min-width: 320px; }
       .detail-row { grid-template-columns: 1fr; gap: 4px; }
-      .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .section-card { margin-bottom: 14px; }
       .decision-actions { grid-template-columns: 1fr; }
       .proofs-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
@@ -847,7 +863,6 @@ import { environment } from '../../../../../environments/environment';
 
     @media (max-width: 420px) {
       .hero-stats { grid-template-columns: 1fr 1fr; }
-      .media-grid { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
@@ -885,6 +900,7 @@ export class MissionDetailComponent implements OnInit {
     private paymentService: PaymentService,
     private proofService: ProofService,
     private dialog: MatDialog,
+    private authService: AuthService,
   ) {}
 
   ngOnInit(): void {
@@ -1081,10 +1097,6 @@ export class MissionDetailComponent implements OnInit {
     return String(v);
   }
 
-  isImageMedia(m: { mime_type?: string; url?: string }): boolean {
-    if (m.mime_type?.startsWith('image/')) return true;
-    return /\.(jpe?g|png|gif|webp|bmp)$/i.test(m.url || '');
-  }
 
   get isEnterpriseContext(): boolean {
     return !!this.route.snapshot.data['enterpriseContext'] || this.router.url.includes('/enterprise/');
@@ -1171,10 +1183,23 @@ export class MissionDetailComponent implements OnInit {
     return ['funded', 'accepted', 'pending'].includes(this.mission?.status || '');
   }
 
+  /** Situation d'échéance dépassée à présenter au client (null : aucune action requise). */
+  expiryMode(): 'no_provider' | 'not_started' | 'late' | 'cancel_pending' | null {
+    const m = this.mission;
+    if (!m) return null;
+    const me = this.authService.getCurrentUser();
+    if (!me || m.client?.id !== me.id) return null;
+    const overdue = !!m.expiry_decision_pending || this.isDeadlineOverdue();
+    if (!overdue) return null;
+    const hasParty = !!(m.provider || m.assigned_enterprise_id);
+    if (m.status === 'funded' && !hasParty) return 'no_provider';
+    if (m.status === 'accepted' && hasParty) return 'not_started';
+    if (m.status === 'in_progress') return m.cancel_request_status === 'pending' ? 'cancel_pending' : 'late';
+    return null;
+  }
+
   showExpiryDecision(): boolean {
-    if (this.mission?.status !== 'accepted' || !this.mission?.provider) return false;
-    if (this.mission.expiry_decision_pending) return true;
-    return this.isDeadlineOverdue();
+    return this.expiryMode() !== null;
   }
 
   isDeadlineOverdue(): boolean {
@@ -1223,14 +1248,31 @@ export class MissionDetailComponent implements OnInit {
     });
   }
 
-  cancelAfterExpiry(): void {
-    if (!confirm(
-      'Annuler cette mission ? Vos fonds seront remboursés et la caution du prestataire restituée.',
-    )) return;
+  cancelAfterExpiry(mode: string = 'not_started'): void {
+    const questions: Record<string, string> = {
+      no_provider: 'Être remboursé et clôturer cette mission ?',
+      not_started:
+        'Annuler cette mission ? Vous êtes remboursé intégralement ; la caution du prestataire lui est restituée moins 20 %.',
+      late:
+        'Demander l\'annulation au prestataire ? S\'il refuse ou ne répond pas sous 24 h, un litige est ouvert.',
+    };
+    let reason = '';
+    if (mode === 'late') {
+      const answer = prompt(`${questions['late']}\n\nMotif (optionnel) :`, '');
+      if (answer === null) return;
+      reason = answer.trim();
+    } else if (!confirm(questions[mode] || questions['not_started'])) {
+      return;
+    }
     this.expiryLoading = true;
-    this.missionService.expireMissionDecision(this.missionId, 'cancel').subscribe({
-      next: () => {
-        this.snackBar.open('Mission annulée — remboursement effectué', 'Fermer', { duration: 4000 });
+    this.missionService.expireMissionDecision(this.missionId, 'cancel', reason ? { reason } : undefined).subscribe({
+      next: (res: { status: string; refund_failed?: boolean }) => {
+        const msg = mode === 'late'
+          ? 'Demande d\'annulation envoyée au prestataire'
+          : res?.refund_failed
+            ? 'Mission annulée — remboursement en cours (nouvelle tentative automatique)'
+            : 'Mission annulée — remboursement effectué';
+        this.snackBar.open(msg, 'Fermer', { duration: 4500 });
         this.expiryLoading = false;
         this.loadMission();
       },

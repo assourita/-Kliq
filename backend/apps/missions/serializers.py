@@ -1,11 +1,25 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from apps.common.mojibake import clean_text
 from .models import (
     Category, Mission, MissionApplication, MissionSolicitation,
     MissionStatusHistory, MissionBookmark, MissionReview, MissionMedia
 )
 
 User = get_user_model()
+
+_TEXT_CLEAN_KEYS = (
+    'title', 'description', 'pickup_address', 'delivery_address',
+    'first_name', 'last_name', 'city', 'country', 'bio', 'username',
+    'category_name', 'client_display_name', 'name', 'company_name',
+)
+
+
+def _clean_repr_strings(data: dict) -> dict:
+    for key in _TEXT_CLEAN_KEYS:
+        if key in data and isinstance(data[key], str):
+            data[key] = clean_text(data[key])
+    return data
 
 
 class MissionMediaSerializer(serializers.ModelSerializer):
@@ -21,13 +35,8 @@ class MissionMediaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_url(self, obj):
-        request = self.context.get('request')
-        if not obj.file:
-            return None
-        url = obj.file.url
-        if request:
-            return request.build_absolute_uri(url)
-        return url
+        from apps.common.media import media_absolute_url
+        return media_absolute_url(obj.file, self.context.get('request'))
 
 
 class UserBasicSerializer(serializers.ModelSerializer):
@@ -45,9 +54,13 @@ class UserBasicSerializer(serializers.ModelSerializer):
         if getattr(obj, 'user_type', None) != 'enterprise':
             return None
         try:
-            return obj.enterprise_profile.company_name
+            return clean_text(obj.enterprise_profile.company_name)
         except Exception:
             return None
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return _clean_repr_strings(data)
 
 
 class MissionCounterpartySerializer(serializers.ModelSerializer):
@@ -155,6 +168,8 @@ class MissionListSerializer(serializers.ModelSerializer):
             'budget', 'deposit_amount', 'required_deposit', 'deposit_paid', 'deposit_deadline', 'currency',
             'deposit_required', 'requirement_labels', 'requirements',
             'expiry_decision_pending', 'expiry_decision_due_at',
+            'late_notified_at', 'cancel_request_status', 'cancel_requested_at',
+            'cancel_request_due_at', 'cancel_request_reason', 'refund_pending',
             'pickup_address', 'delivery_address',
             'deadline', 'expected_duration',
             'requires_verified_provider', 'enterprise_only', 'requires_gps_tracking',
@@ -252,6 +267,10 @@ class MissionListSerializer(serializers.ModelSerializer):
             return round(R * c, 1)
         return None
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return _clean_repr_strings(data)
+
 
 class MissionDetailSerializer(serializers.ModelSerializer):
     """Serializer détaillé pour une mission"""
@@ -297,6 +316,8 @@ class MissionDetailSerializer(serializers.ModelSerializer):
             'required_deposit', 'deposit_amount', 'deposit_paid', 'deposit_tx_hash', 'deposit_deadline',
             'deposit_policy', 'category_rule',
             'expiry_decision_pending', 'expiry_decision_due_at',
+            'late_notified_at', 'cancel_request_status', 'cancel_requested_at',
+            'cancel_request_due_at', 'cancel_request_reason', 'refund_pending',
             'deadline', 'expected_duration', 'started_at', 'completed_at',
             'requires_verified_provider', 'min_reputation_score', 'enterprise_only',
             'requires_gps_tracking', 'provider_gps_consent_at', 'requires_qr_validation',
@@ -310,7 +331,12 @@ class MissionDetailSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
             'status_history', 'is_applied', 'can_apply', 'apply_block_reason', 'applications_open'
         ]
-        read_only_fields = ['mission_hash', 'created_at', 'updated_at']
+        read_only_fields = [
+            'mission_hash', 'created_at', 'updated_at',
+            'expiry_decision_pending', 'expiry_decision_due_at', 'late_notified_at',
+            'cancel_request_status', 'cancel_requested_at', 'cancel_request_due_at',
+            'cancel_request_reason', 'refund_pending',
+        ]
     
     def get_status_history(self, obj):
         """Récupère l'historique des statuts"""
@@ -445,6 +471,10 @@ class MissionDetailSerializer(serializers.ModelSerializer):
         if not other:
             return None
         return MissionCounterpartySerializer(other, context=self.context).data
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        return _clean_repr_strings(data)
 
 
 class MissionCreateSerializer(serializers.ModelSerializer):
@@ -612,6 +642,9 @@ class MissionCreateSerializer(serializers.ModelSerializer):
         data['required_deposit'] = deposit
         data['deposit_amount'] = data.get('escrow_amount', deposit)
         data['requirements'] = json.dumps(requirements_dict)
+
+        from apps.common.geocoding import enrich_mission_coordinates
+        data = enrich_mission_coordinates(data)
 
         return data
 

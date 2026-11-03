@@ -135,12 +135,15 @@ class Command(BaseCommand):
         text_names = [f.name for kind, f in fields if kind == 'text']
         json_names = [f.name for kind, f in fields if kind == 'json']
 
-        # Filtre SQL approximatif pour accélérer (marqueurs Latin-1 courants)
+        # Filtre SQL approximatif pour accélérer (marqueurs Latin-1 + CP437)
         q = Q()
         for name in text_names:
             q |= (
                 Q(**{f'{name}__contains': '\u00c3'})
                 | Q(**{f'{name}__contains': '\u00c2'})
+                | Q(**{f'{name}__contains': '\u251c'})  # ├ (CP437)
+                | Q(**{f'{name}__contains': '\u2310'})  # ⌐
+                | Q(**{f'{name}__contains': '\u0393'})  # Γ
                 | Q(**{f'{name}__contains': '??'})
                 | Q(**{f'{name}__contains': '\ufffd'})
             )

@@ -4,9 +4,9 @@ import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
+import { Ionicons } from '@expo/vector-icons';
 import { getUnreadCount } from '../../api/notifications';
-import { BellIcon } from '../icons';
-import { colors, shadow, spacing } from '../../constants/theme';
+import { colors, shadow, shadowSoft, spacing } from '../../constants/theme';
 import { mediaUrl } from '../../constants/config';
 import type { UserRole } from '../../types';
 
@@ -45,7 +45,6 @@ export function AppHeader({ title }: { title?: string }) {
     };
   }, [user?.id]);
 
-  // Rafraîchir le compteur en quittant l'écran notifications (pas à chaque navigation).
   useEffect(() => {
     if (!pathname.includes('notifications')) return;
     return () => {
@@ -55,7 +54,6 @@ export function AppHeader({ title }: { title?: string }) {
 
   const primaryRole: UserRole = (user?.user_type as UserRole) ?? 'client';
   const secondaryRole: UserRole | null = user?.secondary_role ?? null;
-  // L'espace vers lequel on peut basculer = celui qui n'est pas actif.
   const targetRole: UserRole | null = secondaryRole
     ? activeRole === secondaryRole
       ? primaryRole
@@ -87,37 +85,46 @@ export function AppHeader({ title }: { title?: string }) {
   return (
     <View style={[styles.header, { paddingTop: insets.top, height: 56 + insets.top }]}>
       <View style={styles.left}>
-        <Pressable onPress={open} hitSlop={12} style={styles.iconBtn}>
-          <Text style={styles.hamburger}>☰</Text>
+        <Pressable onPress={open} hitSlop={12} style={[styles.iconBtn, shadowSoft]} accessibilityLabel="Menu">
+          <Ionicons name="menu" size={20} color={colors.text} />
         </Pressable>
-        <Pressable style={styles.logo} onPress={() => router.push(user ? '/(tabs)' : '/')}>
-          <Image
-            source={require('../../../assets/logo-blocktask-header.png')}
-            style={styles.logoImg}
-            accessibilityLabel="BlockTask"
-          />
-          <Text style={styles.logoText}>BlockTask</Text>
-        </Pressable>
+        <View style={styles.spacePill}>
+          <Text style={styles.spacePillText} numberOfLines={1}>
+            {ROLE_LABELS[activeRole] || activeRole}
+          </Text>
+        </View>
+        {title ? (
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {title}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.right}>
-        <View style={styles.spacePill}>
-          <Text style={styles.spacePillText} numberOfLines={1}>{ROLE_LABELS[activeRole] || activeRole}</Text>
-        </View>
-        <Pressable onPress={() => router.push('/(tabs)/notifications')} hitSlop={10} style={styles.notifBtn}>
-          <View style={styles.notifIcon}>
-            <BellIcon size={20} color={colors.text} />
+        <Pressable
+          onPress={() => router.push('/(tabs)/notifications')}
+          hitSlop={8}
+          style={({ pressed }) => [styles.notifBtn, pressed && styles.notifPressed]}
+          accessibilityLabel="Notifications"
+        >
+          <View style={[styles.notifIcon, shadowSoft]}>
+            <Ionicons
+              name={unread > 0 ? 'notifications' : 'notifications-outline'}
+              size={19}
+              color={unread > 0 ? colors.primary : colors.text}
+            />
           </View>
-          {unread > 0 && (
+          {unread > 0 ? (
             <View style={styles.notifBadge}>
               <Text style={styles.notifBadgeText}>{unread > 9 ? '9+' : unread}</Text>
             </View>
-          )}
+          ) : null}
         </Pressable>
-        <Pressable onPress={() => setMenuOpen(true)} hitSlop={8}>
+
+        <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} accessibilityLabel="Compte">
           <View style={styles.avatar}>
             {user?.profile_picture ? (
-              <Image source={{ uri: mediaUrl(user.profile_picture) }} style={styles.avatarImage} />
+              <Image source={{ uri: mediaUrl(user.profile_picture) ?? undefined }} style={styles.avatarImage} />
             ) : (
               <Text style={styles.avatarText}>{initials || 'U'}</Text>
             )}
@@ -131,7 +138,7 @@ export function AppHeader({ title }: { title?: string }) {
             <View style={styles.menuHeader}>
               <View style={styles.avatar}>
                 {user?.profile_picture ? (
-                  <Image source={{ uri: mediaUrl(user.profile_picture) }} style={styles.avatarImage} />
+                  <Image source={{ uri: mediaUrl(user.profile_picture) ?? undefined }} style={styles.avatarImage} />
                 ) : (
                   <Text style={styles.avatarText}>{initials || 'U'}</Text>
                 )}
@@ -192,45 +199,45 @@ function MenuRow({ label, onPress, danger }: { label: string; onPress: () => voi
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
-  left: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  right: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  iconBtn: { padding: 4 },
-  hamburger: { fontSize: 23, color: colors.text },
-  logo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  logoImg: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#fff',
+  left: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
   },
-  logoDot: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.primary },
-  logoText: { fontSize: 18, fontWeight: '800', color: colors.primary },
-  headerTitle: { fontSize: 14, fontWeight: '700', color: colors.text, maxWidth: 120 },
+  headerTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.text,
+    maxWidth: 140,
+    letterSpacing: -0.2,
+  },
   spacePill: {
     backgroundColor: colors.primaryLight,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    maxWidth: 110,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    maxWidth: 130,
   },
-  spacePillText: { color: colors.primary, fontWeight: '800', fontSize: 11.5 },
-  notifBtn: { padding: 2 },
+  spacePillText: { color: colors.primary, fontWeight: '800', fontSize: 12.5 },
+  notifBtn: { position: 'relative' },
+  notifPressed: { opacity: 0.85 },
   notifIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surface,
   },
   notifBadge: {
     position: 'absolute',
@@ -243,29 +250,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.surface,
   },
   notifBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: colors.surface,
   },
   avatarImage: {
     width: '100%',
     height: '100%',
   },
   avatarText: { color: colors.primary, fontWeight: '800', fontSize: 13 },
-  menuBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.25)', paddingRight: spacing.md, alignItems: 'flex-end' },
+  menuBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.25)',
+    paddingRight: spacing.md,
+    alignItems: 'flex-end',
+  },
   menu: {
     width: 250,
     backgroundColor: colors.surface,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: spacing.sm,
     ...shadow,
     shadowOpacity: 0.15,
@@ -279,10 +293,21 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   menuName: { fontWeight: '700', color: colors.text, fontSize: 14 },
-  menuSpace: { color: colors.primary, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5, marginTop: 2 },
+  menuSpace: {
+    color: colors.primary,
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    marginTop: 2,
+  },
   menuEmail: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   switchLabel: { fontSize: 14.5, color: colors.text, fontWeight: '600', flex: 1 },
-  switchBadge: { backgroundColor: colors.primaryLight, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  switchBadge: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
   switchBadgeText: { color: colors.primary, fontSize: 10, fontWeight: '800' },
   menuSection: {
     fontSize: 10,
@@ -293,7 +318,13 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: 2,
   },
-  menuRow: { paddingVertical: 13, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  menuRow: {
+    paddingVertical: 13,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   menuLabel: { fontSize: 14.5, color: colors.text, fontWeight: '600' },
   menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
 });

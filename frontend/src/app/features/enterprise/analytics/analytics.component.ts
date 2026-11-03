@@ -26,11 +26,20 @@ const STATUS_LABELS: Record<string, string> = {
   disputed: 'Litige',
 };
 
-/** Palette sobre (slate / vert) — pas de pastels « jouets » */
-const STATUS_COLORS = [
-  '#0f172a', '#16a34a', '#334155', '#64748b', '#94a3b8',
-  '#166534', '#475569', '#1e293b', '#86efac', '#cbd5e1',
-];
+const STATUS_COLORS: Record<string, string> = {
+  draft: '#D5D9E2',
+  pending: '#F79009',
+  submitted: '#F79009',
+  funded: '#9DB8FF',
+  open: '#9DB8FF',
+  assigned: '#2F6BFF',
+  accepted: '#2F6BFF',
+  in_progress: '#1849D6',
+  completed: '#12B76A',
+  cancelled: '#8A93A5',
+  expired: '#8A93A5',
+  disputed: '#F04438',
+};
 
 @Component({
   selector: 'app-enterprise-analytics',
@@ -43,8 +52,8 @@ const STATUS_COLORS = [
       <header class="page-header">
         <div>
           <p class="eyebrow">Pilotage</p>
-          <h1>Analytics</h1>
-          <p class="sub">Indicateurs et tendances — 30 derniers jours</p>
+          <h1>Rapports</h1>
+          <p class="sub">Indicateurs et tendances de vos missions sur les 30 derniers jours</p>
         </div>
         <button mat-stroked-button (click)="exportPdf()" [disabled]="loading || !stats">
           <mat-icon>picture_as_pdf</mat-icon> Exporter PDF
@@ -112,7 +121,7 @@ const STATUS_COLORS = [
   `,
   styles: [`
     .page {
-      max-width: 1100px; margin: 0 auto; padding: 28px 24px 56px; color: #0f172a;
+      max-width: 1100px; margin: 0 auto; padding: 0 0 56px; color: #101828;
     }
     .page-header {
       display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
@@ -120,31 +129,31 @@ const STATUS_COLORS = [
     }
     .eyebrow {
       margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #64748b;
+      text-transform: uppercase; color: #5B6475;
     }
     h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .sub { margin: 0; color: #64748b; font-size: 14px; }
+    .sub { margin: 0; color: #5B6475; font-size: 14px; }
     .loading { display: flex; justify-content: center; padding: 48px; }
 
     .metrics {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;
     }
     .metric {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 10px; padding: 16px 18px;
+      border: 1px solid #E6E8EE; background: #fff; border-radius: 14px; padding: 16px 18px;
     }
     .metric-val { display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
-    .metric-lbl { display: block; margin-top: 4px; font-size: 12px; color: #64748b; }
+    .metric-lbl { display: block; margin-top: 4px; font-size: 12px; color: #5B6475; }
 
     .extra { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
     .spend {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      .label { font-size: 13px; color: #64748b; }
+      .label { font-size: 13px; color: #5B6475; }
       strong { font-size: 16px; font-weight: 700; }
     }
 
     .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     .panel {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 16px 18px;
+      border: 1px solid #E6E8EE; background: #fff; border-radius: 18px; padding: 16px 18px;
       h2 { margin: 0 0 14px; font-size: 15px; font-weight: 650; }
     }
     .chart-wrap { height: 280px; position: relative; }
@@ -152,10 +161,10 @@ const STATUS_COLORS = [
     table { width: 100%; border-collapse: collapse; }
     th {
       text-align: left; padding: 10px 8px; font-size: 11px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8;
-      border-bottom: 1px solid #e2e8f0;
+      text-transform: uppercase; letter-spacing: 0.04em; color: #8A93A5;
+      border-bottom: 1px solid #E6E8EE;
     }
-    td { padding: 12px 8px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    td { padding: 12px 8px; border-bottom: 1px solid #F2F4F7; font-size: 13px; }
     td:last-child { text-align: right; font-weight: 600; }
 
     @media (max-width: 900px) {
@@ -163,7 +172,7 @@ const STATUS_COLORS = [
       .charts, .extra { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
-      .page { padding: 16px 16px 40px; }
+      .page { padding: 0 0 40px; }
       h1 { font-size: 22px; }
     }
   `],
@@ -241,17 +250,17 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
 <html lang="fr"><head><meta charset="utf-8"><title>Rapport Analytics — ${this.companyName}</title>
 <style>
   body { font-family: Arial, sans-serif; color: #111; padding: 32px; max-width: 800px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 4px; color: #0f172a; }
-  .meta { color: #666; font-size: 13px; margin-bottom: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #101828; }
+  .meta { color: #5B6475; font-size: 13px; margin-bottom: 24px; }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
-  .kpi { border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; text-align: center; }
+  .kpi { border: 1px solid #E6E8EE; border-radius: 12px; padding: 16px; text-align: center; }
   .kpi .val { font-size: 24px; font-weight: 700; display: block; }
-  .kpi .lbl { font-size: 11px; color: #6b7280; }
-  h2 { font-size: 15px; margin: 24px 0 8px; border-bottom: 2px solid #0f172a; padding-bottom: 4px; }
+  .kpi .lbl { font-size: 11px; color: #5B6475; }
+  h2 { font-size: 15px; margin: 24px 0 8px; border-bottom: 2px solid #101828; padding-bottom: 4px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
-  th, td { border: 1px solid #e5e7eb; padding: 8px 10px; }
-  th { background: #f9fafb; text-align: left; }
-  footer { margin-top: 32px; font-size: 11px; color: #9ca3af; text-align: center; }
+  th, td { border: 1px solid #E6E8EE; padding: 8px 10px; }
+  th { background: #F7F8FA; text-align: left; }
+  footer { margin-top: 32px; font-size: 11px; color: #8A93A5; text-align: center; }
   @media print { body { padding: 16px; } }
 </style></head><body>
   <h1>${this.companyName}</h1>
@@ -287,12 +296,21 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
     if (!this.trends) return;
 
     const trendEl = document.getElementById('entTrendChart') as HTMLCanvasElement;
-    if (trendEl && this.trends.daily.length) {
-      const labels = this.trends.daily.map((d) => {
-        if (!d.day) return '';
-        const dt = new Date(d.day);
-        return dt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-      });
+    if (trendEl) {
+      const byDay = new Map(this.trends.daily.filter((d) => d.day).map((d) => [String(d.day).slice(0, 10), d]));
+      const days: { label: string; created: number; completed: number }[] = [];
+      const today = new Date();
+      for (let i = 29; i >= 0; i--) {
+        const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+        const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        const row = byDay.get(key);
+        days.push({
+          label: dt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }),
+          created: row?.created || 0,
+          completed: row?.completed || 0,
+        });
+      }
+      const labels = days.map((d) => d.label);
       this.charts.push(new Chart(trendEl, {
         type: 'line',
         data: {
@@ -300,9 +318,9 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
           datasets: [
             {
               label: 'Créées',
-              data: this.trends.daily.map((d) => d.created),
-              borderColor: '#0f172a',
-              backgroundColor: 'rgba(15, 23, 42, 0.06)',
+              data: days.map((d) => d.created),
+              borderColor: '#2F6BFF',
+              backgroundColor: 'rgba(47, 107, 255, 0.08)',
               fill: true,
               tension: 0.25,
               borderWidth: 2,
@@ -310,9 +328,9 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
             },
             {
               label: 'Terminées',
-              data: this.trends.daily.map((d) => d.completed),
-              borderColor: '#16a34a',
-              backgroundColor: 'rgba(22, 163, 74, 0.08)',
+              data: days.map((d) => d.completed),
+              borderColor: '#12B76A',
+              backgroundColor: 'rgba(18, 183, 106, 0.06)',
               fill: true,
               tension: 0.25,
               borderWidth: 2,
@@ -325,7 +343,7 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
           maintainAspectRatio: false,
           plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
           scales: {
-            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+            y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#F2F4F7' } },
             x: { grid: { display: false } },
           },
         },
@@ -341,7 +359,7 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
           labels,
           datasets: [{
             data: this.trends.by_status.map((s) => s.count),
-            backgroundColor: this.trends.by_status.map((_, i) => STATUS_COLORS[i % STATUS_COLORS.length]),
+            backgroundColor: this.trends.by_status.map((s) => STATUS_COLORS[s.status] || '#5B6475'),
             borderWidth: 2,
             borderColor: '#fff',
           }],

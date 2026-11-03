@@ -10,6 +10,9 @@ import {
   EnterpriseService,
   EnterpriseMission,
 } from '../../../core/services/enterprise.service';
+import { statusMeta } from '../../../core/utils/category-visual';
+import { formatXOF } from '../../../core/constants/africa.constants';
+import { MissionThumbComponent } from '../../../shared/components/premium/premium.components';
 
 @Component({
   selector: 'app-enterprise-dashboard',
@@ -21,288 +24,228 @@ import {
     MatIconModule,
     MatMenuModule,
     MatProgressSpinnerModule,
+    MissionThumbComponent,
   ],
   template: `
-    <div class="dash">
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="40"></mat-spinner></div>
+    <div class="bt-dash">
+      <ng-container *ngIf="loading">
+        <div class="bt-dash__full">
+          <div class="bt-skeleton" style="height: 28px; width: 280px"></div>
+          <div class="bt-skeleton" style="height: 14px; width: 360px; margin-top: 10px"></div>
+          <div class="bt-skeleton" style="height: 96px; margin-top: 24px; border-radius: 14px"></div>
+          <div class="bt-skeleton" style="height: 280px; margin-top: 20px; border-radius: 14px"></div>
+        </div>
+      </ng-container>
 
       <ng-container *ngIf="!loading">
-        <header class="dash-header">
+        <header class="bt-greet bt-dash__full">
           <div>
-            <p class="eyebrow">Espace entreprise</p>
-            <h1>{{ companyName || 'Tableau de bord' }}</h1>
-            <p class="sub">
-              {{ employeeCount }} employé(s) · {{ totalMissions }} mission(s) ce mois
-            </p>
+            <div class="org">
+              <span class="org__logo">{{ (companyName || 'E').slice(0, 1) }}</span>
+              <span class="bt-badge bt-badge--navy is-plain">Business</span>
+            </div>
+            <h1>{{ companyName || 'Mon entreprise' }}</h1>
+            <p>{{ employeeCount }} collaborateur(s) · {{ totalMissions }} mission(s) au total</p>
           </div>
-          <div class="header-actions">
-            <button mat-stroked-button routerLink="/enterprise/teams">
-              <mat-icon>groups</mat-icon> Équipes
-            </button>
-            <button mat-flat-button color="primary" routerLink="/enterprise/missions/create">
-              <mat-icon>add</mat-icon> Nouvelle mission
-            </button>
+          <div class="bt-greet__actions">
+            <a class="bt-btn" routerLink="/enterprise/analytics"><mat-icon>insights</mat-icon> Rapports</a>
+            <a class="bt-btn" routerLink="/enterprise/employees"><mat-icon>group_add</mat-icon> Collaborateurs</a>
+            <a class="bt-btn bt-btn--primary" routerLink="/enterprise/missions/create"><mat-icon>add</mat-icon> Publier une mission</a>
           </div>
         </header>
 
-        <div class="metrics">
-          <div class="metric">
-            <span class="metric-val">{{ activeMissions }}</span>
-            <span class="metric-lbl">En cours</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">{{ completedToday }}</span>
-            <span class="metric-lbl">Terminées aujourd'hui</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">{{ monthlyRevenue | number:'1.0-0' }}</span>
-            <span class="metric-lbl">Dépenses ({{ currency }})</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">{{ availableAgents }}</span>
-            <span class="metric-lbl">Agents disponibles</span>
-          </div>
+        <div class="bt-kpis bt-dash__full">
+          <a class="bt-kpi" routerLink="/enterprise/missions">
+            <div class="bt-kpi__label"><mat-icon>bolt</mat-icon> Interventions actives</div>
+            <div class="bt-kpi__value">{{ activeMissions }}</div>
+            <div class="bt-kpi__hint">{{ completedToday }} terminée(s) aujourd'hui</div>
+          </a>
+          <a class="bt-kpi" routerLink="/enterprise/tracking">
+            <div class="bt-kpi__label"><mat-icon>group</mat-icon> Agents disponibles</div>
+            <div class="bt-kpi__value">{{ availableAgents }}<small>/ {{ employeeCount }}</small></div>
+            <div class="bt-kpi__hint">{{ busyAgents }} en intervention</div>
+          </a>
+          <a class="bt-kpi" routerLink="/enterprise/finances">
+            <div class="bt-kpi__label"><mat-icon>receipt_long</mat-icon> Dépenses du mois</div>
+            <div class="bt-kpi__value">{{ xof(monthlyRevenue) }}</div>
+            <div class="bt-kpi__hint">Missions financées en escrow</div>
+          </a>
+          <a class="bt-kpi" routerLink="/enterprise/deposit">
+            <div class="bt-kpi__label"><mat-icon>shield</mat-icon> Solde de caution</div>
+            <div class="bt-kpi__value">{{ xof(depositBalance) }}</div>
+            <div class="bt-kpi__hint">Disponible pour accepter des missions</div>
+          </a>
         </div>
 
-        <nav class="quick-links" aria-label="Accès rapides">
-          <a routerLink="/enterprise/tracking"><mat-icon>my_location</mat-icon> Suivi terrain</a>
-          <a routerLink="/enterprise/missions"><mat-icon>assignment</mat-icon> Missions</a>
-          <a routerLink="/enterprise/employees"><mat-icon>badge</mat-icon> Employés</a>
-          <a routerLink="/enterprise/payroll"><mat-icon>payments</mat-icon> Salaires</a>
-          <a routerLink="/enterprise/finances"><mat-icon>account_balance</mat-icon> Finances</a>
-          <a routerLink="/enterprise/analytics"><mat-icon>insights</mat-icon> Rapports</a>
-        </nav>
-
-        <section class="panel">
-          <div class="panel-head">
-            <h2>Missions en cours</h2>
-            <a mat-button routerLink="/enterprise/missions">Voir tout</a>
-          </div>
-
-          <div class="table-wrap" *ngIf="activeMissionsList.length; else noMissions">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mission</th>
-                  <th>Assigné</th>
-                  <th>Statut</th>
-                  <th>Lieu</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let mission of activeMissionsList">
-                  <td>
-                    <strong>{{ mission.title }}</strong>
-                    <span class="muted">{{ mission.client }}</span>
-                  </td>
-                  <td>
-                    <div class="person">
-                      <span class="avatar">{{ mission.employee.initials }}</span>
-                      {{ mission.employee.name }}
-                    </div>
-                  </td>
-                  <td>
-                    <span class="status" [attr.data-status]="mission.status">
-                      {{ getMissionStatusLabel(mission.status) }}
-                    </span>
-                  </td>
-                  <td class="muted">{{ mission.currentLocation }}</td>
-                  <td class="actions">
-                    <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Actions">
-                      <mat-icon>more_horiz</mat-icon>
-                    </button>
-                    <mat-menu #menu="matMenu">
-                      <button mat-menu-item (click)="trackMission(mission)">
-                        <mat-icon>gps_fixed</mat-icon> Suivre
-                      </button>
-                      <button mat-menu-item (click)="reassignMission(mission)">
-                        <mat-icon>swap_horiz</mat-icon> Réassigner
-                      </button>
-                    </mat-menu>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <ng-template #noMissions>
-            <p class="empty">Aucune mission en cours pour le moment.</p>
-          </ng-template>
-        </section>
-
-        <div class="split">
-          <section class="panel">
-            <div class="panel-head">
-              <h2>Agents terrain</h2>
-              <a mat-button routerLink="/enterprise/tracking">Carte</a>
+        <div class="bt-dash__main">
+          <section>
+            <div class="bt-section-head">
+              <h2>Interventions en cours</h2>
+              <a routerLink="/enterprise/missions">Toutes les missions <mat-icon>chevron_right</mat-icon></a>
             </div>
-            <div class="agent-list" *ngIf="activeAgents.length; else noAgents">
-              <div class="agent-row" *ngFor="let agent of activeAgents">
-                <span class="avatar">{{ agent.name.slice(0, 2).toUpperCase() }}</span>
-                <div class="agent-info">
+
+            <div class="bt-table-wrap" *ngIf="activeMissionsList.length; else noMissions">
+              <table class="bt-table">
+                <thead>
+                  <tr>
+                    <th>Mission</th>
+                    <th class="hide-sm">Trajet</th>
+                    <th class="hide-sm">Intervenant</th>
+                    <th>Statut</th>
+                    <th class="is-num">Montant</th>
+                    <th aria-label="Actions"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let mission of activeMissionsList" class="row" (click)="openMission(mission)">
+                    <td>
+                      <div class="cell-mission">
+                        <bt-mission-thumb [title]="mission.title" [size]="32"></bt-mission-thumb>
+                        <span>{{ mission.title }}</span>
+                      </div>
+                    </td>
+                    <td class="hide-sm muted">{{ mission.client }} → {{ mission.currentLocation }}</td>
+                    <td class="hide-sm">
+                      <span class="agent">
+                        <span class="agent__avatar">{{ mission.employee.initials }}</span>
+                        {{ mission.employee.name }}
+                      </span>
+                    </td>
+                    <td><span class="bt-badge bt-badge--{{ meta(mission.status).tone }}">{{ meta(mission.status).label }}</span></td>
+                    <td class="is-num">{{ xof(mission.budget) }}</td>
+                    <td class="actions" (click)="$event.stopPropagation()">
+                      <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm" [matMenuTriggerFor]="menu" aria-label="Actions">
+                        <mat-icon>more_horiz</mat-icon>
+                      </button>
+                      <mat-menu #menu="matMenu" xPosition="before">
+                        <button mat-menu-item (click)="openMission(mission)"><mat-icon>open_in_new</mat-icon> Ouvrir</button>
+                        <button mat-menu-item (click)="trackMission(mission)"><mat-icon>near_me</mat-icon> Suivre sur la carte</button>
+                        <button mat-menu-item (click)="reassignMission(mission)"><mat-icon>swap_horiz</mat-icon> Réassigner</button>
+                      </mat-menu>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ng-template #noMissions>
+              <div class="bt-panel">
+                <div class="bt-empty">
+                  <div class="bt-empty__icon"><mat-icon>inventory_2</mat-icon></div>
+                  <strong>Aucune intervention en cours</strong>
+                  <p>Publiez une mission ou consultez le marché des missions ouvertes aux entreprises.</p>
+                  <div style="display: flex; gap: 8px; margin-top: 8px">
+                    <a class="bt-btn" routerLink="/enterprise/missions/available">Marché des missions</a>
+                    <a class="bt-btn bt-btn--primary" routerLink="/enterprise/missions/create">Publier une mission</a>
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+          </section>
+
+          <nav class="bt-quick" aria-label="Raccourcis">
+            <a routerLink="/enterprise/teams"><mat-icon>groups</mat-icon> Équipes</a>
+            <a routerLink="/enterprise/payroll"><mat-icon>request_quote</mat-icon> Rémunérations</a>
+            <a routerLink="/enterprise/solicitations"><mat-icon>move_to_inbox</mat-icon> Sollicitations</a>
+            <a routerLink="/enterprise/appels"><mat-icon>campaign</mat-icon> Recrutement</a>
+          </nav>
+        </div>
+
+        <aside class="bt-dash__side">
+          <div class="bt-panel">
+            <div class="bt-section-head">
+              <h2>Disponibilité des équipes</h2>
+              <a routerLink="/enterprise/tracking">Carte <mat-icon>chevron_right</mat-icon></a>
+            </div>
+            <div class="avail-bar" *ngIf="activeAgents.length" aria-hidden="true">
+              <i class="is-on" [style.flex]="availableAgents || 0"></i>
+              <i class="is-busy" [style.flex]="busyAgents || 0"></i>
+              <i class="is-off" [style.flex]="otherAgents || 0"></i>
+            </div>
+            <div class="avail-legend" *ngIf="activeAgents.length">
+              <span><span class="bt-dot is-on"></span> {{ availableAgents }} disponible(s)</span>
+              <span><span class="bt-dot is-busy"></span> {{ busyAgents }} occupé(s)</span>
+            </div>
+            <ng-container *ngIf="activeAgents.length; else noAgents">
+              <div class="bt-person" *ngFor="let agent of activeAgents">
+                <span class="bt-avatar">{{ agent.name.slice(0, 2) }}</span>
+                <div class="bt-person__body">
                   <strong>{{ agent.name }}</strong>
-                  <span class="muted">{{ getStatusLabel(agent.status) }}</span>
+                  <small>{{ getStatusLabel(agent.status) }}</small>
                 </div>
-                <span class="dot" [attr.data-status]="agent.status"></span>
+                <span class="bt-dot" [class.is-on]="agent.status === 'available' || agent.status === 'active'"
+                      [class.is-busy]="agent.status === 'busy'"></span>
               </div>
-            </div>
+            </ng-container>
             <ng-template #noAgents>
-              <p class="empty">Aucun agent suivi pour l’instant.</p>
+              <p class="empty">Aucun agent suivi pour l'instant. Invitez vos collaborateurs pour piloter leurs interventions.</p>
             </ng-template>
-          </section>
+          </div>
 
-          <section class="panel">
-            <div class="panel-head">
-              <h2>Activité employés</h2>
-              <a mat-button routerLink="/enterprise/employees">Voir tout</a>
+          <div class="bt-panel">
+            <div class="bt-section-head">
+              <h2>Meilleurs collaborateurs</h2>
+              <a routerLink="/enterprise/employees">Tous <mat-icon>chevron_right</mat-icon></a>
             </div>
-            <div class="agent-list" *ngIf="topEmployees.length; else noEmp">
-              <div class="agent-row" *ngFor="let emp of topEmployees">
+            <ng-container *ngIf="topEmployees.length; else noEmp">
+              <div class="bt-person" *ngFor="let emp of topEmployees">
                 <span class="rank">{{ emp.rank }}</span>
-                <span class="avatar">{{ emp.initials }}</span>
-                <div class="agent-info">
+                <span class="bt-avatar">{{ emp.initials }}</span>
+                <div class="bt-person__body">
                   <strong>{{ emp.name }}</strong>
-                  <span class="muted">{{ emp.missions }} mission(s) terminée(s)</span>
+                  <small>{{ emp.missions }} mission(s) terminée(s)</small>
                 </div>
               </div>
-            </div>
-            <ng-template #noEmp>
-              <p class="empty">Ajoutez des employés pour suivre l’activité.</p>
-            </ng-template>
-          </section>
-        </div>
+            </ng-container>
+            <ng-template #noEmp><p class="empty">Ajoutez des collaborateurs pour suivre leurs performances.</p></ng-template>
+          </div>
 
-        <section class="panel" *ngIf="alerts.length">
-          <div class="panel-head"><h2>Notes</h2></div>
-          <div class="note" *ngFor="let alert of alerts">
-            <mat-icon>{{ alert.icon }}</mat-icon>
-            <div>
-              <p>{{ alert.message }}</p>
-              <span class="muted">{{ alert.time }}</span>
+          <div class="bt-panel" *ngIf="alerts.length">
+            <h3 class="bt-panel__title">Activité</h3>
+            <div class="bt-person" *ngFor="let alert of alerts">
+              <span class="bt-avatar"><mat-icon style="font-size: 18px; width: 18px; height: 18px">{{ alert.icon }}</mat-icon></span>
+              <div class="bt-person__body">
+                <strong style="white-space: normal">{{ alert.message }}</strong>
+                <small>{{ alert.time }}</small>
+              </div>
             </div>
           </div>
-        </section>
+        </aside>
       </ng-container>
     </div>
   `,
   styles: [`
-    .dash {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 28px 24px 56px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      color: #0f172a;
-    }
-    .loading { display: flex; justify-content: center; padding: 64px; }
+    :host { display: block; }
 
-    .dash-header {
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-end;
-    }
-    .eyebrow {
-      margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #64748b;
-    }
-    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .sub { margin: 0; color: #64748b; font-size: 14px; }
-    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .metrics {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
-    }
-    .metric {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 10px; padding: 16px 18px;
-    }
-    .metric-val {
-      display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
-    }
-    .metric-lbl { font-size: 12px; color: #64748b; margin-top: 4px; display: block; }
-
-    .quick-links {
-      display: flex; flex-wrap: wrap; gap: 8px;
-      a {
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px;
-        background: #fff; color: #334155; text-decoration: none; font-size: 13px; font-weight: 550;
-        mat-icon { font-size: 18px; width: 18px; height: 18px; color: #16a34a; }
-        &:hover { border-color: #86efac; background: #f0fdf4; }
-      }
+    .org { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .org__logo {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--bt-navy-900); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 13px; text-transform: uppercase;
     }
 
-    .panel {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 16px 18px;
+    .row { cursor: pointer; }
+    .cell-mission { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; color: var(--bt-ink); }
+    .cell-mission span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+    .muted { color: var(--bt-muted) !important; white-space: nowrap; }
+    .agent { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .agent__avatar {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bt-blue-soft); color: var(--bt-navy-900);
+      font-size: 10px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center;
     }
-    .panel-head {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px;
-      h2 { margin: 0; font-size: 15px; font-weight: 650; color: #0f172a; }
-    }
+    .actions { width: 44px; text-align: right; }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th {
-      text-align: left; padding: 10px 8px; font-size: 11px; font-weight: 600;
-      text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8;
-      border-bottom: 1px solid #e2e8f0;
-    }
-    td {
-      padding: 14px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: 13px;
-      strong { display: block; font-weight: 600; color: #0f172a; }
-    }
-    .muted { display: block; color: #94a3b8; font-size: 12px; margin-top: 2px; }
-    td.muted { display: table-cell; }
-    .person { display: flex; align-items: center; gap: 8px; }
-    .avatar {
-      width: 28px; height: 28px; border-radius: 6px; background: #0f172a; color: #fff;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: 700; flex-shrink: 0;
-    }
-    .status {
-      display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px;
-      border-radius: 4px; background: #f1f5f9; color: #475569;
-      &[data-status="in_progress"], &[data-status="accepted"], &[data-status="submitted"] {
-        background: #ecfdf5; color: #166534;
-      }
-    }
-    .actions { text-align: right; white-space: nowrap; }
+    .avail-bar { display: flex; gap: 3px; height: 8px; margin: 2px 0 10px; }
+    .avail-bar i { display: block; border-radius: 999px; min-width: 0; }
+    .avail-bar .is-on { background: var(--bt-success); }
+    .avail-bar .is-busy { background: var(--bt-warning); }
+    .avail-bar .is-off { background: #E6E8EE; }
+    .avail-legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--bt-muted); margin-bottom: 6px;
+      span { display: inline-flex; align-items: center; gap: 6px; } }
 
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .agent-list { display: flex; flex-direction: column; }
-    .agent-row {
-      display: flex; align-items: center; gap: 10px; padding: 10px 0;
-      border-bottom: 1px solid #f1f5f9;
-      &:last-child { border-bottom: 0; }
-    }
-    .agent-info { flex: 1; min-width: 0;
-      strong { display: block; font-size: 13px; font-weight: 600; }
-    }
-    .rank {
-      width: 22px; text-align: center; font-size: 12px; font-weight: 700; color: #94a3b8;
-    }
-    .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1;
-      &[data-status="available"], &[data-status="active"] { background: #16a34a; }
-      &[data-status="busy"] { background: #d97706; }
-    }
+    .rank { width: 18px; text-align: center; font-size: 12px; font-weight: 650; color: var(--bt-subtle); font-variant-numeric: tabular-nums; }
+    .empty { margin: 0; padding: 8px 0; color: var(--bt-muted); font-size: 13px; }
 
-    .note {
-      display: flex; gap: 10px; align-items: flex-start; padding: 10px 0;
-      border-bottom: 1px solid #f1f5f9;
-      mat-icon { color: #16a34a; font-size: 20px; width: 20px; height: 20px; }
-      p { margin: 0 0 2px; font-size: 13px; }
-      &:last-child { border-bottom: 0; }
-    }
-
-    .empty { margin: 0; padding: 20px 4px; color: #94a3b8; font-size: 13px; }
-
-    @media (max-width: 900px) {
-      .metrics { grid-template-columns: repeat(2, 1fr); }
-      .split { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 560px) {
-      .dash { padding: 16px 16px 40px; }
-      .metrics { grid-template-columns: 1fr; }
-      h1 { font-size: 22px; }
+    @media (max-width: 760px) {
+      .hide-sm { display: none; }
     }
   `],
 })
@@ -316,9 +259,12 @@ export class EnterpriseDashboardComponent implements OnInit {
   activeMissions = 0;
   completedToday = 0;
   monthlyRevenue = 0;
+  depositBalance = 0;
 
   activeAgents: { name: string; status: string }[] = [];
   availableAgents = 0;
+  busyAgents = 0;
+  otherAgents = 0;
   activeMissionsList: any[] = [];
   topEmployees: { rank: number; name: string; initials: string; missions: number }[] = [];
   alerts: { type: string; icon: string; message: string; time: string }[] = [];
@@ -338,6 +284,7 @@ export class EnterpriseDashboardComponent implements OnInit {
     }).subscribe({
       next: ({ profile, analytics, missions, employees, availability }) => {
         this.companyName = profile.company_name;
+        this.depositBalance = Number(profile.deposit_balance ?? 0);
         this.employeeCount = analytics.employees_count ?? employees.length;
         this.totalMissions = analytics.missions_total ?? missions.length;
         this.activeMissions = analytics.missions_active ?? 0;
@@ -365,13 +312,15 @@ export class EnterpriseDashboardComponent implements OnInit {
           status: a.status || 'available',
         }));
         this.availableAgents = availability.filter((a) => a.status === 'available').length;
+        this.busyAgents = availability.filter((a) => a.status === 'busy' || a.status === 'active').length;
+        this.otherAgents = Math.max(0, availability.length - this.availableAgents - this.busyAgents);
 
         if (!this.activeMissionsList.length && analytics.missions_completed > 0) {
           this.alerts = [{
             type: 'info',
             icon: 'check_circle',
             message: `${analytics.missions_completed} mission(s) terminée(s) au total`,
-            time: 'Récent',
+            time: 'Depuis la création du compte',
           }];
         }
 
@@ -382,17 +331,27 @@ export class EnterpriseDashboardComponent implements OnInit {
   }
 
   private mapMissionRow(m: EnterpriseMission) {
+    const name = (m as any).provider_name || 'Non assigné';
     return {
       id: m.id,
       title: m.title,
       client: m.pickup_city || 'Départ',
       employee: {
-        name: (m as any).provider_name || 'Non assigné',
-        initials: ((m as any).provider_name || 'NA').slice(0, 2).toUpperCase(),
+        name,
+        initials: name.split(' ').map((p: string) => p[0] || '').join('').slice(0, 2).toUpperCase(),
       },
       status: m.status,
       currentLocation: m.delivery_city || '—',
+      budget: Number(m.budget || 0),
     };
+  }
+
+  meta(status: string) {
+    return statusMeta(status);
+  }
+
+  xof(v: number): string {
+    return formatXOF(Number(v || 0));
   }
 
   getStatusLabel(status: string): string {
@@ -400,6 +359,9 @@ export class EnterpriseDashboardComponent implements OnInit {
       active: 'En mission',
       busy: 'Occupé',
       available: 'Disponible',
+      offline: 'Hors ligne',
+      off_duty: 'Hors service',
+      on_leave: 'En congé',
     };
     return labels[status] || status;
   }
@@ -412,6 +374,10 @@ export class EnterpriseDashboardComponent implements OnInit {
       assigned: 'Assignée',
     };
     return labels[status] || status;
+  }
+
+  openMission(mission: { id: string }): void {
+    this.router.navigate(['/enterprise/missions', mission.id]);
   }
 
   trackMission(_mission: any): void {

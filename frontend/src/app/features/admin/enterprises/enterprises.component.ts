@@ -1,14 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatChipsModule } from '@angular/material/chips';
 import { RouterModule } from '@angular/router';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
@@ -32,97 +26,147 @@ interface EnterpriseRow {
   standalone: true,
   imports: [
     CommonModule, FormsModule, RouterModule,
-    MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
-    MatSnackBarModule, MatChipsModule,
+    MatIconModule, MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <div class="header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
+          <span class="bt-eyebrow">Partenaires B2B</span>
           <h1>Entreprises</h1>
-          <p>{{ enterprises.length }} entreprise(s) — vérifier et suivre les partenaires B2B</p>
+          <p>Vérifiez les entreprises inscrites et suivez leur activité sur la plateforme.</p>
         </div>
-        <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
+
+      <section class="bt-kpis">
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>business</mat-icon> Entreprises</div>
+          <div class="bt-kpi__value">{{ enterprises.length }}</div>
+          <div class="bt-kpi__hint">Selon les filtres actifs</div>
+        </div>
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>verified</mat-icon> Vérifiées</div>
+          <div class="bt-kpi__value">{{ verifiedCount }}</div>
+          <div class="bt-kpi__hint">{{ enterprises.length - verifiedCount }} à vérifier</div>
+        </div>
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>groups</mat-icon> Collaborateurs</div>
+          <div class="bt-kpi__value">{{ totalEmployees }}</div>
+          <div class="bt-kpi__hint">Tous comptes confondus</div>
+        </div>
+        <div class="bt-kpi">
+          <div class="bt-kpi__label"><mat-icon>work_outline</mat-icon> Missions publiées</div>
+          <div class="bt-kpi__value">{{ totalMissions }}</div>
+          <div class="bt-kpi__hint">Par ces entreprises</div>
+        </div>
+      </section>
+
+      <div class="ae-bar">
+        <label class="bt-search">
+          <mat-icon>search</mat-icon>
+          <input type="search" [(ngModel)]="search" (ngModelChange)="load()" placeholder="Nom, ville, email…" />
+        </label>
+        <div class="bt-chips">
+          <button type="button" [class.is-active]="verifiedFilter === ''" (click)="setFilter('')">Toutes</button>
+          <button type="button" [class.is-active]="verifiedFilter === 'true'" (click)="setFilter('true')">Vérifiées</button>
+          <button type="button" [class.is-active]="verifiedFilter === 'false'" (click)="setFilter('false')">À vérifier</button>
+        </div>
       </div>
 
-      <div class="filters">
-        <mat-form-field appearance="outline" class="search">
-          <mat-label>Rechercher</mat-label>
-          <mat-icon matPrefix>search</mat-icon>
-          <input matInput [(ngModel)]="search" (ngModelChange)="load()" placeholder="Nom, ville, email" />
-        </mat-form-field>
-        <select class="select" [(ngModel)]="verifiedFilter" (ngModelChange)="load()">
-          <option value="">Toutes</option>
-          <option value="true">Vérifiées</option>
-          <option value="false">Non vérifiées</option>
-        </select>
+      <div class="bt-table-wrap" *ngIf="loading">
+        <div class="ae-skel" *ngFor="let i of [1,2,3,4]">
+          <div class="bt-skeleton ae-skel__logo"></div>
+          <div class="ae-skel__lines"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
+        </div>
       </div>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="40"></mat-spinner></div>
-
-      <div class="list" *ngIf="!loading">
-        <mat-card class="row" *ngFor="let e of enterprises">
-          <div class="main" [routerLink]="['/admin/enterprises', e.id]" role="link">
-            <div class="logo"><mat-icon>business</mat-icon></div>
-            <div class="info">
-              <h3>
-                {{ e.company_name || 'Sans nom' }}
-                <mat-icon class="ok" *ngIf="e.is_verified">verified</mat-icon>
-              </h3>
-              <p>{{ e.email }} · {{ e.city || '—' }}</p>
-              <div class="meta">
-                <span>{{ e.total_employees }} employé(s)</span>
-                <span>{{ e.total_missions_posted }} mission(s)</span>
-                <span class="chip" [class.off]="!e.is_active">{{ e.is_active ? 'Compte actif' : 'Inactif' }}</span>
-              </div>
+      <ng-container *ngIf="!loading">
+        <div class="bt-table-wrap" *ngIf="enterprises.length; else empty">
+          <table class="bt-table ae-table">
+            <thead>
+              <tr>
+                <th>Entreprise</th>
+                <th>Ville</th>
+                <th class="is-num">Collaborateurs</th>
+                <th class="is-num">Missions</th>
+                <th>Compte</th>
+                <th>Vérification</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let e of enterprises">
+                <td>
+                  <a class="ae-who" [routerLink]="['/admin/enterprises', e.id]">
+                    <span class="ae-logo">{{ initial(e) }}</span>
+                    <span class="ae-who__txt">
+                      <strong>{{ e.company_name || 'Sans nom' }}</strong>
+                      <small>{{ e.email }}</small>
+                    </span>
+                  </a>
+                </td>
+                <td>{{ e.city || '—' }}</td>
+                <td class="is-num">{{ e.total_employees || 0 }}</td>
+                <td class="is-num">{{ e.total_missions_posted || 0 }}</td>
+                <td>
+                  <span class="bt-badge" [ngClass]="e.is_active ? 'bt-badge--success' : 'bt-badge--danger'">{{ e.is_active ? 'Actif' : 'Inactif' }}</span>
+                </td>
+                <td>
+                  <span class="bt-badge" [class.is-plain]="e.is_verified" [ngClass]="e.is_verified ? 'bt-badge--info' : 'bt-badge--warning'">
+                    <mat-icon *ngIf="e.is_verified">verified</mat-icon>{{ e.is_verified ? 'Vérifiée' : 'À vérifier' }}
+                  </span>
+                </td>
+                <td class="ae-actions">
+                  <button type="button" class="bt-btn bt-btn--primary bt-btn--sm" *ngIf="!e.is_verified" (click)="setVerified(e, true)" [disabled]="busyId === e.id">
+                    Vérifier
+                  </button>
+                  <button type="button" class="bt-btn bt-btn--sm" *ngIf="e.is_verified" (click)="setVerified(e, false)" [disabled]="busyId === e.id">
+                    Retirer
+                  </button>
+                  <a class="bt-btn bt-btn--ghost bt-btn--sm" [routerLink]="['/admin/enterprises', e.id]">Gérer <mat-icon>chevron_right</mat-icon></a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #empty>
+          <div class="bt-panel">
+            <div class="bt-empty">
+              <div class="bt-empty__icon"><mat-icon>business_center</mat-icon></div>
+              <strong>Aucune entreprise trouvée</strong>
+              <p>Modifiez la recherche ou le filtre de vérification.</p>
             </div>
           </div>
-          <div class="actions">
-            <a mat-stroked-button [routerLink]="['/admin/enterprises', e.id]">
-              <mat-icon>folder_open</mat-icon> Gérer
-            </a>
-            <button mat-raised-button color="primary" type="button" *ngIf="!e.is_verified" (click)="setVerified(e, true)" [disabled]="busyId === e.id">
-              <mat-icon>verified</mat-icon> Vérifier
-            </button>
-            <button mat-stroked-button type="button" *ngIf="e.is_verified" (click)="setVerified(e, false)" [disabled]="busyId === e.id">
-              Retirer vérif.
-            </button>
-          </div>
-        </mat-card>
-
-        <div class="empty" *ngIf="!enterprises.length">
-          <mat-icon>business_center</mat-icon>
-          <p>Aucune entreprise trouvée.</p>
-        </div>
-      </div>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .page { max-width: 1000px; margin: 0 auto; padding: 8px 0 32px; }
-    .header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
-    .header h1 { margin: 0 0 4px; font-size: 1.5rem; }
-    .header p { margin: 0; color: #64748b; }
-    .filters { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
-    .search { flex: 1; min-width: 220px; }
-    .select { height: 48px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 12px; background: #fff; }
-    .loading { display: flex; justify-content: center; padding: 48px; }
-    .list { display: flex; flex-direction: column; gap: 10px; }
-    .row { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 14px 16px; border-radius: 12px; }
-    .main { display: flex; gap: 14px; min-width: 0; cursor: pointer; text-decoration: none; color: inherit; flex: 1; }
-    .logo { width: 48px; height: 48px; border-radius: 12px; background: #d1fae5; color: #047857; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .info h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font-size: 1rem; }
-    .ok { color: #16a34a; font-size: 18px; width: 18px; height: 18px; }
-    .info p { margin: 0 0 6px; color: #64748b; font-size: 0.85rem; }
-    .meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.75rem; color: #64748b; }
-    .chip { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-    .chip.off { background: #fee2e2; color: #991b1b; }
-    .actions { flex-shrink: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .empty { text-align: center; padding: 48px; color: #94a3b8; }
-    .empty mat-icon { font-size: 48px; width: 48px; height: 48px; }
-    @media (max-width: 640px) {
-      .row { flex-direction: column; align-items: stretch; }
+    .bt-page { gap: 16px; }
+    .ae-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      .bt-chips { margin-bottom: 0; }
     }
+    .ae-who { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; min-width: 0;
+      strong { display: block; font-weight: 600; color: var(--bt-ink); }
+      small { display: block; font-size: 12px; color: var(--bt-muted); margin-top: 1px; }
+      &:hover strong { color: var(--bt-blue-strong); }
+    }
+    .ae-logo { width: 34px; height: 34px; border-radius: 9px; background: var(--bt-blue-soft); border: 1px solid var(--bt-blue-border);
+      color: var(--bt-navy-900); display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 13px; flex-shrink: 0; }
+    .bt-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    .ae-actions { text-align: right; white-space: nowrap;
+      .bt-btn + .bt-btn { margin-left: 6px; }
+      .bt-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    }
+    .ae-skel { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--bt-border);
+      &:last-child { border-bottom: none; } }
+    .ae-skel__logo { width: 34px; height: 34px; border-radius: 9px; }
+    .ae-skel__lines { flex: 1; display: flex; flex-direction: column; gap: 6px;
+      .bt-skeleton { height: 10px; width: 36%; }
+      .bt-skeleton + .bt-skeleton { width: 22%; } }
   `]
 })
 export class AdminEnterprisesComponent implements OnInit {
@@ -138,6 +182,27 @@ export class AdminEnterprisesComponent implements OnInit {
   constructor(private http: HttpClient, private snack: MatSnackBar) {}
 
   ngOnInit(): void { this.load(); }
+
+  get verifiedCount(): number {
+    return this.enterprises.filter((e) => e.is_verified).length;
+  }
+
+  get totalEmployees(): number {
+    return this.enterprises.reduce((sum, e) => sum + (e.total_employees || 0), 0);
+  }
+
+  get totalMissions(): number {
+    return this.enterprises.reduce((sum, e) => sum + (e.total_missions_posted || 0), 0);
+  }
+
+  initial(e: EnterpriseRow): string {
+    return (e.company_name || e.email || '?').trim().charAt(0).toUpperCase();
+  }
+
+  setFilter(value: string): void {
+    this.verifiedFilter = value;
+    this.load();
+  }
 
   private headers(): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('access_token')}` });

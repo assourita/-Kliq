@@ -27,190 +27,184 @@ interface MemberDraft {
     MatProgressSpinnerModule, MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>groups</mat-icon> Équipes</h1>
-          <p>Créez des équipes réutilisables, ajoutez des membres et désignez un chef.</p>
+          <span class="bt-eyebrow">Équipe</span>
+          <h1>Équipes</h1>
+          <p>Regroupez vos collaborateurs en équipes réutilisables et désignez un chef pour chaque intervention.</p>
         </div>
-        <button mat-raised-button color="primary" (click)="showForm = !showForm">
-          <mat-icon>add</mat-icon> {{ showForm ? 'Fermer' : 'Nouvelle équipe' }}
-        </button>
-      </header>
-
-      <mat-card *ngIf="showForm" class="form-card">
-        <h3>{{ formTitle }}</h3>
-        <div class="form-grid">
-          <input class="field full" [(ngModel)]="form.name" placeholder="Nom de l'équipe *" />
-          <textarea class="field full" [(ngModel)]="form.description" rows="2" placeholder="Description"></textarea>
-          <select class="field full" [(ngModel)]="form.manager">
-            <option value="">Chef d'équipe (optionnel)</option>
-            <option *ngFor="let e of employees" [value]="e.id">{{ e.first_name }} {{ e.last_name }}</option>
-          </select>
-        </div>
-
-        <div class="members-block">
-          <div class="members-head">
-            <h4>Membres de l'équipe</h4>
-            <span class="hint">Sélectionnez les employés. La catégorie est optionnelle.</span>
-          </div>
-          <div class="member-pick" *ngFor="let e of employees">
-            <label class="check">
-              <input type="checkbox"
-                [checked]="isSelected(e.id)"
-                (change)="toggleMember(e.id, $any($event.target).checked)" />
-              <span>{{ e.first_name }} {{ e.last_name }}</span>
-              <span class="meta" *ngIf="e.position">{{ e.position }}</span>
-            </label>
-            <input *ngIf="isSelected(e.id)"
-              class="field cat"
-              [(ngModel)]="memberCategories[e.id]"
-              placeholder="Catégorie (optionnel)" />
-          </div>
-          <p class="empty-inline" *ngIf="!employees.length">Aucun employé actif disponible.</p>
-        </div>
-
-        <div class="form-actions">
-          <button mat-button (click)="cancelForm()">Annuler</button>
-          <button mat-raised-button color="primary" (click)="save()" [disabled]="saving">
-            {{ saving ? 'Enregistrement…' : (editingId ? 'Enregistrer' : 'Créer') }}
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn bt-btn--primary" (click)="showForm ? cancelForm() : (showForm = true)">
+            <mat-icon>{{ showForm ? 'close' : 'add' }}</mat-icon> {{ showForm ? 'Fermer' : 'Nouvelle équipe' }}
           </button>
         </div>
-      </mat-card>
+      </header>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
-
-      <div class="list" *ngIf="!loading">
-        <mat-card class="team-card" *ngFor="let team of teams">
-          <div class="team-top">
-            <div>
-              <div class="badges">
-                <span class="badge" [class.active]="team.is_active">{{ team.is_active ? 'Active' : 'Inactive' }}</span>
-                <span class="badge muted">{{ team.members_count || team.members?.length || 0 }} membre(s)</span>
-              </div>
-              <h3>{{ team.name }}</h3>
-              <p *ngIf="team.manager_name">Chef : {{ team.manager_name }}</p>
-              <p class="desc" *ngIf="team.description">{{ team.description }}</p>
-            </div>
-            <div class="actions">
-              <button mat-stroked-button (click)="toggleExpand(team)">
-                {{ expandedId === team.id ? 'Masquer' : 'Membres' }}
-              </button>
-              <button mat-stroked-button (click)="edit(team)">Modifier</button>
-              <button mat-stroked-button color="warn" (click)="remove(team)">Supprimer</button>
-            </div>
-          </div>
-
-          <div class="members" *ngIf="expandedId === team.id">
-            <div class="add-row">
-              <select class="field" [(ngModel)]="memberPick[team.id]">
-                <option value="">Ajouter un employé…</option>
-                <option *ngFor="let e of availableEmployees(team)" [value]="e.id">
-                  {{ e.first_name }} {{ e.last_name }}
-                </option>
-              </select>
-              <input class="field cat"
-                [(ngModel)]="memberCategoryPick[team.id]"
-                placeholder="Catégorie (optionnel)" />
-              <button mat-flat-button color="primary"
-                (click)="addMember(team)"
-                [disabled]="!memberPick[team.id] || busyId === team.id">
-                Ajouter
-              </button>
-            </div>
-            <div class="member-row" *ngFor="let m of team.members || []">
-              <div>
-                <strong>{{ m.first_name }} {{ m.last_name }}</strong>
-                <span class="meta">{{ m.email }}</span>
-                <span class="meta" *ngIf="m.category">Catégorie : {{ m.category }}</span>
-                <span class="badge chef" *ngIf="m.is_manager || team.manager === m.employee_id">Chef</span>
-              </div>
-              <div class="actions">
-                <button mat-stroked-button *ngIf="team.manager !== m.employee_id"
-                  (click)="makeManager(team, m.employee_id)" [disabled]="busyId === team.id">
-                  Définir chef
-                </button>
-                <button mat-stroked-button color="warn"
-                  (click)="removeMember(team, m.employee_id)" [disabled]="busyId === team.id">
-                  Retirer
-                </button>
-              </div>
-            </div>
-            <p class="empty-inline" *ngIf="!(team.members || []).length">Aucun membre.</p>
-          </div>
-        </mat-card>
-
-        <div class="empty" *ngIf="!teams.length">
-          <mat-icon>groups</mat-icon>
-          <h3>Aucune équipe</h3>
-          <p>Créez une équipe pour l’affecter ensuite à une mission.</p>
+      <section class="bt-panel tm-form" *ngIf="showForm">
+        <h2 class="tm-form__title">{{ formTitle }}</h2>
+        <div class="tm-grid">
+          <label class="tm-f">
+            <span>Nom de l'équipe</span>
+            <input class="tm-input" [(ngModel)]="form.name" placeholder="Ex. Équipe livraison Bamako" />
+          </label>
+          <label class="tm-f">
+            <span>Chef d'équipe <em>(optionnel)</em></span>
+            <select class="tm-input" [(ngModel)]="form.manager">
+              <option value="">Aucun</option>
+              <option *ngFor="let e of employees" [value]="e.id">{{ e.first_name }} {{ e.last_name }}</option>
+            </select>
+          </label>
+          <label class="tm-f is-wide">
+            <span>Description <em>(optionnel)</em></span>
+            <textarea class="tm-input" [(ngModel)]="form.description" rows="2"></textarea>
+          </label>
         </div>
+
+        <div class="tm-members">
+          <div class="tm-members__head">
+            <strong>Membres</strong>
+            <span>{{ selectedMemberIds.length }} sélectionné(s) · la catégorie est optionnelle</span>
+          </div>
+          <div class="tm-pick" *ngFor="let e of employees" [class.is-on]="isSelected(e.id)">
+            <label class="tm-check">
+              <input type="checkbox" [checked]="isSelected(e.id)" (change)="toggleMember(e.id, $any($event.target).checked)" />
+              <span class="tm-avatar">{{ e.first_name[0] }}{{ e.last_name[0] }}</span>
+              <span class="tm-check__txt">
+                <strong>{{ e.first_name }} {{ e.last_name }}</strong>
+                <small *ngIf="e.position">{{ e.position }}</small>
+              </span>
+            </label>
+            <input *ngIf="isSelected(e.id)" class="tm-input tm-input--sm" [(ngModel)]="memberCategories[e.id]" placeholder="Catégorie" />
+          </div>
+          <p class="tm-muted" *ngIf="!employees.length">Aucun collaborateur actif disponible.</p>
+        </div>
+
+        <div class="tm-form__foot">
+          <button type="button" class="bt-btn" (click)="cancelForm()">Annuler</button>
+          <button type="button" class="bt-btn bt-btn--primary" (click)="save()" [disabled]="saving">
+            <mat-icon>check</mat-icon> {{ saving ? 'Enregistrement…' : (editingId ? 'Enregistrer' : "Créer l'équipe") }}
+          </button>
+        </div>
+      </section>
+
+      <div class="bt-panel" *ngIf="loading">
+        <div class="tm-skel" *ngFor="let i of [1,2,3]"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
       </div>
+
+      <ng-container *ngIf="!loading">
+        <article class="bt-panel tm-card" *ngFor="let team of teams" [class.is-open]="expandedId === team.id">
+          <div class="tm-card__top">
+            <div class="tm-card__id">
+              <span class="tm-card__ico"><mat-icon>groups</mat-icon></span>
+              <div>
+                <h3>{{ team.name }}</h3>
+                <p>
+                  {{ team.members_count || team.members?.length || 0 }} membre(s)
+                  <ng-container *ngIf="team.manager_name"> · Chef : {{ team.manager_name }}</ng-container>
+                </p>
+              </div>
+            </div>
+            <span class="bt-badge" [ngClass]="team.is_active ? 'bt-badge--success' : 'bt-badge--neutral'">{{ team.is_active ? 'Active' : 'Inactive' }}</span>
+            <div class="tm-card__actions">
+              <button type="button" class="bt-btn bt-btn--sm" (click)="toggleExpand(team)">
+                <mat-icon>{{ expandedId === team.id ? 'expand_less' : 'expand_more' }}</mat-icon> Membres
+              </button>
+              <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm" (click)="edit(team)"><mat-icon>edit</mat-icon> Modifier</button>
+              <button type="button" class="bt-btn bt-btn--ghost bt-btn--sm tm-del" (click)="remove(team)" aria-label="Supprimer l'équipe"><mat-icon>delete_outline</mat-icon></button>
+            </div>
+          </div>
+          <p class="tm-desc" *ngIf="team.description">{{ team.description }}</p>
+
+          <div class="tm-detail" *ngIf="expandedId === team.id">
+            <div class="tm-add">
+              <select class="tm-input" [(ngModel)]="memberPick[team.id]">
+                <option value="">Ajouter un collaborateur…</option>
+                <option *ngFor="let e of availableEmployees(team)" [value]="e.id">{{ e.first_name }} {{ e.last_name }}</option>
+              </select>
+              <input class="tm-input tm-input--sm" [(ngModel)]="memberCategoryPick[team.id]" placeholder="Catégorie (optionnel)" />
+              <button type="button" class="bt-btn bt-btn--primary bt-btn--sm" (click)="addMember(team)" [disabled]="!memberPick[team.id] || busyId === team.id">
+                <mat-icon>person_add</mat-icon> Ajouter
+              </button>
+            </div>
+
+            <div class="bt-person" *ngFor="let m of team.members || []">
+              <div class="bt-avatar">{{ m.first_name[0] }}{{ m.last_name[0] }}</div>
+              <div class="bt-person__body">
+                <strong>
+                  {{ m.first_name }} {{ m.last_name }}
+                  <span class="bt-badge bt-badge--navy is-plain tm-chef" *ngIf="m.is_manager || team.manager === m.employee_id">Chef</span>
+                </strong>
+                <small>{{ m.email }}<ng-container *ngIf="m.category"> · {{ m.category }}</ng-container></small>
+              </div>
+              <button type="button" class="bt-pill-btn" *ngIf="team.manager !== m.employee_id" (click)="makeManager(team, m.employee_id)" [disabled]="busyId === team.id">Définir chef</button>
+              <button type="button" class="bt-pill-btn tm-remove" (click)="removeMember(team, m.employee_id)" [disabled]="busyId === team.id">Retirer</button>
+            </div>
+            <p class="tm-muted" *ngIf="!(team.members || []).length">Aucun membre dans cette équipe.</p>
+          </div>
+        </article>
+
+        <div class="bt-panel" *ngIf="!teams.length">
+          <div class="bt-empty">
+            <div class="bt-empty__icon"><mat-icon>groups</mat-icon></div>
+            <strong>Aucune équipe</strong>
+            <p>Créez une équipe pour l'affecter ensuite à une mission en un clic.</p>
+            <button type="button" class="bt-btn bt-btn--primary" (click)="showForm = true"><mat-icon>add</mat-icon> Nouvelle équipe</button>
+          </div>
+        </div>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .page { max-width: 960px; margin: 0 auto; padding-bottom: 40px; }
-    .page-header {
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
-      h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 22px; }
-      p { margin: 0; color: #64748b; font-size: 14px; max-width: 480px; }
-    }
-    .form-card { padding: 18px; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 12px;
-      h3 { margin: 0 0 12px; font-size: 16px; }
-    }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field {
-      border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font: inherit; width: 100%;
-      box-sizing: border-box; background: #fff;
-      &.full { grid-column: 1 / -1; }
-      &.cat { max-width: 220px; }
-    }
-    .members-block {
-      margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0;
-      h4 { margin: 0 0 4px; font-size: 14px; }
-      .hint { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
-    }
-    .member-pick {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      padding: 8px 0; border-bottom: 1px solid #f1f5f9;
-      .check {
-        display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; cursor: pointer;
-        input { width: auto; }
-        .meta { font-size: 12px; color: #94a3b8; }
-      }
-    }
-    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .loading { display: flex; justify-content: center; padding: 32px; }
-    .team-card { padding: 16px 18px; margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 12px; }
-    .team-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .badge {
-      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; display: inline-block;
-      &.active { background: #dcfce7; color: #166534; }
-      &:not(.active):not(.muted):not(.chef) { background: #f1f5f9; color: #64748b; }
-      &.muted { background: #eef2ff; color: #3730a3; }
-      &.chef { background: #fef3c7; color: #92400e; margin-left: 6px; }
-    }
-    h3 { margin: 0 0 4px; font-size: 16px; }
-    p { margin: 0; font-size: 13px; color: #64748b; }
-    .desc { margin-top: 6px !important; color: #475569 !important; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-    .members { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
-    .add-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center;
-      .field:not(.cat) { max-width: 280px; }
-    }
-    .member-row {
-      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 10px 0; border-bottom: 1px solid #f1f5f9;
-      strong { display: block; }
-      .meta { display: block; font-size: 12px; color: #94a3b8; }
-    }
-    .empty-inline { color: #94a3b8; font-size: 13px; }
-    .empty { text-align: center; padding: 48px 16px; color: #94a3b8;
-      mat-icon { font-size: 40px; width: 40px; height: 40px; }
-      h3 { color: #334155; margin: 8px 0 4px; }
-    }
-    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .bt-page { gap: 12px; }
+    .bt-page-head { margin-bottom: 4px; }
+    .tm-form__title { margin: 0 0 14px; font-size: 15px; font-weight: 650; color: var(--bt-ink); }
+    .tm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .tm-f { display: flex; flex-direction: column; gap: 6px; min-width: 0;
+      &.is-wide { grid-column: 1 / -1; }
+      > span { font-size: 12.5px; font-weight: 600; color: var(--bt-ink); }
+      em { font-style: normal; font-weight: 400; color: var(--bt-subtle); } }
+    .tm-input { width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--bt-border-strong);
+      background: #fff; font: inherit; font-size: 13.5px; color: var(--bt-ink);
+      &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
+      &--sm { height: 32px; max-width: 200px; font-size: 13px; } }
+    textarea.tm-input { height: auto; padding: 10px 12px; resize: vertical; }
+
+    .tm-members { margin-top: 16px; border: 1px solid var(--bt-border); border-radius: 12px; overflow: hidden; }
+    .tm-members__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 14px; background: #FAFBFC; border-bottom: 1px solid var(--bt-border);
+      strong { font-size: 13px; color: var(--bt-ink); } span { font-size: 12px; color: var(--bt-muted); } }
+    .tm-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--bt-border);
+      &:last-of-type { border-bottom: none; }
+      &.is-on { background: var(--bt-blue-soft); } }
+    .tm-check { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; flex: 1;
+      input { width: 16px; height: 16px; accent-color: var(--bt-blue); margin: 0; } }
+    .tm-check__txt { min-width: 0;
+      strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--bt-ink); }
+      small { display: block; font-size: 12px; color: var(--bt-muted); } }
+    .tm-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--bt-navy-900); color: #fff; font-size: 11.5px; font-weight: 650;
+      display: inline-flex; align-items: center; justify-content: center; text-transform: uppercase; flex-shrink: 0; }
+    .tm-form__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bt-border); }
+
+    .tm-card { &.is-open { border-color: var(--bt-blue-border); } }
+    .tm-card__top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .tm-card__id { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px;
+      h3 { margin: 0; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); }
+      p { margin: 2px 0 0; font-size: 12.5px; color: var(--bt-muted); } }
+    .tm-card__ico { width: 38px; height: 38px; border-radius: 10px; background: var(--bt-blue-soft); border: 1px solid var(--bt-blue-border); color: var(--bt-navy-900);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      mat-icon { font-size: 20px; width: 20px; height: 20px; } }
+    .tm-card__actions { display: flex; gap: 6px; align-items: center; }
+    .tm-del:hover { color: var(--bt-danger-strong); background: var(--bt-danger-soft); }
+    .tm-desc { margin: 10px 0 0; font-size: 13px; color: var(--bt-text); }
+    .tm-detail { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--bt-border); }
+    .tm-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px;
+      > select { max-width: 280px; height: 32px; font-size: 13px; } }
+    .tm-chef { margin-left: 6px; vertical-align: 1px; font-size: 11px; padding: 0 6px; }
+    .tm-remove { color: var(--bt-danger-strong) !important; }
+    .tm-muted { margin: 8px 0 0; font-size: 13px; color: var(--bt-subtle); }
+    .tm-skel { padding: 12px 0; display: flex; flex-direction: column; gap: 8px;
+      .bt-skeleton { height: 10px; width: 30%; } .bt-skeleton + .bt-skeleton { width: 50%; } }
+    @media (max-width: 720px) { .tm-grid { grid-template-columns: minmax(0, 1fr); } }
   `],
 })
 export class EnterpriseTeamsComponent implements OnInit {
@@ -366,6 +360,7 @@ export class EnterpriseTeamsComponent implements OnInit {
 
   toggleExpand(team: EnterpriseTeam): void {
     this.expandedId = this.expandedId === team.id ? null : team.id;
+    this.memberPick[team.id] ??= '';
   }
 
   addMember(team: EnterpriseTeam): void {

@@ -30,15 +30,17 @@ type KycFilterStatus = 'pending' | 'verified' | 'rejected';
   ],
   template: `
     <div class="kyc-page">
-      <header class="hero">
+      <header class="bt-page-head">
         <div>
-          <p class="eyebrow">Contrôle d'identité</p>
+          <span class="bt-eyebrow">Contrôle d'identité</span>
           <h1>Vérifications KYC</h1>
-          <p class="lead">Examinez les pièces avant d'approuver ou de rejeter un compte.</p>
+          <p>Examinez les pièces avant d'approuver ou de rejeter un compte.</p>
         </div>
-        <button type="button" class="btn-refresh" (click)="loadStats(); loadKycList()">
-          <mat-icon>refresh</mat-icon> Actualiser
-        </button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="loadStats(); loadKycList()">
+            <mat-icon>refresh</mat-icon> Actualiser
+          </button>
+        </div>
       </header>
 
       <div class="stats-row">
@@ -158,87 +160,76 @@ type KycFilterStatus = 'pending' | 'verified' | 'rejected';
     </div>
   `,
   styles: [`
-    .kyc-page { max-width: 1080px; margin: 0 auto; padding: 8px 0 40px; }
+    .kyc-page { max-width: 1080px; margin: 0 auto; padding: 0 0 40px; }
 
-    .hero {
-      display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap;
-      background: linear-gradient(145deg, #064e3b 0%, #059669 60%, #10b981 120%);
-      color: #fff; border-radius: 18px; padding: 24px 26px; margin-bottom: 18px;
-    }
-    .eyebrow { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; font-weight: 700; }
-    .hero h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    .lead { margin: 0; opacity: .9; font-size: 14px; max-width: 42ch; }
-    .btn-refresh {
-      display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35);
-      background: rgba(255,255,255,.12); color: #fff; padding: 8px 14px; font-weight: 600; cursor: pointer;
-    }
-
+    .bt-page-head { margin-bottom: 20px; }
     .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
     .stat-card {
       display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 14px;
-      border: 1px solid #e5e7eb; background: #fff; cursor: pointer; text-align: left;
-      transition: box-shadow .15s, border-color .15s, transform .15s;
+      border: 1px solid #E6E8EE; background: #fff; cursor: pointer; text-align: left; font: inherit;
+      box-shadow: var(--bt-shadow-xs);
+      transition: box-shadow .15s, border-color .15s;
     }
-    .stat-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,0,0,.06); }
-    .stat-card.active { border-color: #059669; box-shadow: 0 0 0 2px rgba(5,150,105,.2); }
+    .stat-card:hover { border-color: var(--bt-border-strong); }
+    .stat-card.active { border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
     .stat-icon {
-      width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
     }
-    .stat-card.pending .stat-icon { background: #fef3c7; color: #b45309; }
-    .stat-card.verified .stat-icon { background: #d1fae5; color: #047857; }
-    .stat-card.rejected .stat-icon { background: #fee2e2; color: #b91c1c; }
-    .stat-value { display: block; font-size: 1.4rem; font-weight: 800; color: #111827; line-height: 1; }
-    .stat-label { font-size: 13px; color: #6b7280; }
+    .stat-card.pending .stat-icon { background: #FFFAEB; color: #B54708; }
+    .stat-card.verified .stat-icon { background: #ECFDF3; color: #067647; }
+    .stat-card.rejected .stat-icon { background: #FEF3F2; color: #B42318; }
+    .stat-value { display: block; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; color: #101828; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat-label { font-size: 13px; color: #5B6475; }
 
     .list-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
-    .list-header h2 { margin: 0; font-size: 1.05rem; color: #111827; }
-    .list-count { font-size: 13px; color: #6b7280; }
+    .list-header h2 { margin: 0; font-size: 1.05rem; color: #101828; }
+    .list-count { font-size: 13px; color: #5B6475; }
 
-    .loading-container { display: flex; flex-direction: column; align-items: center; padding: 48px; gap: 12px; color: #6b7280; }
+    .loading-container { display: flex; flex-direction: column; align-items: center; padding: 48px; gap: 12px; color: #5B6475; }
 
     .kyc-list { display: flex; flex-direction: column; gap: 12px; }
     .kyc-card {
-      background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 18px 18px 14px;
-      box-shadow: 0 1px 2px rgba(0,0,0,.03);
+      background: #fff; border: 1px solid #E6E8EE; border-radius: 14px; padding: 18px 18px 14px;
+      box-shadow: var(--bt-shadow-xs);
     }
     .card-top { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
     .avatar {
-      width: 44px; height: 44px; border-radius: 12px; background: #d1fae5; color: #047857;
-      display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 50%; background: var(--bt-navy-900); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 650; font-size: 13px; flex-shrink: 0;
     }
     .user-info { flex: 1; min-width: 0; }
     .user-info h3 { margin: 0 0 4px; font-size: 1rem; }
-    .user-info p { margin: 0; color: #6b7280; font-size: 13px; }
+    .user-info p { margin: 0; color: #5B6475; font-size: 13px; }
     .dot { margin: 0 4px; opacity: .6; }
     .status-chip {
       border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
     }
-    .status-chip.pending { background: #fef3c7; color: #b45309; }
-    .status-chip.verified { background: #d1fae5; color: #047857; }
-    .status-chip.rejected { background: #fee2e2; color: #b91c1c; }
+    .status-chip.pending { background: #FFFAEB; color: #B54708; }
+    .status-chip.verified { background: #ECFDF3; color: #067647; }
+    .status-chip.rejected { background: #FEF3F2; color: #B42318; }
 
     .kyc-details { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 10px; }
-    .detail { display: flex; align-items: center; gap: 6px; color: #6b7280; font-size: 13px; }
+    .detail { display: flex; align-items: center; gap: 6px; color: #5B6475; font-size: 13px; }
     .detail mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .docs-count.ok { color: #047857; font-weight: 600; }
-    .docs-count.warn { color: #b45309; font-weight: 600; }
+    .docs-count.ok { color: #067647; font-weight: 600; }
+    .docs-count.warn { color: #B54708; font-weight: 600; }
 
     .rejection-reason {
       display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; margin-bottom: 10px;
-      border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 13px;
+      border-radius: 14px; background: #FEF3F2; border: 1px solid #FECDCA; color: #B42318; font-size: 13px;
     }
     .rejection-reason mat-icon { font-size: 18px; width: 18px; height: 18px; }
 
     .doc-previews { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
     .doc-previews figure { margin: 0; }
     .doc-previews img {
-      width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid #e5e7eb; display: block;
+      width: 84px; height: 84px; object-fit: cover; border-radius: 14px; border: 1px solid #E6E8EE; display: block;
     }
-    .doc-previews figcaption { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 4px; }
-    .no-docs { margin: 0 0 8px; color: #9ca3af; font-size: 13px; font-style: italic; }
+    .doc-previews figcaption { text-align: center; font-size: 11px; color: #8A93A5; margin-top: 4px; }
+    .no-docs { margin: 0 0 8px; color: #8A93A5; font-size: 13px; font-style: italic; }
 
-    .kyc-actions { padding-top: 12px; border-top: 1px solid #f3f4f6; }
-    .empty { text-align: center; padding: 48px 16px; color: #9ca3af; }
+    .kyc-actions { padding-top: 12px; border-top: 1px solid #F2F4F7; }
+    .empty { text-align: center; padding: 48px 16px; color: #8A93A5; }
     .empty mat-icon { font-size: 40px; width: 40px; height: 40px; margin-bottom: 8px; }
 
     @media (max-width: 768px) {
@@ -358,7 +349,7 @@ export class AdminKycComponent implements OnInit {
 
   openReview(user: KycReviewUser): void {
     const ref = this.dialog.open(KycReviewDialogComponent, {
-      width: '900px',
+      width: '760px',
       maxWidth: '96vw',
       maxHeight: '92vh',
       autoFocus: false,

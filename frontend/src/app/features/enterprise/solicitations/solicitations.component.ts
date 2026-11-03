@@ -15,95 +15,101 @@ import { formatXOF } from '../../../core/constants/africa.constants';
   selector: 'app-enterprise-solicitations',
   standalone: true,
   imports: [
-    CommonModule, RouterModule,
-    MatCardModule, MatButtonModule, MatIconModule,
-    MatTabsModule, MatProgressBarModule, MatSnackBarModule,
+    CommonModule, RouterModule, MatIconModule, MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <div class="page-header">
-        <h1><mat-icon>mail</mat-icon> Sollicitations reçues</h1>
-        <p>Missions que des clients souhaitent confier à votre entreprise</p>
+    <div class="bt-page">
+      <header class="bt-page-head">
+        <div>
+          <span class="bt-eyebrow">Opérations</span>
+          <h1>Sollicitations reçues</h1>
+          <p>Missions que des clients souhaitent confier directement à votre entreprise. Ouvrez une demande pour l'accepter ou la refuser.</p>
+        </div>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
+
+      <div class="bt-chips">
+        <button type="button" [class.is-active]="tab === 'pending'" (click)="tab = 'pending'">À traiter · {{ pending.length }}</button>
+        <button type="button" [class.is-active]="tab === 'accepted'" (click)="tab = 'accepted'">Acceptées · {{ accepted.length }}</button>
+        <button type="button" [class.is-active]="tab === 'closed'" (click)="tab = 'closed'">Refusées ou expirées · {{ closed.length }}</button>
       </div>
 
-      <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+      <div class="bt-panel so-list" *ngIf="loading">
+        <div class="so-skel" *ngFor="let i of [1,2,3]"><div class="bt-skeleton"></div><div class="bt-skeleton"></div></div>
+      </div>
 
-      <mat-tab-group class="tabs">
-        <mat-tab label="En attente ({{ pending.length }})">
-          <ng-container *ngTemplateOutlet="listTpl; context: { items: pending }"></ng-container>
-        </mat-tab>
-        <mat-tab label="Acceptées ({{ accepted.length }})">
-          <ng-container *ngTemplateOutlet="listTpl; context: { items: accepted }"></ng-container>
-        </mat-tab>
-        <mat-tab label="Refusées ({{ closed.length }})">
-          <ng-container *ngTemplateOutlet="listTpl; context: { items: closed }"></ng-container>
-        </mat-tab>
-      </mat-tab-group>
-
-      <ng-template #listTpl let-items="items">
-        <div class="empty" *ngIf="!loading && !items.length">
-          <mat-icon>inbox</mat-icon>
-          <p>Aucune sollicitation</p>
+      <ng-container *ngIf="!loading">
+        <div class="bt-panel so-list" *ngIf="current.length; else empty">
+          <a class="so-row" *ngFor="let s of current" [routerLink]="['/enterprise/solicitations', s.id]">
+            <span class="so-ico"><mat-icon>inbox</mat-icon></span>
+            <div class="so-main">
+              <strong>{{ s.mission_title }}</strong>
+              <small>
+                <ng-container *ngIf="s.client">{{ s.client.first_name }} {{ s.client.last_name }}</ng-container>
+                <ng-container *ngIf="s.pickup_address"> · {{ s.pickup_address }}</ng-container>
+                <ng-container *ngIf="s.deadline"> · avant le {{ s.deadline | date:'d MMM, HH:mm' }}</ng-container>
+              </small>
+              <p class="so-msg" *ngIf="s.message">« {{ s.message }} »</p>
+            </div>
+            <div class="so-side">
+              <span class="so-amount">{{ formatBudget(s) }}</span>
+              <span class="bt-badge" [ngClass]="'bt-badge--' + tone(s.status)">{{ statusLabel(s.status) }}</span>
+            </div>
+            <mat-icon class="so-go">chevron_right</mat-icon>
+          </a>
         </div>
-
-        <div class="cards" *ngIf="items.length">
-          <mat-card class="sol-card clickable" *ngFor="let s of items" [routerLink]="['/enterprise/solicitations', s.id]">
-            <div class="sol-header">
-              <div>
-                <h3>{{ s.mission_title }}</h3>
-                <p class="client" *ngIf="s.client">
-                  <mat-icon>person</mat-icon> {{ s.client.first_name }} {{ s.client.last_name }}
-                </p>
-              </div>
-              <span class="status-chip" [class]="s.status">{{ statusLabel(s.status) }}</span>
+        <ng-template #empty>
+          <div class="bt-panel">
+            <div class="bt-empty">
+              <div class="bt-empty__icon"><mat-icon>inbox</mat-icon></div>
+              <strong>{{ tab === 'pending' ? 'Aucune demande à traiter' : 'Rien dans cette liste' }}</strong>
+              <p>Les clients peuvent solliciter votre entreprise depuis votre profil public.</p>
             </div>
-
-            <div class="meta">
-              <span><mat-icon>payments</mat-icon> {{ formatBudget(s) }}</span>
-              <span *ngIf="s.pickup_address"><mat-icon>place</mat-icon> {{ s.pickup_address }}</span>
-              <span *ngIf="s.deadline"><mat-icon>schedule</mat-icon> {{ s.deadline | date:'short' }}</span>
-            </div>
-
-            <p class="message" *ngIf="s.message">« {{ s.message }} »</p>
-
-            <div class="actions">
-              <span class="detail-hint"><mat-icon>chevron_right</mat-icon> Voir le détail pour accepter ou refuser</span>
-            </div>
-          </mat-card>
-        </div>
-      </ng-template>
+          </div>
+        </ng-template>
+      </ng-container>
     </div>
   `,
   styles: [`
-    .page { max-width: 900px; margin: 0 auto; padding: 24px; }
-    .page-header h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 26px; }
-    .page-header p { margin: 0 0 20px; color: #64748b; }
-    .empty { text-align: center; padding: 48px; color: #94a3b8; }
-    .empty mat-icon { font-size: 48px; width: 48px; height: 48px; margin-bottom: 8px; }
-    .cards { display: flex; flex-direction: column; gap: 16px; padding: 16px 0 24px; }
-    .sol-card { padding: 20px; border-radius: 14px; border: 1px solid #e2e8f0; }
-    .sol-card.clickable { cursor: pointer; transition: box-shadow .2s, border-color .2s; }
-    .sol-card.clickable:hover { box-shadow: 0 4px 20px rgba(0,0,0,.06); border-color: #3CB371; }
-    .sol-header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-    .sol-header h3 { margin: 0 0 4px; font-size: 18px; }
-    .client { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; color: #64748b; }
-    .client mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .status-chip { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-    .status-chip.pending { background: #fef3c7; color: #92400e; }
-    .status-chip.accepted { background: #d1fae5; color: #065f46; }
-    .status-chip.rejected, .status-chip.cancelled, .status-chip.expired { background: #f1f5f9; color: #64748b; }
-    .meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #475569; margin-bottom: 10px; }
-    .meta span { display: inline-flex; align-items: center; gap: 4px; }
-    .meta mat-icon { font-size: 16px; width: 16px; height: 16px; color: #3CB371; }
-    .message { font-size: 14px; color: #64748b; font-style: italic; margin: 0 0 16px; padding: 10px 12px; background: #f8fafc; border-radius: 8px; }
-    .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
-    .detail-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #3CB371; font-weight: 600; }
-    .detail-hint mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .bt-page { gap: 16px; }
+    .bt-chips { margin-bottom: 0; align-self: flex-start; }
+    .so-list { padding: 0; overflow: hidden; }
+    .so-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--bt-border);
+      text-decoration: none; color: inherit; transition: background var(--bt-fast) var(--bt-ease);
+      &:last-child { border-bottom: none; }
+      &:hover { background: #FAFBFC; .so-go { color: var(--bt-ink); } } }
+    .so-ico { width: 36px; height: 36px; border-radius: 10px; background: var(--bt-blue-soft); border: 1px solid var(--bt-blue-border);
+      color: var(--bt-navy-900); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      mat-icon { font-size: 19px; width: 19px; height: 19px; } }
+    .so-main { flex: 1; min-width: 0;
+      strong { display: block; font-size: 14px; font-weight: 600; color: var(--bt-ink); }
+      small { display: block; font-size: 12.5px; color: var(--bt-muted); margin-top: 2px; } }
+    .so-msg { margin: 6px 0 0; font-size: 12.5px; color: var(--bt-text); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .so-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .so-amount { font-weight: 650; color: var(--bt-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .so-go { color: var(--bt-subtle); align-self: center; }
+    .so-skel { padding: 16px 18px; border-bottom: 1px solid var(--bt-border); display: flex; flex-direction: column; gap: 6px;
+      &:last-child { border-bottom: none; }
+      .bt-skeleton { height: 10px; width: 35%; } .bt-skeleton + .bt-skeleton { width: 55%; } }
   `]
 })
 export class EnterpriseSolicitationsComponent implements OnInit {
   solicitations: MissionSolicitation[] = [];
   loading = true;
+  tab: 'pending' | 'accepted' | 'closed' = 'pending';
+
+  get current(): MissionSolicitation[] {
+    if (this.tab === 'accepted') return this.accepted;
+    if (this.tab === 'closed') return this.closed;
+    return this.pending;
+  }
+
+  tone(status: string): string {
+    const tones: Record<string, string> = { pending: 'warning', accepted: 'success', rejected: 'danger' };
+    return tones[status] || 'neutral';
+  }
 
   constructor(
     private missionService: MissionService,
@@ -127,7 +133,7 @@ export class EnterpriseSolicitationsComponent implements OnInit {
   }
 
   formatBudget(s: MissionSolicitation): string {
-    return `${formatXOF(Number(s.mission_budget))} ${s.mission_currency || 'XOF'}`;
+    return formatXOF(Number(s.mission_budget));
   }
 
   statusLabel(status: string): string {

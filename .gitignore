@@ -53,6 +53,16 @@ typechain/
 # Railway / Deployment
 .railway/
 
+# Documents personnels (mémoire, soutenance) — hors du dépôt de code
+*.docx
+*.pptx
+/rapport memoire/
+/assets/
+/image carousel/
+/mobile_flutter/
+/mobile/.sdk54-backup/
+/frontend/_props_restore.txt
+
 # Expo native (généré par npx expo prebuild)
 /mobile/android/
 /mobile/ios/

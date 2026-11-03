@@ -11,10 +11,23 @@ import {
 import { getMyMissions, solicitEnterprise, solicitProvider } from '../src/api/missions';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, TabBar } from '../src/components/widgets';
-import { Input } from '../src/components/buttons';
+import { Ionicons } from '@expo/vector-icons';
+import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
-import { colors, radius, spacing } from '../src/constants/theme';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  InfoBanner,
+  ListRow,
+  MissionThumb,
+  Panel,
+  SearchField,
+  SoftButton,
+} from '../src/components/premium';
+import { formatXOF } from '../src/constants/africa';
+import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
 import type { Mission } from '../src/types';
 
@@ -118,97 +131,159 @@ export default function ProvidersScreen() {
     <AppLayout refreshing={refreshing} onRefresh={refresh}>
       <PageHeader
         title="Attribuer une mission"
-        subtitle="Sollicitez un prestataire ou une entreprise"
+        subtitle="Proposez directement une mission financée à un prestataire ou à une entreprise."
         action={
-          <Pressable style={styles.headerBtn} onPress={() => router.push('/solicitations')}>
-            <Text style={styles.headerBtnText}>Envoyées</Text>
+          <Pressable onPress={() => router.push('/solicitations')} hitSlop={8}>
+            <Text style={styles.headerLink}>Envoyées</Text>
           </Pressable>
         }
       />
 
       {preselectedMissionId ? (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>
-            Mission sélectionnée — choisissez un prestataire ou une entreprise à solliciter.
-          </Text>
-        </View>
+        <InfoBanner
+          icon="briefcase"
+          title="Mission sélectionnée"
+          text="Choisissez le prestataire ou l'entreprise à qui la proposer."
+        />
+      ) : assignable.length === 0 && !loading ? (
+        <InfoBanner
+          icon="wallet"
+          title="Aucune mission à attribuer"
+          text="Seules les missions financées et sans prestataire peuvent être proposées. Publiez ou financez une mission d'abord."
+        />
       ) : null}
 
-      <TabBar
+      <FilterChips
         value={tab}
-        onChange={(id) => setTab(id as Tab)}
-        tabs={[
-          { id: 'providers', label: 'Prestataires', count: providers.length },
-          { id: 'enterprises', label: 'Entreprises', count: enterprises.length },
+        onChange={setTab}
+        options={[
+          { id: 'providers', label: `Prestataires · ${providers.length}` },
+          { id: 'enterprises', label: `Entreprises · ${enterprises.length}` },
         ]}
       />
 
-      <Input placeholder="Rechercher..." value={query} onChangeText={setQuery} />
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={tab === 'providers' ? 'Nom, ville, compétence…' : 'Nom ou ville de l’entreprise…'}
+      />
 
       {loading ? (
         <Loader />
       ) : tab === 'providers' ? (
         filteredProviders.length === 0 ? (
-          <Text style={styles.empty}>Aucun prestataire trouvé.</Text>
+          <Panel>
+            <PremiumEmpty icon="search" title="Aucun prestataire trouvé" text="Essayez un autre nom, une ville ou une compétence." />
+          </Panel>
         ) : (
           filteredProviders.map((p) => (
-            <SoftCard key={p.id}>
-              <Text style={styles.name}>{p.first_name} {p.last_name}</Text>
-              <Text style={styles.meta}>{p.city} · {p.completed_missions} missions</Text>
+            <View key={p.id} style={[styles.card, shadowSoft]}>
+              <Pressable style={styles.cardHead} onPress={() => router.push(`/provider/${p.id}`)}>
+                <Avatar name={`${p.first_name} ${p.last_name}`} uri={p.profile_picture} size={48} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View style={styles.nameRow}>
+                    <Text style={styles.name} numberOfLines={1}>{p.first_name} {p.last_name}</Text>
+                    {p.identity_verified ? <Ionicons name="checkmark-circle" size={15} color={colors.primary} /> : null}
+                  </View>
+                  <View style={styles.metaRow}>
+                    {p.avg_rating ? (
+                      <>
+                        <Ionicons name="star" size={12} color="#F59E0B" />
+                        <Text style={styles.metaStrong}>{p.avg_rating.toFixed(1)}</Text>
+                        <Text style={styles.meta}>({p.review_count})</Text>
+                        <Text style={styles.dot}>·</Text>
+                      </>
+                    ) : null}
+                    <Text style={styles.meta}>{p.completed_missions} mission{p.completed_missions > 1 ? 's' : ''}</Text>
+                    {p.city ? (
+                      <>
+                        <Text style={styles.dot}>·</Text>
+                        <Text style={styles.meta} numberOfLines={1}>{p.city}</Text>
+                      </>
+                    ) : null}
+                  </View>
+                  {(p.skills || []).length > 0 ? (
+                    <View style={styles.skills}>
+                      {p.skills.slice(0, 3).map((s) => (
+                        <View key={s} style={styles.skill}><Text style={styles.skillText} numberOfLines={1}>{s}</Text></View>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              </Pressable>
               <View style={styles.actions}>
-                <Pressable style={styles.secondary} onPress={() => router.push(`/provider/${p.id}`)}>
-                  <Text style={styles.secondaryText}>Profil</Text>
-                </Pressable>
-                <Pressable style={styles.primary} onPress={() => setTargetProvider(p)}>
-                  <Text style={styles.primaryText}>Solliciter</Text>
-                </Pressable>
+                <View style={{ flex: 1 }}>
+                  <SoftButton label="Voir le profil" icon="person" onPress={() => router.push(`/provider/${p.id}`)} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <GradientButton label="Solliciter" icon="paper-plane" small onPress={() => setTargetProvider(p)} />
+                </View>
               </View>
-            </SoftCard>
+            </View>
           ))
         )
-      ) : tab === 'enterprises' && loading ? (
-        <Loader />
       ) : filteredEnterprises.length === 0 ? (
-        <Text style={styles.empty}>Aucune entreprise trouvée.</Text>
+        <Panel>
+          <PremiumEmpty icon="business" title="Aucune entreprise trouvée" text="Essayez un autre nom ou une autre ville." />
+        </Panel>
       ) : (
         filteredEnterprises.map((e) => (
-          <SoftCard key={e.id}>
-            <Text style={styles.name}>{e.company_name}</Text>
-            <Text style={styles.meta}>{e.city} · {e.total_employees ?? 0} employé(s)</Text>
-            <Pressable style={[styles.primary, { marginTop: spacing.sm }]} onPress={() => setTargetEnterprise(e)}>
-              <Text style={styles.primaryText}>Solliciter l'entreprise</Text>
-            </Pressable>
-          </SoftCard>
+          <View key={e.id} style={[styles.card, shadowSoft]}>
+            <View style={styles.cardHead}>
+              <Avatar name={e.company_name} uri={e.logo} icon={e.logo ? undefined : 'business'} size={48} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <View style={styles.nameRow}>
+                  <Text style={styles.name} numberOfLines={1}>{e.company_name}</Text>
+                  {e.is_verified ? <Ionicons name="checkmark-circle" size={15} color={colors.primary} /> : null}
+                </View>
+                <Text style={styles.meta}>
+                  {[e.city, `${e.total_employees ?? 0} employé${(e.total_employees ?? 0) > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.actions}>
+              <View style={{ flex: 1 }}>
+                <GradientButton label="Solliciter l'entreprise" icon="paper-plane" small onPress={() => setTargetEnterprise(e)} />
+              </View>
+            </View>
+          </View>
         ))
       )}
 
       <Modal visible={!!modalTarget} transparent animationType="slide" onRequestClose={closeModal}>
         <Pressable style={styles.modalBackdrop} onPress={closeModal}>
-          <View style={styles.modalSheet}>
+          <Pressable style={styles.modalSheet} onPress={() => undefined}>
+            <View style={styles.grabber} />
             <Text style={styles.modalTitle}>
               {targetProvider
-                ? `Attribuer à ${targetProvider.first_name} ${targetProvider.last_name}`
+                ? `Proposer une mission à ${targetProvider.first_name}`
                 : `Solliciter ${targetEnterprise?.company_name}`}
             </Text>
+            <Text style={styles.modalSub}>Choisissez la mission financée à proposer.</Text>
             {modalMissions.length === 0 ? (
-              <Text style={styles.empty}>Aucune mission financée disponible.</Text>
+              <PremiumEmpty
+                icon="wallet"
+                title="Aucune mission disponible"
+                text="Il faut une mission financée et sans prestataire."
+                actionLabel="Créer une mission"
+                onAction={() => { closeModal(); router.push('/create-mission'); }}
+              />
             ) : (
-              modalMissions.map((m) => (
-                <Pressable
-                  key={m.id}
-                  style={styles.missionOpt}
-                  disabled={sending}
-                  onPress={() => (targetProvider ? sendToProvider(m) : sendToEnterprise(m))}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.missionTitle} numberOfLines={1}>{m.title}</Text>
-                    <Text style={styles.meta}>{Number(m.budget).toLocaleString('fr-FR')} XOF</Text>
-                  </View>
-                  <Text style={styles.send}>Envoyer ›</Text>
-                </Pressable>
-              ))
+              <View style={styles.modalList}>
+                {modalMissions.map((m, i) => (
+                  <ListRow
+                    key={m.id}
+                    leading={<MissionThumb category={m.category?.name || m.category_name} title={m.title} size={44} />}
+                    title={m.title}
+                    meta={m.pickup_address || m.delivery_address || null}
+                    value={formatXOF(m.budget)}
+                    last={i === modalMissions.length - 1}
+                    onPress={sending ? undefined : () => (targetProvider ? sendToProvider(m) : sendToEnterprise(m))}
+                  />
+                ))}
+              </View>
             )}
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </AppLayout>
@@ -216,32 +291,30 @@ export default function ProvidersScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerBtn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 },
-  headerBtnText: { fontSize: 12, fontWeight: '700', color: colors.text },
-  banner: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: radius.sm,
+  headerLink: { color: colors.primary, fontWeight: '800', fontSize: 13, marginTop: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, marginBottom: spacing.sm },
+  cardHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  name: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.2, flexShrink: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 3, flexWrap: 'wrap' },
+  meta: { fontSize: 12, color: colors.textMuted },
+  metaStrong: { fontSize: 12, color: colors.text, fontWeight: '800' },
+  dot: { fontSize: 12, color: colors.textMuted, marginHorizontal: 2 },
+  skills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  skill: { backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, maxWidth: 140 },
+  skillText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: 12 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,17,23,0.45)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
+    paddingBottom: spacing.xl,
+    maxHeight: '75%',
   },
-  bannerText: { color: '#065f46', fontSize: 13, lineHeight: 18 },
-  empty: { color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.lg },
-  name: { fontSize: 15, fontWeight: '700', color: colors.text },
-  meta: { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  secondary: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  secondaryText: { color: colors.text, fontWeight: '600', fontSize: 13 },
-  primary: { flex: 1, backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.4)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.lg, maxHeight: '70%' },
-  modalTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
-  missionOpt: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-    padding: spacing.md, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, marginBottom: spacing.sm,
-  },
-  missionTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
-  send: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#DCD9EA', marginBottom: 12 },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  modalSub: { fontSize: 12.5, color: colors.textMuted, marginTop: 3, marginBottom: spacing.md },
+  modalList: { backgroundColor: colors.surface, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 2 },
 });

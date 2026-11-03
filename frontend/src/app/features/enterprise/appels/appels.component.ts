@@ -161,24 +161,24 @@ type CallFilter = 'open' | 'closed' | 'cancelled' | 'all';
       p { margin: 0; color: #64748b; font-size: 14px; max-width: 520px; }
     }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-    .form-card { padding: 18px; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 12px;
+    .form-card { padding: 18px; margin-bottom: 16px; border: 1px solid #E6E8EE; border-radius: 18px;
       h3 { margin: 0 0 12px; font-size: 16px; }
     }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .field {
-      border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font: inherit; width: 100%;
+      border: 1px solid #E6E8EE; border-radius: 12px; padding: 10px 12px; font: inherit; width: 100%;
       box-sizing: border-box; background: #fff;
       &.full { grid-column: 1 / -1; }
     }
     .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .filters button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+      border: 1px solid #E6E8EE; background: #fff; color: #64748b;
       border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-      &.active { background: #ecfdf5; border-color: #86efac; color: #166534; }
+      &.active { background: #ecfdf5; border-color: #D6E2FF; color: #163FB0; }
     }
     .loading { display: flex; justify-content: center; padding: 32px; }
-    .call-card { padding: 16px 18px; margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 12px;
+    .call-card { padding: 16px 18px; margin-bottom: 10px; border: 1px solid #E6E8EE; border-radius: 18px;
       &.open { box-shadow: 0 4px 16px rgba(15,23,42,0.06); }
     }
     .call-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -188,7 +188,7 @@ type CallFilter = 'open' | 'closed' | 'cancelled' | 'all';
       &.open, &.pending { background: #fef3c7; color: #92400e; }
       &.closed, &.accepted { background: #dcfce7; color: #166534; }
       &.cancelled, &.rejected { background: #fee2e2; color: #991b1b; }
-      &.muted { background: #eef2ff; color: #3730a3; }
+      &.muted { background: #F3F6FF; color: #3730a3; }
       &.count { background: #e0f2fe; color: #075985; }
     }
     h3 { margin: 0 0 4px; font-size: 16px; }
@@ -198,7 +198,7 @@ type CallFilter = 'open' | 'closed' | 'cancelled' | 'all';
     .message { margin-top: 6px !important; font-style: italic; color: #475569 !important; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
     .accept-btn { background: #16a34a !important; color: #fff !important; }
-    .apps { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+    .apps { margin-top: 14px; padding-top: 14px; border-top: 1px solid #E6E8EE; }
     .app-row {
       display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
       padding: 12px 0; border-bottom: 1px solid #f1f5f9;

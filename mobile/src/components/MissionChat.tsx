@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import {
   getMessages,
@@ -23,7 +24,7 @@ type Props = {
   currentUserId?: string;
 };
 
-type LocalMessage = ChatMessage & {
+type LocalMessage = Omit<ChatMessage, 'delivery_status'> & {
   delivery_status?: 'sending' | 'sent' | 'delivered' | 'read' | null;
 };
 
@@ -54,7 +55,7 @@ export function MissionChat({ missionId, currentUserId }: Props) {
   const [sending, setSending] = useState(false);
   const [canWrite, setCanWrite] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const load = useCallback(async (silent = false) => {
     try {

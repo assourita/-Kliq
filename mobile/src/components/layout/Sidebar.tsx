@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -12,66 +13,78 @@ import {
 } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
-import { colors, radius, spacing } from '../../constants/theme';
+import { mediaUrl } from '../../constants/config';
+import { BrandMark } from '../BrandMark';
+import { colors, gradients, spacing } from '../../constants/theme';
+
+type IconName = keyof typeof Ionicons.glyphMap;
 
 interface NavItem {
   label: string;
   href: string;
   match: string;
+  icon: IconName;
   exact?: boolean;
 }
 
+const HOME: NavItem = { label: 'Tableau de bord', href: '/(tabs)', match: '/', icon: 'grid-outline', exact: true };
+
 const CLIENT_NAV: NavItem[] = [
-  { label: 'Mes missions créées', href: '/(tabs)/missions', match: '/missions' },
-  { label: 'Nouvelle mission', href: '/create-mission', match: '/create-mission' },
-  { label: 'Attribuer une mission', href: '/providers', match: '/providers' },
-  { label: 'Sollicitations envoyées', href: '/solicitations', match: '/solicitations' },
-  { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking' },
-  { label: 'Paiements', href: '/payments', match: '/payments' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes' },
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile' },
+  HOME,
+  { label: 'Mes missions créées', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
+  { label: 'Nouvelle mission', href: '/create-mission', match: '/create-mission', icon: 'add-circle-outline' },
+  { label: 'Attribuer une mission', href: '/providers', match: '/providers', icon: 'person-add-outline' },
+  { label: 'Sollicitations envoyées', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
+  { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
+  { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
+  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
 ];
 
 const PROVIDER_NAV: NavItem[] = [
-  { label: 'Mes missions assignées', href: '/(tabs)/missions', match: '/missions' },
-  { label: 'Mes entreprises', href: '/my-enterprises', match: '/my-enterprises' },
-  { label: 'Appels à candidature', href: '/appels', match: '/appels' },
-  { label: 'Invitations', href: '/invitations', match: '/invitations' },
-  { label: 'Mes sollicitations', href: '/solicitations', match: '/solicitations' },
-  { label: 'Missions disponibles', href: '/(tabs)/available', match: '/available' },
-  { label: 'Suivi GPS', href: '/tracking', match: '/tracking' },
-  { label: 'Mes revenus', href: '/earnings', match: '/earnings' },
-  { label: 'Réputation', href: '/reputation', match: '/reputation' },
-  { label: 'Caution', href: '/deposit', match: '/deposit' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes' },
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile' },
+  HOME,
+  { label: 'Mes missions assignées', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
+  { label: 'Missions disponibles', href: '/(tabs)/available', match: '/available', icon: 'search-outline' },
+  { label: 'Mes entreprises', href: '/my-enterprises', match: '/my-enterprises', icon: 'business-outline' },
+  { label: 'Appels à candidature', href: '/appels', match: '/appels', icon: 'megaphone-outline' },
+  { label: 'Invitations', href: '/invitations', match: '/invitations', icon: 'mail-open-outline' },
+  { label: 'Mes sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
+  { label: 'Suivi GPS', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
+  { label: 'Mes revenus', href: '/earnings', match: '/earnings', icon: 'cash-outline' },
+  { label: 'Réputation', href: '/reputation', match: '/reputation', icon: 'star-outline' },
+  { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
+  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
 ];
 
 const ENTERPRISE_NAV: NavItem[] = [
-  { label: 'Missions', href: '/(tabs)/missions', match: '/missions' },
-  { label: 'Sollicitations', href: '/solicitations', match: '/solicitations' },
-  { label: 'Attribuer un prestataire', href: '/providers', match: '/providers' },
-  { label: 'Employés', href: '/employees', match: '/employees' },
-  { label: 'Équipes', href: '/teams', match: '/teams' },
-  { label: 'Appels à candidature', href: '/enterprise-appels', match: '/enterprise-appels' },
-  { label: 'Invitations', href: '/enterprise-invitations', match: '/enterprise-invitations' },
-  { label: 'Affectations', href: '/assignments', match: '/assignments' },
-  { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking' },
-  { label: 'Finances', href: '/finances', match: '/finances' },
-  { label: 'Salaires', href: '/payroll', match: '/payroll' },
-  { label: 'Analytics', href: '/analytics', match: '/analytics' },
-  { label: 'Caution', href: '/deposit', match: '/deposit' },
-  { label: 'Mon entreprise', href: '/enterprise-profile', match: '/enterprise-profile' },
-  { label: 'Paiements', href: '/payments', match: '/payments' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes' },
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile' },
+  HOME,
+  { label: 'Missions', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
+  { label: 'Sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
+  { label: 'Attribuer un prestataire', href: '/providers', match: '/providers', icon: 'person-add-outline' },
+  { label: 'Employés', href: '/employees', match: '/employees', icon: 'people-outline' },
+  { label: 'Équipes', href: '/teams', match: '/teams', icon: 'git-network-outline' },
+  { label: 'Appels à candidature', href: '/enterprise-appels', match: '/enterprise-appels', icon: 'megaphone-outline' },
+  { label: 'Invitations', href: '/enterprise-invitations', match: '/enterprise-invitations', icon: 'mail-open-outline' },
+  { label: 'Affectations', href: '/assignments', match: '/assignments', icon: 'clipboard-outline' },
+  { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
+  { label: 'Finances', href: '/finances', match: '/finances', icon: 'wallet-outline' },
+  { label: 'Salaires', href: '/payroll', match: '/payroll', icon: 'cash-outline' },
+  { label: 'Analytics', href: '/analytics', match: '/analytics', icon: 'bar-chart-outline' },
+  { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
+  { label: 'Mon entreprise', href: '/enterprise-profile', match: '/enterprise-profile', icon: 'business-outline' },
+  { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
+  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes' },
+  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -82,7 +95,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const PANEL_WIDTH = Math.round(SCREEN_WIDTH * 0.5);
+const PANEL_WIDTH = Math.min(320, Math.round(SCREEN_WIDTH * 0.82));
 
 export function Sidebar() {
   const insets = useSafeAreaInsets();
@@ -119,19 +132,23 @@ export function Sidebar() {
         : CLIENT_NAV;
 
   const isActive = (item: NavItem) => {
+    if (item.exact) return pathname === item.match || (item.match === '/' && pathname === '/(tabs)');
     if (item.match === '/missions' && (pathname === '/create-mission' || pathname.includes('create-mission'))) {
       return true;
     }
     if (item.match === '/employees' && (pathname.includes('/employees') || pathname.includes('/employee/'))) {
       return true;
     }
-    return item.exact ? pathname === item.match : pathname === item.match || pathname.startsWith(`${item.match}/`);
+    return pathname === item.match || pathname.startsWith(`${item.match}/`);
   };
 
   const go = (href: string) => {
     close();
     setTimeout(() => router.push(href as never), 60);
   };
+
+  const avatarUri = mediaUrl(user.profile_picture);
+  const initials = (user.first_name?.[0] || '') + (user.last_name?.[0] || '');
 
   return (
     <Modal visible={isOpen} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
@@ -140,44 +157,80 @@ export function Sidebar() {
           <Pressable style={StyleSheet.absoluteFill} onPress={close} />
         </Animated.View>
 
-        <Animated.View style={[styles.panel, { width: PANEL_WIDTH, transform: [{ translateX }], paddingTop: insets.top }]}>
-          <View style={styles.panelHeader}>
+        <Animated.View style={[styles.panel, { width: PANEL_WIDTH, transform: [{ translateX }] }]}>
+          <LinearGradient
+            colors={gradients.hero}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.panelHeader, { paddingTop: insets.top + spacing.md }]}
+          >
+            <View style={styles.orb} />
+            <View style={styles.headerTop}>
+              <View style={styles.brand}>
+                <BrandMark size={22} />
+                <Text style={styles.brandText}>BlockTask</Text>
+              </View>
+              <Pressable onPress={close} hitSlop={12} style={styles.closeBtn} accessibilityLabel="Fermer le menu">
+                <Ionicons name="close" size={18} color="#fff" />
+              </Pressable>
+            </View>
             <View style={styles.userInfo}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {(user.first_name?.[0] || '') + (user.last_name?.[0] || '')}
-                </Text>
+                {avatarUri ? (
+                  <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
+                ) : (
+                  <Text style={styles.avatarText}>{initials || 'U'}</Text>
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.userName} numberOfLines={1}>
                   {user.first_name} {user.last_name}
                 </Text>
-                <Text style={styles.userType}>{ROLE_LABELS[activeRole] || activeRole}</Text>
+                <View style={styles.rolePill}>
+                  <Text style={styles.roleText}>Espace {ROLE_LABELS[activeRole] || activeRole}</Text>
+                </View>
               </View>
             </View>
-            <Pressable onPress={close} hitSlop={12} style={styles.closeBtn} accessibilityLabel="Fermer le menu">
-              <Text style={styles.closeBtnText}>✕</Text>
-            </Pressable>
-          </View>
+          </LinearGradient>
 
-          <View style={styles.divider} />
-
-          <ScrollView style={styles.nav} contentContainerStyle={{ paddingVertical: spacing.sm }}>
+          <ScrollView
+            style={styles.nav}
+            contentContainerStyle={{ paddingVertical: spacing.sm, paddingBottom: insets.bottom + spacing.lg }}
+          >
             {navItems.map((item) => {
               const active = isActive(item);
               return (
                 <Pressable
                   key={item.href}
                   onPress={() => go(item.href)}
-                  style={[styles.navItem, active && styles.navItemActive]}
+                  style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && { opacity: 0.75 }]}
                 >
-                  <View style={[styles.navAccent, active && styles.navAccentActive]} />
+                  <View style={[styles.navIcon, active && styles.navIconActive]}>
+                    <Ionicons
+                      name={active ? (item.icon.replace('-outline', '') as IconName) : item.icon}
+                      size={18}
+                      color={active ? '#fff' : colors.primary}
+                    />
+                  </View>
                   <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>
                     {item.label}
                   </Text>
+                  {active ? <View style={styles.activeDot} /> : null}
                 </Pressable>
               );
             })}
+
+            <Pressable
+              onPress={() => go('/help')}
+              style={({ pressed }) => [styles.helpCard, pressed && { opacity: 0.8 }]}
+            >
+              <Ionicons name="help-buoy" size={20} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.helpTitle}>Besoin d'aide ?</Text>
+                <Text style={styles.helpText}>Centre d'aide BlockTask</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            </Pressable>
           </ScrollView>
         </Animated.View>
       </View>
@@ -187,72 +240,95 @@ export function Sidebar() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,23,42,0.45)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,16,48,0.5)' },
   panel: {
     backgroundColor: colors.surface,
-    borderRightWidth: 1,
-    borderRightColor: colors.border,
-    maxWidth: '50%',
+    borderTopRightRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
   },
   panelHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingRight: spacing.sm,
-    backgroundColor: colors.surfaceAlt,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.lg,
+    overflow: 'hidden',
   },
+  orb: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    top: -80,
+    right: -70,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brandText: { color: '#fff', fontWeight: '800', fontSize: 16, letterSpacing: -0.3 },
   closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginTop: spacing.lg,
-    marginRight: spacing.xs,
+    backgroundColor: 'rgba(255,255,255,0.18)',
   },
-  closeBtnText: { fontSize: 18, color: colors.textMuted, fontWeight: '600', lineHeight: 20 },
-  userInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
+  userInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.primaryLight,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  avatarText: { color: colors.primary, fontWeight: '800', fontSize: 16 },
-  userName: { fontWeight: '700', color: colors.text, fontSize: 15 },
-  userType: {
-    fontSize: 11,
-    color: colors.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    fontWeight: '600',
-    marginTop: 2,
+  avatarImg: { width: '100%', height: '100%' },
+  avatarText: { color: '#fff', fontWeight: '800', fontSize: 17 },
+  userName: { fontWeight: '800', color: '#fff', fontSize: 16, letterSpacing: -0.2 },
+  rolePill: {
+    alignSelf: 'flex-start',
+    marginTop: 5,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
-  divider: { height: 1, backgroundColor: colors.border },
+  roleText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   nav: { flex: 1, paddingHorizontal: spacing.sm },
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 13,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    marginVertical: 2,
+    gap: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    marginVertical: 1,
   },
-  navItemActive: { backgroundColor: colors.primary },
-  navAccent: { width: 4, height: 18, borderRadius: 2, backgroundColor: 'transparent' },
-  navAccentActive: { backgroundColor: '#fff' },
-  navLabel: { color: colors.text, fontWeight: '600', fontSize: 14.5, flex: 1 },
-  navLabelActive: { color: '#fff', fontWeight: '700' },
+  navItemActive: { backgroundColor: colors.primaryLight },
+  navIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: '#F5F3FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navIconActive: { backgroundColor: colors.primary },
+  navLabel: { color: colors.text, fontWeight: '600', fontSize: 14, flex: 1 },
+  navLabelActive: { color: colors.primary, fontWeight: '800' },
+  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  helpCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: spacing.md,
+    marginHorizontal: 4,
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: '#F7F6FC',
+  },
+  helpTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text },
+  helpText: { fontSize: 11.5, color: colors.textMuted, marginTop: 1 },
 });

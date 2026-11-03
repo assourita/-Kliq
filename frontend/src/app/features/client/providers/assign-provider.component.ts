@@ -239,8 +239,8 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
       height: 42px;
       padding: 0 12px;
       margin-bottom: 12px;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      border: 1px solid #E6E8EE;
+      border-radius: 14px;
       background: #fff;
     }
 
@@ -273,8 +273,8 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
     .list {
       display: flex;
       flex-direction: column;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
+      border: 1px solid #E6E8EE;
+      border-radius: 18px;
       overflow: hidden;
       background: #fff;
     }
@@ -294,7 +294,7 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
     }
 
     .row:hover {
-      background: #f8fafc;
+      background: #F7F8FA;
     }
 
     .avatar {
@@ -312,9 +312,9 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
     }
 
     .avatar.logo {
-      border-radius: 10px;
+      border-radius: 14px;
       background: #ecfdf3;
-      color: #16a34a;
+      color: #2F6BFF;
     }
 
     .avatar.logo mat-icon {
@@ -405,7 +405,7 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
     .btn-primary {
       height: 32px;
       padding: 0 12px;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 0;
       font-size: 13px;
       font-weight: 600;
@@ -423,12 +423,12 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
     }
 
     .btn-primary {
-      background: #16a34a;
+      background: #2F6BFF;
       color: #fff;
     }
 
     .btn-primary:hover {
-      background: #15803d;
+      background: #1849D6;
     }
 
     .empty {
@@ -451,7 +451,7 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
       gap: 10px;
       padding: 10px 14px;
       margin-bottom: 12px;
-      border-radius: 10px;
+      border-radius: 14px;
       background: #ecfdf3;
       color: #065f46;
       font-size: 13px;

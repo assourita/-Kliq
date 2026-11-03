@@ -123,11 +123,11 @@ import { formatXOF } from '../../../../core/constants/africa.constants';
     .sol-card {
       padding: 20px;
       border-radius: 14px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #E6E8EE;
     }
 
     .sol-card.clickable { cursor: pointer; transition: box-shadow .2s, border-color .2s; }
-    .sol-card.clickable:hover { box-shadow: 0 4px 20px rgba(0,0,0,.06); border-color: #3CB371; }
+    .sol-card.clickable:hover { box-shadow: 0 4px 20px rgba(0,0,0,.06); border-color: #2F6BFF; }
 
     .sol-header {
       display: flex;
@@ -191,7 +191,7 @@ import { formatXOF } from '../../../../core/constants/africa.constants';
       font-size: 16px;
       width: 16px;
       height: 16px;
-      color: #3CB371;
+      color: #2F6BFF;
     }
 
     .message {
@@ -200,8 +200,8 @@ import { formatXOF } from '../../../../core/constants/africa.constants';
       font-style: italic;
       margin: 0 0 16px;
       padding: 10px 12px;
-      background: #f8fafc;
-      border-radius: 8px;
+      background: #F7F8FA;
+      border-radius: 12px;
     }
 
     .actions {
@@ -212,7 +212,7 @@ import { formatXOF } from '../../../../core/constants/africa.constants';
       margin-top: 8px;
     }
 
-    .detail-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #3CB371; font-weight: 600; }
+    .detail-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #2F6BFF; font-weight: 600; }
     .detail-hint mat-icon { font-size: 18px; width: 18px; height: 18px; }
   `]
 })
@@ -262,7 +262,7 @@ export class ProviderSolicitationsComponent implements OnInit {
 
   formatBudget(s: MissionSolicitation): string {
     const amount = Number(s.mission_budget);
-    return `${formatXOF(amount)} ${s.mission_currency || 'XOF'}`;
+    return formatXOF(amount);
   }
 
   statusLabel(status: string): string {

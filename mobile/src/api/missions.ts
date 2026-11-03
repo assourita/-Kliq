@@ -74,7 +74,11 @@ export interface CreateMissionPayload {
   budget: number;
   currency?: string;
   pickup_address?: string;
+  pickup_latitude?: number | null;
+  pickup_longitude?: number | null;
   delivery_address?: string;
+  delivery_latitude?: number | null;
+  delivery_longitude?: number | null;
   deadline?: string;
   category?: string;
 }
@@ -138,7 +142,14 @@ export async function uploadMissionMedia(
   } as unknown as Blob);
   formData.append('field_name', fieldName);
   if (label) formData.append('label', label);
-  return apiFormRequest<MissionMediaItem>(`/missions/${missionId}/media/`, formData);
+  const item = await apiFormRequest<MissionMediaItem>(`/missions/${missionId}/media/`, formData);
+  invalidateCache(`/missions/${missionId}`);
+  return item;
+}
+
+export async function deleteMissionMedia(missionId: string, mediaId: string): Promise<void> {
+  await apiRequest(`/missions/${missionId}/media/${mediaId}/`, { method: 'DELETE' });
+  invalidateCache(`/missions/${missionId}`);
 }
 
 export interface TrackingData {
@@ -222,6 +233,19 @@ export async function expireMissionDecision(
     body: JSON.stringify(body),
   });
   return 'mission' in data && data.mission ? data.mission : (data as Mission);
+}
+
+export async function respondCancelRequest(
+  id: string,
+  accept: boolean,
+  message = '',
+): Promise<{ accepted: boolean; dispute_id?: string | null; mission?: Mission }> {
+  const result = await apiRequest<{ accepted: boolean; dispute_id?: string | null; mission?: Mission }>(
+    `/missions/${id}/respond_cancel/`,
+    { method: 'POST', body: JSON.stringify({ accept, message }) },
+  );
+  invalidateCache('/missions');
+  return result;
 }
 
 export interface PayDepositPayload {

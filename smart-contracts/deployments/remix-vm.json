@@ -2,22 +2,22 @@
   "network": "Remix VM (Prague)",
   "chainId": null,
   "deployer": "",
-  "timestamp": "2026-06-22T10:07:32.375Z",
-  "note": "Adresses locales à la session Remix — recopier après chaque redémarrage Remix",
+  "timestamp": "2026-07-22T14:27:04.466Z",
+  "note": "Adresses locales à la session Remix VM — recopier après chaque redémarrage Remix",
   "contracts": {
     "EscrowContract": {
-      "address": "0xd8b934580fcE35a11B58C6D73aDeE468a2833fa8",
+      "address": "0xDA0bab807633f07f013f94DD0E6A4F96F8742B53",
       "envKey": "ESCROW_CONTRACT_ADDRESS"
     },
     "ReputationContract": {
-      "address": "0xf8e81D47203A594245E36C48e151709F0C19fBe8",
+      "address": "0x358AA13c52544ECCEF6B0ADD0f801012ADAD5eE3",
       "envKey": "REPUTATION_CONTRACT_ADDRESS"
     },
     "LitigationContract": {
-      "address": "0xD7ACd2a9FD159E69Bb102A1ca21C9a3e3A5F771B",
+      "address": "0x9D7f74d0C41E726EC95884E0e97Fa6129e3b5E99",
       "envKey": "LITIGATION_CONTRACT_ADDRESS",
       "constructorArgs": [
-        "0xd8b934580fcE35a11B58C6D73aDeE468a2833fa8"
+        "0xDA0bab807633f07f013f94DD0E6A4F96F8742B53"
       ]
     }
   }

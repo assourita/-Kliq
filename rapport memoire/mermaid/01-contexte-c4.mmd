@@ -1,31 +1,57 @@
 ---
 title: Figure 3.2 — Diagramme de contexte C4 — BlockTask
 ---
-C4Context
-    title Diagramme de contexte — Plateforme BlockTask (Mali)
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Segoe UI, Arial, sans-serif",
+    "fontSize": "14px",
+    "primaryColor": "#ffffff",
+    "primaryTextColor": "#111827",
+    "primaryBorderColor": "#111827",
+    "lineColor": "#111827",
+    "secondaryColor": "#ffffff",
+    "tertiaryColor": "#ffffff",
+    "clusterBkg": "#ffffff",
+    "clusterBorder": "#111827",
+    "titleColor": "#111827",
+    "edgeLabelBackground": "#4b5563"
+  }
+}}%%
+flowchart TB
+    subgraph Actors["Acteurs"]
+        Client["Client<br/><i>Publie, paie FCFA, valide</i>"]
+        Provider["Prestataire<br/><i>Exécute, caution</i>"]
+        Enterprise["Entreprise<br/><i>Employés, flotte</i>"]
+        Admin["Administrateur<br/><i>KYC, litiges</i>"]
+    end
 
-    Person(client, "Client", "Publie des missions, paie en FCFA, valide l'exécution")
-    Person(provider, "Prestataire", "Postule ou accepte une sollicitation, exécute, dépose une caution")
-    Person(enterprise, "Entreprise", "Invite des prestataires, affecte des employés, suit la flotte")
-    Person(admin, "Administrateur", "KYC, litiges, supervision blockchain")
+    subgraph System["Système"]
+        BT["BlockTask<br/><i>Plateforme hybride web + mobile</i>"]
+    end
 
-    System(blocktask, "BlockTask", "Plateforme hybride web + mobile de délégation de tâches sécurisées")
+    subgraph External["Systèmes externes"]
+        MM["Mobile Money<br/><i>Orange / Moov — XOF</i>"]
+        ETH["Ethereum Sepolia<br/><i>Escrow · Réputation · Litigation</i>"]
+        Meta["MetaMask<br/><i>Portefeuille Web3 optionnel</i>"]
+        Notif["Notifications<br/><i>Email, in-app, push</i>"]
+        Maps["Cartographie<br/><i>GPS / suivi terrain</i>"]
+    end
 
-    System_Ext(mobilemoney, "Mobile Money", "Orange Money / Moov Money — paiements XOF (sandbox/prod)")
-    System_Ext(ethereum, "Ethereum Sepolia", "Smart contracts Escrow, Réputation, Litigation")
-    System_Ext(metamask, "MetaMask", "Portefeuille Web3 — ancrage optionnel")
-    System_Ext(notify, "Notifications", "Email, in-app, push (optionnel)")
-    System_Ext(maps, "Cartographie", "GPS / cartes (suivi terrain)")
+    Client -->|HTTPS / REST| BT
+    Provider -->|HTTPS / REST| BT
+    Enterprise -->|HTTPS / REST| BT
+    Admin -->|HTTPS / REST| BT
 
-    Rel(client, blocktask, "Utilise web ou mobile", "HTTPS / REST")
-    Rel(provider, blocktask, "Utilise web ou mobile", "HTTPS / REST")
-    Rel(enterprise, blocktask, "Utilise web ou mobile", "HTTPS / REST")
-    Rel(admin, blocktask, "Administre", "HTTPS / REST")
+    BT -->|API paiement| MM
+    Client -.->|Optionnel| Meta
+    Provider -.->|Optionnel| Meta
+    Meta -->|RPC| ETH
+    BT -->|Web3.py| ETH
+    BT --> Notif
+    BT --> Maps
 
-    Rel(blocktask, mobilemoney, "Initie paiements escrow", "API")
-    Rel(client, metamask, "Signe transactions optionnelles")
-    Rel(provider, metamask, "Signe transactions optionnelles")
-    Rel(metamask, ethereum, "RPC JSON")
-    Rel(blocktask, ethereum, "Sync événements, relayer", "Web3.py")
-    Rel(blocktask, notify, "Alertes utilisateurs")
-    Rel(blocktask, maps, "Positions / itinéraires")
+    classDef box fill:#ffffff,stroke:#111827,stroke-width:1.5px,color:#111827
+    classDef group fill:#ffffff,stroke:#111827,stroke-width:1.5px,color:#111827
+    class Client,Provider,Enterprise,Admin,BT,MM,ETH,Meta,Notif,Maps box
+    class Actors,System,External group

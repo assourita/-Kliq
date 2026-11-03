@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { EnterpriseService } from '../../../core/services/enterprise.service';
+import { formatXOF } from '../../../core/constants/africa.constants';
 import {
   DepositFundingPanelComponent,
   DepositFundResult,
@@ -18,55 +19,64 @@ import {
     MatProgressSpinnerModule, DepositFundingPanelComponent,
   ],
   template: `
-    <div class="page-container">
-      <div class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>security</mat-icon> Caution entreprise</h1>
-          <p>Alimentez le solde caution avant d'accepter des missions reçues</p>
+          <span class="bt-eyebrow">Finance</span>
+          <h1>Caution entreprise</h1>
+          <p>Alimentez votre solde avant d'accepter des missions qui exigent une caution.</p>
         </div>
-        <button mat-stroked-button (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <div class="main">
+          <section class="bt-hero" *ngIf="!loading; else heroSkeleton">
+            <div class="bt-hero__top">
+              <div class="bt-hero__icon"><mat-icon>shield</mat-icon></div>
+              <div>
+                <div class="bt-hero__label">Solde de caution disponible</div>
+                <div class="bt-hero__amount">{{ xof(depositBalance) }}</div>
+                <div class="bt-hero__caption">Réservé automatiquement lorsque vous acceptez une mission reçue.</div>
+              </div>
+            </div>
+            <div class="bt-hero__stats">
+              <div class="bt-hero__stat"><span><mat-icon>lock</mat-icon> Bloquée sur missions</span><strong>{{ xof(depositLocked) }}</strong></div>
+              <div class="bt-hero__stat"><span><mat-icon>account_balance</mat-icon> Total déposé</span><strong>{{ xof(depositBalance + depositLocked) }}</strong></div>
+            </div>
+          </section>
+          <ng-template #heroSkeleton><div class="bt-skeleton" style="height: 170px; border-radius: 16px"></div></ng-template>
+
+          <section class="bt-panel">
+            <h3 class="bt-panel__title">À quoi sert la caution</h3>
+            <ol class="bt-timeline steps">
+              <li><span class="bt-timeline__dot">1</span><div><strong>Vous alimentez le solde</strong><small>Par Mobile Money, depuis le compte du gérant</small></div></li>
+              <li><span class="bt-timeline__dot">2</span><div><strong>Elle est bloquée à l'acceptation</strong><small>Le montant exigé par la mission est réservé</small></div></li>
+              <li><span class="bt-timeline__dot">3</span><div><strong>Elle est libérée à la validation</strong><small>Le montant revient sur votre solde disponible</small></div></li>
+            </ol>
+          </section>
+        </div>
+
+        <aside class="bt-panel">
+          <app-deposit-funding-panel
+            title="Alimenter le solde"
+            hint="Le gérant paie via Mobile Money avant d'assigner un collaborateur à une mission reçue."
+            submitLabel="Payer via Mobile Money"
+            (funded)="onFunded($event)"
+          />
+        </aside>
       </div>
-
-      <div class="balance-row" *ngIf="!loading">
-        <div class="balance-card available">
-          <mat-icon>account_balance</mat-icon>
-          <span class="val">{{ depositBalance | number:'1.0-0' }} XOF</span>
-          <span class="lbl">Solde disponible</span>
-        </div>
-        <div class="balance-card locked">
-          <mat-icon>lock</mat-icon>
-          <span class="val">{{ depositLocked | number:'1.0-0' }} XOF</span>
-          <span class="lbl">Caution bloquée</span>
-        </div>
-      </div>
-
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
-
-      <mat-card *ngIf="!loading" class="fund-card">
-        <app-deposit-funding-panel
-          title="Alimenter le solde caution"
-          hint="Le gérant paie via Mobile Money avant d'assigner un employé à une mission reçue."
-          submitLabel="Payer via Mobile Money"
-          (funded)="onFunded($event)"
-        />
-      </mat-card>
     </div>
   `,
   styles: [`
-    .page-container { padding: 24px; max-width: 720px; margin: 0 auto; }
-    .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
-    .page-header h1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 24px; }
-    .page-header p { margin: 4px 0 0; color: #6b7280; }
-    .balance-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-    .balance-card { padding: 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; }
-    .balance-card.available { background: #ecfdf5; border: 1px solid #6ee7b7; }
-    .balance-card.locked { background: #fffbeb; border: 1px solid #fcd34d; }
-    .balance-card mat-icon { color: #6b7280; }
-    .val { font-size: 24px; font-weight: 800; color: #111827; }
-    .lbl { font-size: 13px; color: #6b7280; }
-    .loading { text-align: center; padding: 40px; }
-    .fund-card { padding: 20px; }
-    @media (max-width: 520px) { .balance-row { grid-template-columns: 1fr; } }
+    :host { display: block; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+    .main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .steps .bt-timeline__dot { font-size: 11px; font-weight: 650; color: var(--bt-navy-900); background: var(--bt-blue-soft); border-color: var(--bt-blue-border); }
+    .steps li strong { color: var(--bt-ink) !important; font-weight: 600 !important; }
+    @media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
   `],
 })
 export class EnterpriseDepositComponent implements OnInit {
@@ -88,6 +98,10 @@ export class EnterpriseDepositComponent implements OnInit {
       },
       error: () => { this.loading = false; },
     });
+  }
+
+  xof(v: number | string | null | undefined): string {
+    return formatXOF(Number(v || 0));
   }
 
   onFunded(result: DepositFundResult): void {

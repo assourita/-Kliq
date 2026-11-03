@@ -10,9 +10,11 @@ import { AppLayout } from '../../src/components/layout/AppLayout';
 import { EnterpriseMissionsNav } from '../../src/components/EnterpriseMissionsNav';
 import { PageHeader, StatGrid, TabBar } from '../../src/components/widgets';
 import { MissionCard } from '../../src/components/MissionCard';
+import { ClientMissionCard } from '../../src/components/ClientMissionCard';
 import { Loader } from '../../src/components/ui';
+import { EmptyState as PremiumEmpty, FilterChips, HeroCard, MissionThumb, Panel } from '../../src/components/premium';
 import { formatXOF } from '../../src/constants/africa';
-import { colors, spacing } from '../../src/constants/theme';
+import { colors, shadowSoft, spacing } from '../../src/constants/theme';
 import { ApiError } from '../../src/api/client';
 import { NetworkBanner } from '../../src/components/NetworkBanner';
 import type { Mission, MissionApplication } from '../../src/types';
@@ -32,6 +34,7 @@ export default function MissionsScreen() {
   const [missions, setMissions] = useState<Mission[]>([]);
   const [applications, setApplications] = useState<MissionApplication[]>([]);
   const [earned, setEarned] = useState(0);
+  const [spent, setSpent] = useState(0);
   const [clientFilter, setClientFilter] = useState<ClientFilter>('all');
   const [providerTab, setProviderTab] = useState<ProviderTab>('active');
   const [enterpriseTab, setEnterpriseTab] = useState<EnterpriseTab>('ordered');
@@ -57,6 +60,7 @@ export default function MissionsScreen() {
       ]);
       setMissions(m);
       setEarned(s.total_earned ?? 0);
+      setSpent(s.total_spent ?? 0);
       if (isProvider) {
         setApplications(await getMyApplications('provider'));
       }
@@ -137,16 +141,16 @@ export default function MissionsScreen() {
       : [];
 
   const pageTitle = isProvider
-    ? 'Mes missions assignées'
+    ? 'Missions'
     : isEnterprise
       ? 'Missions'
-      : 'Mes missions créées';
+      : 'Missions';
 
   const pageSubtitle = isProvider
-    ? 'Missions où vous êtes prestataire retenu'
+    ? 'Suivi de vos missions assignées'
     : isEnterprise
-      ? "Missions commandées, reçues et création d'une nouvelle mission"
-      : 'Uniquement les missions que vous avez publiées';
+      ? 'Commandées, reçues et ouvertes'
+      : 'Vos missions publiées et en cours';
 
   const displayList = isProvider
     ? providerList
@@ -176,15 +180,20 @@ export default function MissionsScreen() {
       />
 
       {isProvider ? (
-        <StatGrid
-          items={[
-            { value: missions.length, label: 'Total missions', tint: colors.accent },
-            { value: activeMissions.length, label: 'En cours', tint: colors.info },
-            { value: historyMissions.filter((m) => m.status === 'completed').length, label: 'Terminées', tint: colors.success },
-            { value: formatXOF(earned), label: 'Gagnés ce mois', tint: colors.warning },
+        <HeroCard
+          icon="wallet"
+          label="Mes revenus"
+          amount={formatXOF(earned)}
+          caption={`${missions.length} mission${missions.length > 1 ? 's' : ''} assignée${missions.length > 1 ? 's' : ''}`}
+          actionLabel="Trouver"
+          onAction={() => router.push('/(tabs)/available')}
+          stats={[
+            { icon: 'flash', value: activeMissions.length, label: 'En cours' },
+            { icon: 'hourglass', value: pendingApps.length, label: 'Candidatures' },
+            { icon: 'checkmark-done', value: historyMissions.filter((m) => m.status === 'completed').length, label: 'Terminées' },
           ]}
         />
-      ) : (
+      ) : isEnterprise ? (
         <StatGrid
           items={[
             { value: clientCounts.total, label: 'Total', tint: colors.accent },
@@ -193,29 +202,43 @@ export default function MissionsScreen() {
             { value: clientCounts.done, label: 'Terminées', tint: colors.success },
           ]}
         />
+      ) : (
+        <HeroCard
+          icon="briefcase"
+          label="Total dépensé"
+          amount={formatXOF(spent)}
+          caption={`${clientCounts.total} mission${clientCounts.total > 1 ? 's' : ''} publiée${clientCounts.total > 1 ? 's' : ''}`}
+          actionLabel="Publier"
+          onAction={() => router.push('/create-mission')}
+          stats={[
+            { icon: 'flash', value: clientCounts.progress, label: 'En cours' },
+            { icon: 'time', value: clientCounts.pending, label: 'En attente' },
+            { icon: 'checkmark-done', value: clientCounts.done, label: 'Terminées' },
+          ]}
+        />
       )}
 
       {isEnterprise ? (
         <EnterpriseMissionsNav active={enterpriseTab} />
       ) : isProvider ? (
-        <TabBar
+        <FilterChips
           value={providerTab}
-          onChange={(id) => setProviderTab(id as ProviderTab)}
-          tabs={[
-            { id: 'active', label: 'En cours', count: activeMissions.length },
-            { id: 'history', label: 'Historique', count: historyMissions.length },
-            { id: 'pending', label: 'En attente', count: pendingApps.length },
+          onChange={setProviderTab}
+          options={[
+            { id: 'active', label: `En cours · ${activeMissions.length}` },
+            { id: 'pending', label: `Candidatures · ${pendingApps.length}` },
+            { id: 'history', label: `Historique · ${historyMissions.length}` },
           ]}
         />
       ) : (
-        <TabBar
+        <FilterChips
           value={clientFilter}
-          onChange={(id) => setClientFilter(id as ClientFilter)}
-          tabs={[
-            { id: 'all', label: 'Toutes', count: clientCounts.total },
-            { id: 'progress', label: 'En cours', count: clientCounts.progress },
-            { id: 'pending', label: 'En attente', count: clientCounts.pending },
-            { id: 'done', label: 'Terminées', count: clientCounts.done },
+          onChange={setClientFilter}
+          options={[
+            { id: 'all', label: `Toutes · ${clientCounts.total}` },
+            { id: 'progress', label: `En cours · ${clientCounts.progress}` },
+            { id: 'pending', label: `En attente · ${clientCounts.pending}` },
+            { id: 'done', label: `Terminées · ${clientCounts.done}` },
           ]}
         />
       )}
@@ -234,21 +257,31 @@ export default function MissionsScreen() {
           />
         ) : (
           pendingApps.map((a) => (
-            <View key={a.id} style={styles.appCard}>
-              <Pressable onPress={() => a.mission && router.push(`/mission/${a.mission}`)}>
-                <Text style={styles.appTitle}>{a.mission_title || 'Mission'}</Text>
-                <Text style={styles.appMeta}>En attente de réponse du client</Text>
+            <View key={a.id} style={[styles.appCard, shadowSoft]}>
+              <Pressable style={styles.appHead} onPress={() => a.mission && router.push(`/mission/${a.mission}`)}>
+                <MissionThumb title={a.mission_title} size={56} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={styles.appTitle} numberOfLines={2}>{a.mission_title || 'Mission'}</Text>
+                  <Text style={styles.appSub}>
+                    Envoyée le {new Date(a.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
+                    {a.proposed_price != null ? ` · vous proposez ${formatXOF(a.proposed_price)}` : ''}
+                  </Text>
+                </View>
                 {a.mission_budget ? <Text style={styles.appBudget}>{formatXOF(a.mission_budget)}</Text> : null}
               </Pressable>
-              <Pressable
-                style={[styles.withdrawBtn, withdrawing === a.id && styles.withdrawBtnDisabled]}
-                disabled={withdrawing === a.id}
-                onPress={() => handleWithdraw(a)}
-              >
-                <Text style={styles.withdrawText}>
-                  {withdrawing === a.id ? 'Retrait…' : 'Retirer ma candidature'}
-                </Text>
-              </Pressable>
+              <View style={styles.appFoot}>
+                <View style={styles.appPill}>
+                  <View style={styles.appDot} />
+                  <Text style={styles.appMeta}>En attente du client</Text>
+                </View>
+                <Pressable
+                  style={({ pressed }) => [styles.withdrawBtn, withdrawing === a.id && styles.withdrawBtnDisabled, pressed && { opacity: 0.85 }]}
+                  disabled={withdrawing === a.id}
+                  onPress={() => handleWithdraw(a)}
+                >
+                  <Text style={styles.withdrawText}>{withdrawing === a.id ? 'Retrait…' : 'Retirer'}</Text>
+                </Pressable>
+              </View>
             </View>
           ))
         )
@@ -271,12 +304,16 @@ export default function MissionsScreen() {
         />
       ) : (
         displayList.map((m) => (
-          <MissionCard
-            key={m.id}
-            mission={m}
-            showActions={isProvider && providerTab === 'active'}
-            onChanged={reload}
-          />
+          !isProvider && !isEnterprise ? (
+            <ClientMissionCard key={m.id} mission={m} />
+          ) : (
+            <MissionCard
+              key={m.id}
+              mission={m}
+              showActions={isProvider && providerTab === 'active'}
+              onChanged={reload}
+            />
+          )
         ))
       )}
     </AppLayout>
@@ -287,38 +324,50 @@ function EmptyState({
   title, text, cta, onCta,
 }: { title: string; text: string; cta: string; onCta: () => void }) {
   return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyText}>{text}</Text>
-      <Pressable style={styles.cta} onPress={onCta}>
-        <Text style={styles.ctaText}>{cta}</Text>
-      </Pressable>
-    </View>
+    <Panel>
+      <PremiumEmpty icon="briefcase" title={title} text={text} actionLabel={cta} onAction={onCta} />
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  linkBtn: { color: colors.primary, fontWeight: '700', fontSize: 13 },
-  empty: { alignItems: 'center', paddingVertical: spacing.xl },
-  emptyTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  emptyText: { color: colors.textMuted, textAlign: 'center', marginTop: 6, marginBottom: spacing.md, paddingHorizontal: spacing.lg },
-  cta: { backgroundColor: colors.primary, paddingHorizontal: spacing.lg, paddingVertical: 12, borderRadius: 10 },
-  ctaText: { color: '#fff', fontWeight: '700' },
+  linkBtn: { color: colors.primary, fontWeight: '800', fontSize: 13 },
   appCard: {
-    backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md,
-    marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: 14,
+    marginBottom: spacing.sm,
   },
-  appTitle: { fontWeight: '700', fontSize: 15, color: colors.text },
-  appMeta: { color: colors.warning, fontSize: 13, marginTop: 4 },
-  appBudget: { color: colors.primary, fontWeight: '800', marginTop: 6, fontSize: 16 },
-  withdrawBtn: {
-    marginTop: spacing.sm,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.danger,
+  appHead: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  appTitle: { fontWeight: '800', fontSize: 15, color: colors.text, letterSpacing: -0.3, lineHeight: 19 },
+  appSub: { color: colors.textMuted, fontSize: 11.5 },
+  appFoot: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F0EFF6',
+  },
+  appPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFF7ED',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  appDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F97316' },
+  appMeta: { color: '#C2410C', fontSize: 11.5, fontWeight: '800' },
+  appBudget: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  withdrawBtn: {
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: '#FEF2F2',
   },
   withdrawBtnDisabled: { opacity: 0.6 },
-  withdrawText: { color: colors.danger, fontWeight: '700', fontSize: 13 },
+  withdrawText: { color: colors.danger, fontWeight: '800', fontSize: 12.5 },
 });

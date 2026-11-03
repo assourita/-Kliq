@@ -89,7 +89,7 @@ import { AuthService, User } from '../../../core/services/auth.service';
   styles: [`
     .dashboard-header {
       background: white;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: var(--bt-shadow-soft);
       height: 64px;
       padding: 0 24px;
       display: flex;
@@ -109,13 +109,13 @@ import { AuthService, User } from '../../../core/services/auth.service';
       display: flex;
       align-items: center;
       gap: 8px;
-      color: #3CB371;
+      color: #2F6BFF;
       font-weight: 600;
       font-size: 18px;
     }
 
     .logo-text {
-      color: #3CB371;
+      color: #2F6BFF;
     }
 
     .header-right {
@@ -155,7 +155,7 @@ import { AuthService, User } from '../../../core/services/auth.service';
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: #3CB371;
+      background: #2F6BFF;
       color: white;
       display: flex;
       align-items: center;

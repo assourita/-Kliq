@@ -23,52 +23,45 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
     MatButtonModule, MatIconModule, MatProgressSpinnerModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="page bt-page">
+      <header class="bt-page-head">
         <div>
-          <p class="eyebrow">Ressources humaines</p>
-          <h1>Salaires & paie</h1>
-          <p class="sub">Gains par mission, périodes, historique et fiches employés</p>
+          <span class="bt-eyebrow">Ressources humaines</span>
+          <h1>Rémunérations</h1>
+          <p>Gains par mission, périodes de paie, historique des versements et fiches des collaborateurs.</p>
         </div>
-        <div class="header-actions">
-          <button mat-stroked-button (click)="load()" [disabled]="loading">
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading">
             <mat-icon>refresh</mat-icon> Actualiser
           </button>
-          <button mat-flat-button color="primary" (click)="generatePeriod()" [disabled]="busy">
+          <button type="button" class="bt-btn bt-btn--primary" (click)="generatePeriod()" [disabled]="busy">
             <mat-icon>playlist_add_check</mat-icon> Générer la période
           </button>
         </div>
       </header>
 
-      <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
+      <div class="bt-kpis" *ngIf="loading">
+        <div class="bt-kpi" *ngFor="let i of [1,2,3]"><div class="bt-skeleton sk"></div><div class="bt-skeleton sk sk--lg"></div></div>
+      </div>
 
       <ng-container *ngIf="!loading && dash">
-        <div class="metrics">
-          <div class="metric">
-            <span class="metric-val">{{ dash.summary.pending_total | number:'1.0-0' }}</span>
-            <span class="metric-lbl">À verser (XOF)</span>
+        <section class="bt-kpis metrics">
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>schedule</mat-icon> À verser</div>
+            <div class="bt-kpi__value">{{ dash.summary.pending_total | number:'1.0-0' }}<small>XOF</small></div>
+            <div class="bt-kpi__hint">{{ dash.summary.pending_earnings_count }} gain(s) en attente</div>
           </div>
-          <div class="metric">
-            <span class="metric-val">{{ dash.summary.paid_total | number:'1.0-0' }}</span>
-            <span class="metric-lbl">Déjà payé</span>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>check_circle</mat-icon> Déjà payé</div>
+            <div class="bt-kpi__value">{{ dash.summary.paid_total | number:'1.0-0' }}<small>XOF</small></div>
+            <div class="bt-kpi__hint">Total cumulé : {{ dash.summary.lifetime_total | number:'1.0-0' }} XOF</div>
           </div>
-          <div class="metric">
-            <span class="metric-val">{{ dash.summary.lifetime_total | number:'1.0-0' }}</span>
-            <span class="metric-lbl">Total cumulé</span>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>groups</mat-icon> Collaborateurs actifs</div>
+            <div class="bt-kpi__value">{{ dash.summary.active_employees }}</div>
+            <div class="bt-kpi__hint">{{ dash.summary.periods_count }} période(s) de paie</div>
           </div>
-          <div class="metric">
-            <span class="metric-val">{{ dash.summary.active_employees }}</span>
-            <span class="metric-lbl">Employés actifs</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">{{ dash.summary.pending_earnings_count }}</span>
-            <span class="metric-lbl">Gains en attente</span>
-          </div>
-          <div class="metric">
-            <span class="metric-val">{{ dash.summary.periods_count }}</span>
-            <span class="metric-lbl">Périodes</span>
-          </div>
-        </div>
+        </section>
 
         <p class="flash error" *ngIf="error">{{ error }}</p>
         <p class="flash ok" *ngIf="ok">{{ ok }}</p>
@@ -99,7 +92,7 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
             </div>
             <div>{{ e.missions_completed_assignments || e.missions_completed_profile }}</div>
             <div>{{ e.solo_missions }} / {{ e.team_missions }}</div>
-            <div class="pending">{{ e.earnings_pending | number:'1.0-0' }}</div>
+            <div [class.pending]="+e.earnings_pending > 0">{{ e.earnings_pending | number:'1.0-0' }}</div>
             <div>{{ e.earnings_paid | number:'1.0-0' }}</div>
             <div class="row-actions">
               <a mat-stroked-button [routerLink]="['/enterprise/payroll', e.employee_id]">
@@ -202,7 +195,7 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
               <a [routerLink]="['/enterprise/payroll', line.employee_id]">{{ line.employee_name }}</a>
               <span>{{ line.missions_count }} mission(s)</span>
               <span>{{ line.net_amount | number:'1.0-0' }} XOF</span>
-              <span class="status" [attr.data-status]="line.status">{{ line.status }}</span>
+              <span class="status" [attr.data-status]="line.status">{{ statusLabel(line.status) }}</span>
             </div>
           </div>
           <p class="empty" *ngIf="!periods.length">Aucune période — générez-en une</p>
@@ -262,65 +255,63 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
     </div>
   `,
   styles: [`
-    .page { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; color: #0f172a; }
+    .page { max-width: 1120px; margin: 0 auto; padding: 0 0 56px; color: #101828; }
+    .sk { height: 10px; width: 50%; margin-bottom: 10px; }
+    .sk--lg { height: 20px; width: 35%; }
     .page-header {
       display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
       flex-wrap: wrap; margin-bottom: 20px;
     }
     .eyebrow {
       margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #64748b;
+      text-transform: uppercase; color: #5B6475;
     }
     h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
     h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
-    .sub, .hint, .meta { color: #64748b; font-size: 13px; }
+    .sub, .hint, .meta { color: #5B6475; font-size: 13px; }
     .sub { margin: 0; font-size: 14px; }
     .hint { margin: 0 0 14px; line-height: 1.45; }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .loading { display: flex; justify-content: center; padding: 48px; }
 
-    .metrics {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
-    }
-    .metric {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 10px; padding: 14px 16px;
-    }
-    .metric-val { display: block; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-    .metric-lbl { display: block; margin-top: 4px; font-size: 12px; color: #64748b; }
+    .bt-page { gap: 16px; padding-bottom: 56px; }
+    .metrics { margin-bottom: 0; }
 
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tabs { display: inline-flex; align-self: flex-start; flex-wrap: wrap; gap: 2px; margin-bottom: 0; padding: 3px; border-radius: 10px;
+      background: var(--bt-surface-sunken); border: 1px solid var(--bt-border); }
     .tabs button {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-      border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
-      &.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+      border: none; background: transparent; color: var(--bt-muted);
+      border-radius: 7px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+      &:hover { color: var(--bt-ink); }
+      &.active { background: #fff; color: var(--bt-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 0 0 1px rgba(16, 24, 40, 0.04); }
     }
 
     .panel {
-      border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 16px 18px;
+      border: 1px solid #E6E8EE; background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: var(--bt-shadow-xs);
     }
     .toolbar { margin-bottom: 12px; }
     .search {
-      width: 100%; max-width: 320px; border: 1px solid #e2e8f0; border-radius: 8px;
+      width: 100%; max-width: 320px; border: 1px solid #E6E8EE; border-radius: 12px;
       padding: 9px 12px; font-size: 14px;
     }
 
     .table-head, .table-row {
       display: grid; grid-template-columns: 1.6fr 0.7fr 0.9fr 0.8fr 0.8fr auto;
-      gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+      gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #F2F4F7;
     }
     .table-head.history, .table-row.history {
       grid-template-columns: 1.3fr 1.2fr 0.9fr 0.8fr 0.9fr 1fr;
     }
-    .table-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
+    .table-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #8A93A5; }
     .table-row strong { display: block; font-size: 14px; }
     .table-row .meta { display: block; margin-top: 2px; font-size: 12px; }
-    .table-row .pending { color: #9a3412; font-weight: 650; }
+    .table-row .pending { color: #B54708; font-weight: 650; }
     .row-actions { display: flex; justify-content: flex-end; }
-    .link { color: #166534; text-decoration: none; }
-    .ref { font-size: 11px; color: #94a3b8; word-break: break-all; }
+    .link { color: #163FB0; text-decoration: none; }
+    .ref { font-size: 11px; color: #8A93A5; word-break: break-all; }
 
     .period {
-      border: 1px solid #f1f5f9; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fafafa;
+      border: 1px solid #F2F4F7; border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #F7F8FA;
     }
     .period-head {
       display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center;
@@ -329,34 +320,35 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
     .period-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .line {
       display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 8px; padding: 6px 0;
-      border-top: 1px solid #f1f5f9; font-size: 13px; align-items: center;
-      a { color: #0f172a; font-weight: 600; text-decoration: none; }
+      border-top: 1px solid #F2F4F7; font-size: 13px; align-items: center;
+      a { color: #101828; font-weight: 600; text-decoration: none; }
     }
 
     .form-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px;
     }
-    .form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #64748b; }
+    .form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #5B6475; }
     .form-grid label.full { grid-column: 1 / -1; }
     .form-grid input, .form-grid select {
-      border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 14px; color: #0f172a;
+      border: 1px solid var(--bt-border-strong); border-radius: 10px; height: 38px; padding: 0 10px; font: inherit; font-size: 13.5px; color: #101828; background: #fff;
+      &:focus { outline: none; border-color: var(--bt-blue); box-shadow: var(--bt-ring); }
     }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .edit-box {
-      margin: 8px 0 12px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff;
+      margin: 8px 0 12px; padding: 12px; border: 1px solid #E6E8EE; border-radius: 12px; background: #fff;
     }
 
     .status {
       display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px;
-      border-radius: 4px; background: #f1f5f9; color: #475569; text-transform: capitalize;
-      &[data-status="paid"], &[data-status="approved"] { background: #ecfdf5; color: #166534; }
-      &[data-status="pending_approval"], &[data-status="pending"] { background: #fff7ed; color: #9a3412; }
-      &[data-status="cancelled"] { background: #f1f5f9; color: #64748b; }
+      border-radius: 4px; background: #F2F4F7; color: #344054; text-transform: capitalize;
+      &[data-status="paid"], &[data-status="approved"] { background: #ECFDF3; color: #067647; }
+      &[data-status="pending_approval"], &[data-status="pending"] { background: #FFFAEB; color: #B54708; }
+      &[data-status="cancelled"] { background: #F2F4F7; color: #5B6475; }
     }
-    .empty { margin: 0; padding: 28px 4px; text-align: center; color: #94a3b8; font-size: 13px; }
+    .empty { margin: 0; padding: 28px 4px; text-align: center; color: #8A93A5; font-size: 13px; }
     .flash { margin: 0 0 12px; font-size: 13px; }
-    .flash.error { color: #b91c1c; }
-    .flash.ok { color: #166534; }
+    .flash.error { color: #B42318; }
+    .flash.ok { color: #067647; }
 
     @media (max-width: 900px) {
       .metrics { grid-template-columns: repeat(2, 1fr); }
@@ -566,6 +558,7 @@ export class EnterprisePayrollComponent implements OnInit {
   statusLabel(s: string): string {
     const m: Record<string, string> = {
       draft: 'Brouillon',
+      pending: 'En attente',
       pending_approval: 'À valider',
       approved: 'Approuvée',
       paid: 'Payée',

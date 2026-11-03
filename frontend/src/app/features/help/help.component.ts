@@ -98,14 +98,14 @@ import { AuthService } from '../../core/services/auth.service';
     .help-hero {
       text-align: center;
       padding: 32px 24px;
-      background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+      background: linear-gradient(135deg, #F5F8FF 0%, #F3F6FF 100%);
       border: 1px solid #bbf7d0;
       border-radius: 16px;
       margin-bottom: 24px;
     }
     .help-hero mat-icon {
       font-size: 48px; width: 48px; height: 48px;
-      color: #3CB371; margin-bottom: 8px;
+      color: #2F6BFF; margin-bottom: 8px;
     }
     .help-hero h1 { margin: 0 0 8px; font-size: 28px; color: #111827; }
     .help-hero p { margin: 0; color: #6b7280; }
@@ -118,14 +118,14 @@ import { AuthService } from '../../core/services/auth.service';
     }
     .quick-card {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 16px; background: white; border: 1px solid #e5e7eb;
-      border-radius: 12px; text-decoration: none; color: #374151;
+      padding: 16px; background: white; border: 1px solid #E6E8EE;
+      border-radius: 18px; text-decoration: none; color: #374151;
       font-size: 13px; font-weight: 500; transition: all 0.2s;
     }
-    .quick-card:hover { border-color: #3CB371; color: #3CB371; }
-    .quick-card mat-icon { color: #3CB371; }
+    .quick-card:hover { border-color: #2F6BFF; color: #2F6BFF; }
+    .quick-card mat-icon { color: #2F6BFF; }
 
-    .faq-card, .tips-card { border-radius: 12px; margin-bottom: 24px; }
+    .faq-card, .tips-card { border-radius: 18px; margin-bottom: 24px; }
     .faq-card p { color: #4b5563; line-height: 1.6; margin: 0; }
 
     .contact-grid {
@@ -135,15 +135,15 @@ import { AuthService } from '../../core/services/auth.service';
       margin-bottom: 24px;
     }
     .contact-grid mat-card {
-      padding: 20px; text-align: center; border-radius: 12px;
+      padding: 20px; text-align: center; border-radius: 18px;
     }
-    .contact-grid mat-icon { font-size: 32px; width: 32px; height: 32px; color: #3CB371; }
+    .contact-grid mat-icon { font-size: 32px; width: 32px; height: 32px; color: #2F6BFF; }
     .contact-grid h3 { margin: 8px 0; font-size: 16px; }
     .contact-grid p { font-size: 14px; color: #6b7280; margin: 0 0 8px; }
     .contact-grid small { color: #9ca3af; font-size: 12px; }
 
     .tips-card mat-card-title { display: flex; align-items: center; gap: 8px; }
-    .tips-card mat-card-title mat-icon { color: #3CB371; }
+    .tips-card mat-card-title mat-icon { color: #2F6BFF; }
     .tips-card ul { margin: 0; padding-left: 20px; color: #4b5563; line-height: 1.8; }
 
     @media (max-width: 768px) {

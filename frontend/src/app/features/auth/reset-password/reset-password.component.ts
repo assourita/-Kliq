@@ -10,6 +10,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../../core/services/auth.service';
+import { BrandMarkComponent } from '../../../shared/components/brand/brand-mark.component';
+import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-aside.component';
 
 @Component({
   selector: 'app-reset-password',
@@ -18,121 +20,86 @@ import { AuthService } from '../../../core/services/auth.service';
     CommonModule, RouterModule, ReactiveFormsModule,
     MatFormFieldModule, MatInputModule, MatButtonModule,
     MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
+    BrandMarkComponent, AuthAsideComponent,
   ],
   template: `
-    <div class="auth-page">
-      <aside class="auth-brand">
-        <button mat-button class="back-btn" routerLink="/login">
-          <mat-icon>arrow_back</mat-icon> Connexion
-        </button>
-        <div class="brand-content">
-          <div class="logo">
-            <span class="logo-text">BlockTask</span>
-          </div>
-          <h1>Nouveau mot de passe</h1>
-          <p>Choisissez un mot de passe sécurisé pour votre compte BlockTask.</p>
+    <div class="au">
+      <main class="au-main">
+        <div class="au-top">
+          <a class="au-brand" routerLink="/"><bt-brand-mark [size]="28"></bt-brand-mark><span>BlockTask</span></a>
+          <a class="au-back" routerLink="/login"><mat-icon>arrow_back</mat-icon> Connexion</a>
         </div>
-      </aside>
 
-      <main class="auth-panel">
-        <div class="panel-inner">
-          <div class="loading-box" *ngIf="validating">
-            <mat-spinner diameter="36"></mat-spinner>
-            <p>Vérification du lien…</p>
-          </div>
+        <div class="au-body">
+          <div class="au-card">
+            <ng-container *ngIf="validating">
+              <h1 class="au-title">Vérification du lien…</h1>
+              <div class="bt-skeleton" style="height: 42px; margin-top: 28px; border-radius: 10px"></div>
+              <div class="bt-skeleton" style="height: 42px; margin-top: 12px; border-radius: 10px"></div>
+            </ng-container>
 
-          <div class="error-box" *ngIf="!validating && !linkValid">
-            <mat-icon>error_outline</mat-icon>
-            <div>
-              <strong>Lien invalide ou expiré</strong>
-              <p>Demandez un nouveau lien de réinitialisation.</p>
-              <a mat-stroked-button routerLink="/forgot-password">Nouvelle demande</a>
-            </div>
-          </div>
+            <ng-container *ngIf="!validating && !linkValid">
+              <h1 class="au-title">Lien invalide ou expiré</h1>
+              <p class="au-sub">Ce lien de réinitialisation n'est plus valable. Demandez-en un nouveau.</p>
+              <div class="au-form">
+                <a class="au-submit" routerLink="/forgot-password" style="text-decoration: none">Demander un nouveau lien</a>
+              </div>
+            </ng-container>
 
-          <ng-container *ngIf="!validating && linkValid && !resetDone">
-            <div class="panel-header">
-              <h2>Réinitialiser</h2>
-              <p>Compte : {{ accountEmail }}</p>
-            </div>
+            <ng-container *ngIf="!validating && linkValid && !resetDone">
+              <h1 class="au-title">Nouveau mot de passe</h1>
+              <p class="au-sub">Compte : <strong>{{ accountEmail }}</strong></p>
 
-            <form [formGroup]="form" (ngSubmit)="onSubmit()" class="auth-form">
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Nouveau mot de passe</mat-label>
-                <mat-icon matPrefix>lock</mat-icon>
-                <input matInput formControlName="new_password" [type]="hidePassword ? 'password' : 'text'">
-                <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword" tabindex="-1">
-                  <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+              <form [formGroup]="form" (ngSubmit)="onSubmit()" class="au-form" novalidate>
+                <div class="au-field">
+                  <label class="au-label" for="rp-new">Nouveau mot de passe</label>
+                  <div class="au-control">
+                    <input id="rp-new" class="au-input" formControlName="new_password" [type]="hidePassword ? 'password' : 'text'" autocomplete="new-password"
+                           [class.is-invalid]="form.get('new_password')?.invalid && form.get('new_password')?.touched" />
+                    <button type="button" class="au-eye" (click)="hidePassword = !hidePassword"
+                            [attr.aria-label]="hidePassword ? 'Afficher le mot de passe' : 'Masquer le mot de passe'">
+                      <mat-icon>{{ hidePassword ? 'visibility' : 'visibility_off' }}</mat-icon>
+                    </button>
+                  </div>
+                  <span class="au-hint" *ngIf="!(form.get('new_password')?.invalid && form.get('new_password')?.touched)">8 caractères minimum.</span>
+                  <span class="au-error" *ngIf="form.get('new_password')?.invalid && form.get('new_password')?.touched">8 caractères minimum.</span>
+                </div>
+                <div class="au-field">
+                  <label class="au-label" for="rp-confirm">Confirmation</label>
+                  <input id="rp-confirm" class="au-input" formControlName="new_password_confirm" [type]="hidePassword ? 'password' : 'text'" autocomplete="new-password"
+                         [class.is-invalid]="form.hasError('mismatch') && form.get('new_password_confirm')?.touched" />
+                  <span class="au-error" *ngIf="form.hasError('mismatch') && form.get('new_password_confirm')?.touched">Les mots de passe ne correspondent pas.</span>
+                </div>
+                <button type="submit" class="au-submit" [disabled]="form.invalid || isLoading">
+                  <mat-spinner diameter="18" *ngIf="isLoading"></mat-spinner>
+                  {{ isLoading ? 'Enregistrement…' : 'Enregistrer le mot de passe' }}
                 </button>
-                <mat-hint>8 caractères minimum</mat-hint>
-                <mat-error *ngIf="form.get('new_password')?.hasError('minlength')">8 caractères minimum</mat-error>
-              </mat-form-field>
+              </form>
+            </ng-container>
 
-              <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Confirmer le mot de passe</mat-label>
-                <mat-icon matPrefix>lock_reset</mat-icon>
-                <input matInput formControlName="new_password_confirm" [type]="hidePassword ? 'password' : 'text'">
-                <mat-error *ngIf="form.hasError('mismatch')">Les mots de passe ne correspondent pas</mat-error>
-              </mat-form-field>
-
-              <button mat-raised-button type="submit" class="submit-btn" [disabled]="form.invalid || isLoading">
-                <mat-spinner diameter="20" *ngIf="isLoading"></mat-spinner>
-                <span *ngIf="!isLoading">Enregistrer</span>
-              </button>
-            </form>
-          </ng-container>
-
-          <div class="success-box" *ngIf="resetDone">
-            <mat-icon>check_circle</mat-icon>
-            <div>
-              <strong>Mot de passe mis à jour</strong>
-              <p>Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
-              <button mat-raised-button class="submit-btn" routerLink="/login">Se connecter</button>
-            </div>
+            <ng-container *ngIf="resetDone">
+              <h1 class="au-title">Mot de passe mis à jour</h1>
+              <div class="au-alert au-alert--success">
+                <mat-icon>check_circle</mat-icon>
+                <span>Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</span>
+              </div>
+              <div class="au-form">
+                <a class="au-submit" routerLink="/login" style="text-decoration: none">Se connecter</a>
+              </div>
+            </ng-container>
           </div>
+        </div>
+
+        <div class="au-foot">
+          <span>&copy; 2026 BlockTask</span>
+          <a routerLink="/help">Besoin d'aide ?</a>
         </div>
       </main>
+
+      <bt-auth-aside></bt-auth-aside>
     </div>
   `,
-  styles: [`
-    .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
-    .auth-brand {
-      background: linear-gradient(145deg, #059669 0%, #3CB371 45%, #047857 100%);
-      color: white; padding: 32px 48px; display: flex; flex-direction: column;
-    }
-    .back-btn { align-self: flex-start; color: rgba(255,255,255,0.9) !important; }
-    .brand-content { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 420px; }
-    .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
-    .logo-icon { font-size: 32px; }
-    .logo-text { font-size: 28px; font-weight: 800; }
-    .brand-content h1 { font-size: 32px; margin: 0 0 16px; }
-    .brand-content > p { margin: 0; line-height: 1.6; opacity: 0.92; }
-    .auth-panel { display: flex; align-items: center; justify-content: center; padding: 40px 24px; background: #f8fafc; }
-    .panel-inner {
-      width: 100%; max-width: 420px; background: white; border-radius: 20px;
-      padding: 40px 36px; box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06); border: 1px solid #e2e8f0;
-    }
-    .panel-header h2 { margin: 0 0 6px; font-size: 26px; color: #0f172a; }
-    .panel-header p { margin: 0 0 24px; color: #64748b; font-size: 14px; }
-    .loading-box, .error-box, .success-box {
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 16px 0;
-    }
-    .error-box mat-icon { font-size: 48px; width: 48px; height: 48px; color: #ef4444; }
-    .success-box mat-icon { font-size: 48px; width: 48px; height: 48px; color: #059669; }
-    .error-box p, .success-box p { margin: 0; color: #64748b; font-size: 14px; }
-    .auth-form { display: flex; flex-direction: column; gap: 4px; }
-    .full-width { width: 100%; }
-    .submit-btn {
-      width: 100%; height: 52px !important; font-size: 16px !important; font-weight: 600 !important;
-      border-radius: 12px !important; background: #3CB371 !important; color: white !important; margin-top: 12px;
-    }
-    @media (max-width: 900px) {
-      .auth-page { grid-template-columns: 1fr; }
-      .auth-brand { padding: 24px; }
-      .panel-inner { padding: 32px 24px; box-shadow: none; border: none; background: transparent; }
-      .auth-panel { background: white; }
-    }
-  `]
+  styles: [`:host { display: block; }`]
 })
 export class ResetPasswordComponent implements OnInit {
   form: FormGroup;

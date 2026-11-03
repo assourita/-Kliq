@@ -1,38 +1,38 @@
 /**
  * BlockTask Design System - Color Palette
- * Inspired by Garden Grid (natural, soft tones) + Linear (minimalist, clean)
+ * Linear / Airbnb / fintech — violet électrique #2F6BFF
  */
 
 export const colors = {
-  // Primary - Garden Grid inspired natural green
+  // Primary — BlockTask violet
   primary: {
-    50: '#f0fdf4',
-    100: '#dcfce7',
-    200: '#bbf7d0',
-    300: '#86efac',
-    400: '#4ade80',
-    500: '#22c55e', // Main primary
-    600: '#16a34a',
-    700: '#15803d',
-    800: '#166534',
-    900: '#14532d',
+    50: '#F5F8FF',
+    100: '#EEF3FF',
+    200: '#D4D1FF',
+    300: '#B3AEFF',
+    400: '#8F88FF',
+    500: '#2F6BFF', // Main primary
+    600: '#1F57E6',
+    700: '#4A43C4',
+    800: '#3B36A0',
+    900: '#2D2A7A',
   },
 
-  // Secondary - Linear inspired purple accent
+  // Secondary — soft indigo accent
   secondary: {
-    50: '#faf5ff',
-    100: '#f3e8ff',
-    200: '#e9d5ff',
-    300: '#d8b4fe',
-    400: '#c084fc',
-    500: '#a855f7', // Main secondary
-    600: '#9333ea',
-    700: '#7e22ce',
-    800: '#6b21a8',
-    900: '#581c87',
+    50: '#F5F8FF',
+    100: '#EEF3FF',
+    200: '#D4D1FF',
+    300: '#B3AEFF',
+    400: '#8F88FF',
+    500: '#2F6BFF',
+    600: '#1F57E6',
+    700: '#4A43C4',
+    800: '#3B36A0',
+    900: '#2D2A7A',
   },
 
-  // Neutral - Linear inspired grayscale
+  // Neutral — Linear inspired grayscale
   neutral: {
     50: '#fafafa',
     100: '#f5f5f5',
@@ -47,7 +47,7 @@ export const colors = {
     950: '#0a0a0a',
   },
 
-  // Success - Green
+  // Success - Green (validations / paiements libérés)
   success: {
     50: '#f0fdf4',
     100: '#dcfce7',
@@ -98,7 +98,7 @@ export const colors = {
   // Backgrounds
   background: {
     primary: '#ffffff',
-    secondary: '#fafafa',
+    secondary: '#F8F9FC',
     tertiary: '#f5f5f5',
     elevated: '#ffffff',
     overlay: 'rgba(0, 0, 0, 0.5)',
@@ -107,7 +107,7 @@ export const colors = {
   // Surface
   surface: {
     primary: '#ffffff',
-    secondary: '#fafafa',
+    secondary: '#F8F9FC',
     tertiary: '#f5f5f5',
     hover: '#f3f4f6',
     active: '#e5e7eb',
@@ -118,14 +118,14 @@ export const colors = {
     primary: '#e5e7eb',
     secondary: '#d1d5db',
     tertiary: '#9ca3af',
-    focus: '#a855f7',
+    focus: '#2F6BFF',
   },
 
   // Text
   text: {
-    primary: '#171717',
+    primary: '#0F1117',
     secondary: '#404040',
-    tertiary: '#737373',
+    tertiary: '#6B7280',
     inverse: '#ffffff',
   },
 
@@ -134,7 +134,7 @@ export const colors = {
     income: '#22c55e',
     expense: '#ef4444',
     pending: '#f59e0b',
-    escrow: '#3b82f6',
+    escrow: '#2F6BFF',
     released: '#22c55e',
     refunded: '#ef4444',
   },
@@ -142,7 +142,7 @@ export const colors = {
   // Status colors
   status: {
     draft: '#737373',
-    published: '#22c55e',
+    published: '#2F6BFF',
     in_progress: '#3b82f6',
     completed: '#22c55e',
     cancelled: '#ef4444',

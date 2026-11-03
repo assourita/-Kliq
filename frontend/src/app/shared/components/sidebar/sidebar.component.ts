@@ -1,390 +1,463 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
-import { Observable, combineLatest, map, filter } from 'rxjs';
-import { MatListModule } from '@angular/material/list';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { Observable, Subscription, combineLatest, filter, map, startWith } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
-import { MatDividerModule } from '@angular/material/divider';
 
 import { AuthService, User } from '../../../core/services/auth.service';
 import { SidebarService } from '../../../core/services/sidebar.service';
+import { CommandPaletteService } from '../../../core/services/command-palette.service';
+import { NavItem, SPACES, SpaceConfig, SpaceRole, findNavItem, spaceFromUrl } from '../../../core/constants/navigation';
+import { BrandMarkComponent } from '../brand/brand-mark.component';
+import { mediaUrl } from '../../../core/utils/media-url';
 
-interface NavItem {
-  path: string;
-  label: string;
-  icon: string;
-  exact?: boolean;
-}
-
-interface NavGroup {
-  label?: string;
-  items: NavItem[];
+interface SidebarVm {
+  user: User;
+  space: SpaceConfig;
+  roles: SpaceRole[];
 }
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    MatListModule,
-    MatIconModule,
-    MatDividerModule
-  ],
+  imports: [CommonModule, RouterModule, MatIconModule, BrandMarkComponent],
   template: `
-    <aside class="sidebar" [class.open]="sidebarService.isOpen" *ngIf="viewModel$ | async as vm">
-      <div class="user-info">
-        <mat-icon class="user-avatar-icon">account_circle</mat-icon>
-        <div class="user-details">
-          <span class="user-name">{{ vm.user.first_name }} {{ vm.user.last_name }}</span>
-          <span class="user-type">{{ getRoleLabel(vm.activeRole) }}</span>
+    <aside
+      class="sb"
+      *ngIf="vm$ | async as vm"
+      [class.open]="sidebarService.isOpen$ | async"
+      [class.is-console]="vm.space.role === 'admin'"
+      [attr.data-space]="vm.space.role"
+      aria-label="Navigation principale"
+    >
+      <div class="sb-head">
+        <a class="sb-brand" [routerLink]="['/', vm.space.role, 'dashboard']" (click)="onNavClick()">
+          <bt-brand-mark [size]="26"></bt-brand-mark>
+          <span>BlockTask</span>
+        </a>
+        <button type="button" class="sb-icon-btn sb-close" (click)="sidebarService.setOpen(false)" aria-label="Fermer le menu">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <!-- Espace de travail -->
+      <div class="sb-space-wrap">
+        <button
+          type="button"
+          class="sb-space"
+          [class.is-static]="vm.roles.length < 2"
+          (click)="vm.roles.length > 1 && (spaceMenuOpen = !spaceMenuOpen)"
+          [attr.aria-expanded]="spaceMenuOpen"
+        >
+          <span class="sb-space__icon"><mat-icon>{{ vm.space.icon }}</mat-icon></span>
+          <span class="sb-space__text">
+            <strong>{{ vm.space.label }}</strong>
+            <small>{{ vm.space.tagline }}</small>
+          </span>
+          <mat-icon class="sb-space__chevron" *ngIf="vm.roles.length > 1">unfold_more</mat-icon>
+        </button>
+        <div class="sb-space-menu" *ngIf="spaceMenuOpen">
+          <div class="sb-space-menu__label">Changer d'espace</div>
+          <button
+            type="button"
+            *ngFor="let role of vm.roles"
+            class="sb-space-menu__item"
+            [class.is-current]="role === vm.space.role"
+            (click)="switchSpace(role, vm.space.role)"
+          >
+            <mat-icon>{{ spaces[role].icon }}</mat-icon>
+            <span>{{ spaces[role].label }}</span>
+            <mat-icon class="check" *ngIf="role === vm.space.role">check</mat-icon>
+          </button>
         </div>
       </div>
 
-      <mat-divider></mat-divider>
+      <div class="sb-tools">
+        <a *ngIf="vm.space.primaryAction as action" class="sb-cta" [routerLink]="action.path" (click)="onNavClick()">
+          <mat-icon>{{ action.icon }}</mat-icon>
+          <span>{{ action.label }}</span>
+        </a>
+        <button type="button" class="sb-search" (click)="openPalette()">
+          <mat-icon>search</mat-icon>
+          <span>Rechercher</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
 
-      <nav class="nav-menu">
-        <ng-container *ngFor="let group of getNavGroups(vm.activeRole)">
-          <div class="nav-group-label" *ngIf="group.label">{{ group.label }}</div>
+      <nav class="sb-nav">
+        <div class="sb-group" *ngFor="let group of vm.space.groups">
+          <div class="sb-group__label" *ngIf="group.label">{{ group.label }}</div>
           <a
             *ngFor="let item of group.items"
+            class="sb-item"
+            [class.active]="isActive(vm.space.role, item)"
+            [attr.aria-current]="isActive(vm.space.role, item) ? 'page' : null"
             [routerLink]="item.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: !!item.exact }"
-            class="nav-item"
             (click)="onNavClick()"
           >
             <mat-icon>{{ item.icon }}</mat-icon>
-            <span class="nav-label">{{ item.label }}</span>
+            <span>{{ item.label }}</span>
           </a>
-        </ng-container>
+        </div>
       </nav>
 
-      <mat-divider></mat-divider>
-
-      <div class="sidebar-footer">
-        <a routerLink="/" class="nav-item home-btn" target="_self">
-          <mat-icon>home</mat-icon>
-          <span class="nav-label">Page d'accueil</span>
+      <div class="sb-foot">
+        <a class="sb-item" routerLink="/help" (click)="onNavClick()" [class.active]="currentUrl.startsWith('/help')">
+          <mat-icon>help_outline</mat-icon>
+          <span>Aide & support</span>
         </a>
-        <a routerLink="/help" class="nav-item">
-          <mat-icon>help</mat-icon>
-          <span class="nav-label">Aide & Support</span>
+        <a class="sb-item" routerLink="/" (click)="onNavClick()">
+          <mat-icon>open_in_new</mat-icon>
+          <span>Site BlockTask</span>
+        </a>
+        <a class="sb-user" [routerLink]="['/', vm.space.role, 'profile']" (click)="onNavClick()">
+          <span class="sb-user__avatar">
+            <img *ngIf="avatar(vm.user) as src; else initialsTpl" [src]="src" alt="" />
+            <ng-template #initialsTpl>{{ initials(vm.user) }}</ng-template>
+          </span>
+          <span class="sb-user__text">
+            <strong>{{ vm.user.first_name }} {{ vm.user.last_name }}</strong>
+            <small>{{ vm.user.email }}</small>
+          </span>
         </a>
       </div>
     </aside>
   `,
   styles: [`
-    .sidebar {
+    :host { display: contents; }
+
+    .sb {
+      --sb-bg: #FBFBFC;
+      --sb-border: var(--bt-border);
+      --sb-text: #3C4555;
+      --sb-muted: var(--bt-subtle);
+      --sb-hover: #F1F3F6;
+      --sb-active-bg: #FFFFFF;
+      --sb-active-text: var(--bt-ink);
+      --sb-icon: #8A93A5;
+
       position: fixed;
-      left: 0;
-      top: 64px;
-      bottom: 0;
-      width: 280px;
-      background: white;
+      inset: 0 auto 0 0;
+      width: var(--bt-sidebar-w);
+      background: var(--sb-bg);
+      border-right: 1px solid var(--sb-border);
       display: flex;
       flex-direction: column;
-      z-index: 100;
-      box-shadow: 1px 0 3px rgba(0,0,0,0.1);
-      border-right: 1px solid #e9ecef;
+      z-index: 1100;
       transform: translateX(-100%);
-      transition: transform 0.3s ease;
-      overflow: hidden;
+      transition: transform 220ms var(--bt-ease);
       box-sizing: border-box;
+      font-size: 13.5px;
     }
 
-    .sidebar.open {
-      transform: translateX(0);
+    .sb.open { transform: translateX(0); }
+
+    /* Console admin : surface bleu nuit */
+    .sb.is-console {
+      --sb-bg: #0B1B3F;
+      --sb-border: #13254D;
+      --sb-text: #C9D3E6;
+      --sb-muted: #6F80A3;
+      --sb-hover: rgba(255, 255, 255, 0.06);
+      --sb-active-bg: rgba(255, 255, 255, 0.1);
+      --sb-active-text: #FFFFFF;
+      --sb-icon: #8296BD;
     }
 
-    .user-info {
-      padding: 20px 16px;
+    .sb-head {
+      height: var(--bt-topbar-h);
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: #f8f9fa;
-      border-bottom: 1px solid #e9ecef;
-      flex-shrink: 0;
-      min-width: 0;
-    }
-
-    .user-avatar-icon {
-      font-size: 40px;
-      width: 40px;
-      height: 40px;
-      color: #3CB371;
+      justify-content: space-between;
+      padding: 0 14px 0 16px;
       flex-shrink: 0;
     }
 
-    .user-details {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    .user-name {
-      font-weight: 600;
-      color: #1a1a1a;
-      font-size: 0.95rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .user-type {
-      font-size: 0.7rem;
-      color: #6c757d;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      font-weight: 500;
-      margin-top: 2px;
-    }
-
-    .nav-menu {
-      flex: 1;
-      padding: 12px 10px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      min-height: 0;
-    }
-
-    .nav-group-label {
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #94a3b8;
-      padding: 12px 12px 6px;
-    }
-
-    .nav-menu::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    .nav-menu::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
-    }
-
-    .nav-item {
-      display: flex;
+    .sb-brand {
+      display: inline-flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      color: #475569;
+      gap: 10px;
       text-decoration: none;
-      transition: background 0.15s ease, color 0.15s ease;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.02em;
+      color: var(--sb-active-text);
+    }
+
+    .sb.is-console .sb-brand { color: #fff; }
+
+    .sb-icon-btn {
+      width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent;
+      color: var(--sb-icon); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      mat-icon { font-size: 20px; width: 20px; height: 20px; }
+      &:hover { background: var(--sb-hover); color: var(--sb-active-text); }
+    }
+
+    .sb-close { display: none; }
+
+    /* Espace de travail */
+    .sb-space-wrap { position: relative; padding: 0 10px; }
+
+    .sb-space {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--sb-border);
+      background: var(--sb-active-bg);
+      color: var(--sb-active-text);
       cursor: pointer;
-      font-weight: 500;
-      font-size: 0.875rem;
-      min-width: 0;
-      box-sizing: border-box;
+      font: inherit;
+      text-align: left;
+      box-shadow: var(--bt-shadow-xs);
+      transition: border-color var(--bt-fast) var(--bt-ease);
+
+      &:hover:not(.is-static) { border-color: var(--bt-border-strong); }
+      &.is-static { cursor: default; }
     }
 
-    .nav-label {
+    .sb.is-console .sb-space { background: rgba(255, 255, 255, 0.06); box-shadow: none; }
+
+    .sb-space__icon {
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+      background: var(--bt-navy-900); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      mat-icon { font-size: 17px; width: 17px; height: 17px; }
+    }
+
+    .sb.is-console .sb-space__icon { background: var(--bt-blue); }
+    .sb[data-space='provider'] .sb-space__icon { background: #13254D; }
+    .sb[data-space='enterprise'] .sb-space__icon { background: #1D3466; }
+
+    .sb-space__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+    .sb-space__text strong { font-size: 13.5px; font-weight: 600; }
+    .sb-space__text small { font-size: 11.5px; color: var(--sb-muted); }
+    .sb-space__chevron { font-size: 18px; width: 18px; height: 18px; color: var(--sb-icon); }
+
+    .sb-space-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 10px;
+      right: 10px;
+      z-index: 5;
+      padding: 6px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--bt-border);
+      box-shadow: var(--bt-shadow-pop);
+      animation: sbPop 140ms var(--bt-ease);
+    }
+
+    .sb-space-menu__label { padding: 6px 8px 4px; font-size: 11.5px; color: var(--bt-subtle); font-weight: 500; }
+
+    .sb-space-menu__item {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px;
+      border: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--bt-text); cursor: pointer; text-align: left;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-subtle); }
+      span { flex: 1; }
+      .check { color: var(--bt-blue); }
+      &:hover { background: var(--bt-surface-sunken); }
+      &.is-current { font-weight: 600; color: var(--bt-ink); }
+    }
+
+    @keyframes sbPop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+    /* Outils */
+    .sb-tools { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 4px; }
+
+    .sb-cta {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      height: 34px; border-radius: 9px; text-decoration: none;
+      background: var(--bt-blue); color: #fff; font-weight: 600; font-size: 13.5px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+      transition: background var(--bt-fast) var(--bt-ease);
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &:hover { background: var(--bt-blue-hover); color: #fff; }
+    }
+
+    .sb-search {
+      display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px;
+      border-radius: 9px; border: 1px solid var(--sb-border); background: transparent;
+      color: var(--sb-muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+      mat-icon { font-size: 17px; width: 17px; height: 17px; }
+      span { flex: 1; }
+      kbd { font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; padding: 1px 5px; border-radius: 5px;
+        border: 1px solid var(--sb-border); color: var(--sb-muted); background: transparent; }
+      &:hover { background: var(--sb-hover); color: var(--sb-text); }
+    }
+
+    /* Navigation */
+    .sb-nav {
       flex: 1;
-      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 10px 12px;
+    }
+
+    .sb-group { margin-top: 10px; }
+    .sb-group:first-child { margin-top: 4px; }
+
+    .sb-group__label {
+      padding: 6px 10px 4px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--sb-muted);
+    }
+
+    .sb-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      color: var(--sb-text);
+      text-decoration: none;
+      font-weight: 500;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+      transition: background var(--bt-fast) var(--bt-ease), color var(--bt-fast) var(--bt-ease);
 
-    .nav-item:hover {
-      background: #f1f5f9;
-      color: #15803d;
-    }
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--sb-icon); flex-shrink: 0; }
+      span { overflow: hidden; text-overflow: ellipsis; }
 
-    .nav-item.active {
-      background: #16a34a;
-      color: white;
-      font-weight: 600;
-    }
+      &:hover { background: var(--sb-hover); color: var(--sb-active-text); }
 
-    .nav-item mat-icon {
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
-      flex-shrink: 0;
-      line-height: 20px;
-    }
-
-    .sidebar-footer {
-      padding: 12px 10px;
-      border-top: 1px solid #e9ecef;
-      flex-shrink: 0;
-    }
-
-    .sidebar-footer .home-btn {
-      color: #15803d;
-      font-weight: 600;
-      border: 1px solid #bbf7d0;
-      background: #f0fdf4;
-      margin-bottom: 4px;
-    }
-
-    .sidebar-footer .home-btn:hover {
-      background: #16a34a;
-      color: white;
-      border-color: #16a34a;
-    }
-
-    @media (max-width: 768px) {
-      .sidebar {
-        top: 56px;
-        width: min(86vw, 300px);
-        z-index: 200;
-        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
-      }
-
-      .nav-item {
-        min-height: 44px;
+      &.active {
+        background: var(--sb-active-bg);
+        color: var(--sb-active-text);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 0 0 1px var(--sb-border);
+        mat-icon { color: var(--bt-blue); }
       }
     }
-  `]
+
+    .sb.is-console .sb-item.active { box-shadow: none; mat-icon { color: #7FA6FF; } }
+
+    /* Pied */
+    .sb-foot {
+      flex-shrink: 0;
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--sb-border);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .sb-user {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--sb-active-text);
+      transition: background var(--bt-fast) var(--bt-ease);
+      &:hover { background: var(--sb-hover); }
+    }
+
+    .sb-user__avatar {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+      background: var(--bt-blue-soft); color: var(--bt-navy-900);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 650; text-transform: uppercase;
+      img { width: 100%; height: 100%; object-fit: cover; }
+    }
+
+    .sb.is-console .sb-user__avatar { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+    .sb-user__text { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+    .sb-user__text strong { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sb-user__text small { font-size: 11.5px; color: var(--sb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    @media (max-width: 1023px) {
+      .sb { width: min(300px, 86vw); box-shadow: var(--bt-shadow-pop); }
+      .sb-close { display: inline-flex; }
+      .sb-item { height: 40px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sb { transition: none; }
+    }
+  `],
 })
-export class SidebarComponent implements OnInit {
-  viewModel$: Observable<{ user: User; activeRole: string }>;
-
-  private clientGroups: NavGroup[] = [
-    {
-      items: [
-        { path: '/client/dashboard', label: 'Tableau de bord', icon: 'dashboard' },
-        { path: '/client/missions', label: 'Mes missions créées', icon: 'assignment' },
-        { path: '/client/missions/create', label: 'Nouvelle mission', icon: 'add_circle' },
-        { path: '/client/providers', label: 'Attribuer une mission', icon: 'assignment_ind' },
-        { path: '/client/solicitations', label: 'Sollicitations envoyées', icon: 'send' },
-        { path: '/client/tracking', label: 'Suivi en temps réel', icon: 'my_location' },
-        { path: '/client/payments', label: 'Paiements', icon: 'payment' },
-        { path: '/client/disputes', label: 'Litiges', icon: 'gavel' },
-        { path: '/client/profile', label: 'Mon profil', icon: 'person' },
-      ],
-    },
-  ];
-
-  private providerGroups: NavGroup[] = [
-    {
-      items: [
-        { path: '/provider/dashboard', label: 'Tableau de bord', icon: 'dashboard' },
-        { path: '/provider/missions', label: 'Mes missions assignées', icon: 'assignment' },
-        { path: '/provider/enterprises', label: 'Mes entreprises', icon: 'business' },
-        { path: '/provider/appels', label: 'Appels à candidature', icon: 'campaign' },
-        { path: '/provider/invitations', label: 'Invitations', icon: 'mail_outline' },
-        { path: '/provider/missions/solicitations', label: 'Mes sollicitations', icon: 'mail' },
-        { path: '/provider/missions/available', label: 'Missions disponibles', icon: 'search' },
-        { path: '/provider/tracking', label: 'Suivi GPS', icon: 'my_location' },
-        { path: '/provider/earnings', label: 'Mes revenus', icon: 'attach_money' },
-        { path: '/provider/reputation', label: 'Réputation', icon: 'verified' },
-        { path: '/provider/disputes', label: 'Litiges', icon: 'gavel' },
-        { path: '/provider/deposit', label: 'Caution', icon: 'security' },
-        { path: '/provider/profile', label: 'Mon profil', icon: 'person' },
-      ],
-    },
-  ];
-
-  private enterpriseGroups: NavGroup[] = [
-    {
-      items: [
-        { path: '/enterprise/dashboard', label: 'Tableau de bord', icon: 'dashboard' },
-        { path: '/enterprise/employees', label: 'Employés', icon: 'people' },
-        { path: '/enterprise/teams', label: 'Équipes', icon: 'groups' },
-        { path: '/enterprise/appels', label: 'Appels à candidature', icon: 'campaign' },
-        { path: '/enterprise/invitations', label: 'Invitations', icon: 'mail_outline' },
-        { path: '/enterprise/missions', label: 'Missions', icon: 'assignment' },
-        { path: '/enterprise/missions/available', label: 'Missions disponibles', icon: 'search' },
-        { path: '/enterprise/solicitations', label: 'Sollicitations reçues', icon: 'mail' },
-        { path: '/enterprise/solicitations/sent', label: 'Sollicitations envoyées', icon: 'send' },
-        { path: '/enterprise/providers', label: 'Attribuer mission', icon: 'assignment_ind' },
-        { path: '/enterprise/tracking', label: 'Carte GPS', icon: 'my_location' },
-        { path: '/enterprise/analytics', label: 'Analytics', icon: 'analytics' },
-        { path: '/enterprise/finances', label: 'Finances', icon: 'account_balance' },
-        { path: '/enterprise/payroll', label: 'Salaires', icon: 'payments' },
-        { path: '/enterprise/deposit', label: 'Caution', icon: 'security' },
-        { path: '/enterprise/payments', label: 'Paiements', icon: 'payment' },
-        { path: '/enterprise/disputes', label: 'Litiges', icon: 'gavel' },
-        { path: '/enterprise/profile', label: 'Mon entreprise', icon: 'business' },
-      ],
-    },
-  ];
-
-  private adminGroups: NavGroup[] = [
-    {
-      label: 'Vue d\'ensemble',
-      items: [
-        { path: '/admin/dashboard', label: 'Dashboard', icon: 'dashboard' },
-        { path: '/admin/analytics', label: 'Analytics', icon: 'analytics' },
-      ],
-    },
-    {
-      label: 'Opérations',
-      items: [
-        { path: '/admin/users', label: 'Utilisateurs', icon: 'people' },
-        { path: '/admin/kyc', label: 'Validation KYC', icon: 'verified_user' },
-        { path: '/admin/missions', label: 'Missions', icon: 'assignment' },
-        { path: '/admin/disputes', label: 'Litiges', icon: 'gavel' },
-        { path: '/admin/enterprises', label: 'Entreprises', icon: 'business' },
-      ],
-    },
-    {
-      label: 'Contenu & finance',
-      items: [
-        { path: '/admin/categories', label: 'Catégories', icon: 'category' },
-        { path: '/admin/blockchain', label: 'Escrow & blockchain', icon: 'account_balance_wallet' },
-      ],
-    },
-    {
-      label: 'Configuration',
-      items: [
-        { path: '/admin/settings', label: 'Paramètres', icon: 'settings' },
-        { path: '/admin/profile', label: 'Mon profil', icon: 'person' },
-      ],
-    },
-  ];
+export class SidebarComponent implements OnDestroy {
+  readonly spaces = SPACES;
+  vm$: Observable<SidebarVm>;
+  currentUrl = '';
+  spaceMenuOpen = false;
+  private sub: Subscription;
 
   constructor(
     private authService: AuthService,
+    private router: Router,
     public sidebarService: SidebarService,
+    private palette: CommandPaletteService,
   ) {
-    this.viewModel$ = combineLatest([
-      this.authService.currentUser$,
-      this.authService.activeRole$,
-    ]).pipe(
-      map(([user, activeRole]) => user ? {
-        user,
-        activeRole: activeRole || user.active_role || user.user_type || 'client',
-      } : null),
-      filter((vm): vm is { user: User; activeRole: string } => vm !== null),
+    this.currentUrl = this.router.url;
+    const url$ = this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects || e.url),
+      startWith(this.router.url),
+    );
+    this.sub = url$.subscribe((url) => {
+      this.currentUrl = url;
+      this.spaceMenuOpen = false;
+    });
+
+    this.vm$ = combineLatest([this.authService.currentUser$, this.authService.activeRole$, url$]).pipe(
+      filter(([user]) => !!user),
+      map(([user, activeRole, url]) => {
+        const u = user as User;
+        const fromUrl = spaceFromUrl(url);
+        const role = (fromUrl || activeRole || u.active_role || u.user_type || 'client') as SpaceRole;
+        const roles = this.authService.getAvailableRoles().filter((r): r is SpaceRole => r in SPACES);
+        return { user: u, space: SPACES[role] || SPACES.client, roles };
+      }),
     );
   }
 
-  ngOnInit(): void {}
+  ngOnDestroy(): void {
+    this.sub.unsubscribe();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest?.('.sb-space-wrap')) {
+      this.spaceMenuOpen = false;
+    }
+  }
+
+  isActive(role: SpaceRole, item: NavItem): boolean {
+    return findNavItem(role, this.currentUrl)?.path === item.path;
+  }
 
   onNavClick(): void {
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       this.sidebarService.setOpen(false);
     }
   }
 
-  getNavGroups(userType: string): NavGroup[] {
-    switch (userType) {
-      case 'client': return this.clientGroups;
-      case 'provider': return this.providerGroups;
-      case 'enterprise': return this.enterpriseGroups;
-      case 'admin': return this.adminGroups;
-      default: return [];
-    }
+  openPalette(): void {
+    this.onNavClick();
+    this.palette.open();
   }
 
-  getRoleLabel(role: string): string {
-    const labels: { [key: string]: string } = {
-      client: 'Client',
-      provider: 'Prestataire',
-      enterprise: 'Entreprise',
-      admin: 'Administrateur'
-    };
-    return labels[role] || role;
+  switchSpace(role: SpaceRole, current: SpaceRole): void {
+    this.spaceMenuOpen = false;
+    if (role === current) return;
+    this.authService.switchRole(role).subscribe();
+  }
+
+  avatar(user: User): string | null {
+    return mediaUrl(user.profile_picture);
+  }
+
+  initials(user: User): string {
+    return ((user.first_name?.[0] || '') + (user.last_name?.[0] || '')) || (user.email?.[0] || 'U');
   }
 }

@@ -90,17 +90,17 @@ export interface EnterprisesListDialogData {
 
     .item {
       display: flex; align-items: center; gap: 14px;
-      padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 12px;
-      background: #fafafa; cursor: pointer; text-align: left;
+      padding: 12px 14px; border: 1px solid #E6E8EE; border-radius: 18px;
+      background: #F7F8FA; cursor: pointer; text-align: left;
       font: inherit; color: inherit; width: 100%;
       transition: border-color 0.2s, background 0.2s;
     }
 
-    .item:hover { border-color: #7c3aed; background: #f5f3ff; }
+    .item:hover { border-color: #7c3aed; background: #F5F8FF; }
 
     .logo {
-      width: 44px; height: 44px; border-radius: 10px;
-      background: #ede9fe; color: #7c3aed;
+      width: 44px; height: 44px; border-radius: 14px;
+      background: #E8EFFF; color: #7c3aed;
       display: flex; align-items: center; justify-content: center; overflow: hidden;
       flex-shrink: 0;
     }

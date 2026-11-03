@@ -8,11 +8,21 @@ import {
   type RecruitmentApplication,
   type RecruitmentCall,
 } from '../src/api/enterprise';
+import { Ionicons } from '@expo/vector-icons';
 import { PrimaryButton } from '../src/components/buttons';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, TabBar } from '../src/components/widgets';
+import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
-import { colors, spacing } from '../src/constants/theme';
+import {
+  Avatar,
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  ListRow,
+  Panel,
+  StatusPill,
+  type Tone,
+} from '../src/components/premium';
+import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { useAuth } from '../src/context/AuthContext';
 import { ApiError } from '../src/api/client';
@@ -65,7 +75,9 @@ export default function ProviderAppelsScreen() {
   if (activeRole !== 'provider') {
     return (
       <AppLayout title="Appels à candidature" showBack>
-        <Text style={styles.empty}>Réservé aux prestataires.</Text>
+        <Panel>
+          <PremiumEmpty icon="megaphone" title="Réservé aux prestataires" />
+        </Panel>
       </AppLayout>
     );
   }
@@ -74,55 +86,71 @@ export default function ProviderAppelsScreen() {
     <AppLayout title="Appels à candidature" showBack refreshing={refreshing} onRefresh={refresh}>
       <PageHeader
         title="Rejoindre une entreprise"
-        subtitle="Appels ouverts à tous — les invitations ciblées sont ailleurs"
+        subtitle="Postulez aux appels ouverts des entreprises qui recrutent."
+        action={(
+          <Pressable onPress={() => router.push('/invitations')} hitSlop={8}>
+            <Text style={styles.headerLink}>Invitations</Text>
+          </Pressable>
+        )}
       />
 
-      <Pressable onPress={() => router.push('/invitations')}>
-        <Text style={styles.link}>Voir mes invitations ciblées →</Text>
-      </Pressable>
-
-      <TabBar tabs={TABS} value={tab} onChange={setTab} />
+      <FilterChips options={TABS} value={tab} onChange={setTab} />
 
       {loading ? (
         <Loader />
       ) : tab === 'open' ? (
         calls.length === 0 ? (
-          <Text style={styles.empty}>Aucun appel ouvert pour le moment.</Text>
+          <Panel>
+            <PremiumEmpty icon="megaphone" title="Aucun appel ouvert" text="Revenez bientôt : les entreprises publient ici leurs besoins d'équipe." />
+          </Panel>
         ) : (
           calls.map((call) => {
             const applied = call.my_application?.status === 'pending' || call.my_application?.status === 'accepted';
             return (
-              <SoftCard key={call.id} style={styles.card}>
-                <View style={styles.badgeRow}>
-                  <Text style={styles.badge}>Ouvert</Text>
-                  <Text style={styles.badgeMuted}>{ROLE_LABELS[call.role] || call.role}</Text>
+              <View key={call.id} style={[styles.card, shadowSoft]}>
+                <View style={styles.head}>
+                  <Avatar name={call.enterprise_name} icon="business" size={46} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.title} numberOfLines={2}>{call.title}</Text>
+                    <Text style={styles.ent} numberOfLines={1}>
+                      {call.enterprise_name}{call.city ? ` · ${call.city}` : ''}
+                    </Text>
+                  </View>
+                  <StatusPill label="Ouvert" tone="success" />
                 </View>
-                <Text style={styles.title}>{call.title}</Text>
-                <Text style={styles.ent}>
-                  {call.enterprise_name}{call.city ? ` · ${call.city}` : ''}
-                </Text>
-                {!!call.position && <Text style={styles.meta}>{call.position}</Text>}
-                {!!call.description && <Text style={styles.desc}>{call.description}</Text>}
-                {!!call.requirements && (
+
+                <View style={styles.tags}>
+                  <View style={styles.tag}><Text style={styles.tagText}>{ROLE_LABELS[call.role] || call.role}</Text></View>
+                  {call.position ? <View style={styles.tag}><Text style={styles.tagText}>{call.position}</Text></View> : null}
+                  {call.expires_at ? (
+                    <View style={styles.tag}>
+                      <Ionicons name="time-outline" size={11} color={colors.textMuted} />
+                      <Text style={styles.tagText}>Jusqu'au {new Date(call.expires_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}</Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                {call.description ? <Text style={styles.desc} numberOfLines={4}>{call.description}</Text> : null}
+                {call.requirements ? (
                   <View style={styles.reqBox}>
                     <Text style={styles.reqTitle}>Prérequis</Text>
-                    <Text style={styles.meta}>{call.requirements}</Text>
+                    <Text style={styles.reqText}>{call.requirements}</Text>
                   </View>
-                )}
-                {!!call.expires_at && (
-                  <Text style={styles.meta}>
-                    Expire le {new Date(call.expires_at).toLocaleString('fr-FR')}
-                  </Text>
-                )}
+                ) : null}
+
                 {applied ? (
-                  <Text style={styles.applied}>
-                    {call.my_application?.status === 'accepted' ? 'Candidature acceptée' : 'Déjà postulé'}
-                  </Text>
+                  <View style={styles.appliedRow}>
+                    <Ionicons name="checkmark-circle" size={16} color="#15803D" />
+                    <Text style={styles.applied}>
+                      {call.my_application?.status === 'accepted' ? 'Candidature acceptée' : 'Candidature envoyée'}
+                    </Text>
+                  </View>
                 ) : (
                   <View style={styles.apply}>
                     <TextInput
-                      style={[styles.input, styles.area]}
-                      placeholder="Message (optionnel)"
+                      style={styles.input}
+                      placeholder="Message de motivation (optionnel)"
+                      placeholderTextColor="#A3A3B8"
                       multiline
                       value={messages[call.id] || ''}
                       onChangeText={(v) => setMessages((m) => ({ ...m, [call.id]: v }))}
@@ -134,22 +162,35 @@ export default function ProviderAppelsScreen() {
                     />
                   </View>
                 )}
-              </SoftCard>
+              </View>
             );
           })
         )
       ) : applications.length === 0 ? (
-        <Text style={styles.empty}>Aucune candidature pour le moment.</Text>
+        <Panel>
+          <PremiumEmpty
+            icon="document-text"
+            title="Aucune candidature"
+            text="Parcourez les appels ouverts pour postuler."
+            actionLabel="Voir les appels"
+            onAction={() => setTab('open')}
+          />
+        </Panel>
       ) : (
-        applications.map((app) => (
-          <SoftCard key={app.id} style={styles.card}>
-            <Text style={styles.badge}>{statusLabel(app.status)}</Text>
-            <Text style={styles.title}>{app.call?.title || 'Appel'}</Text>
-            <Text style={styles.ent}>{app.call?.enterprise_name}</Text>
-            <Text style={styles.meta}>{app.call?.position || ROLE_LABELS[app.call?.role || ''] || ''}</Text>
-            {!!app.message && <Text style={styles.message}>« {app.message} »</Text>}
-          </SoftCard>
-        ))
+        <Panel style={{ paddingVertical: 2 }}>
+          {applications.map((app, i) => (
+            <ListRow
+              key={app.id}
+              leading={<Avatar name={app.call?.enterprise_name} icon="business" size={42} />}
+              title={app.call?.title || 'Appel'}
+              subtitle={app.call?.enterprise_name}
+              meta={app.message ? `« ${app.message} »` : app.call?.position || ROLE_LABELS[app.call?.role || ''] || null}
+              pill={<StatusPill label={statusLabel(app.status)} tone={STATUS_TONES[app.status] || 'neutral'} />}
+              last={i === applications.length - 1}
+              chevron={false}
+            />
+          ))}
+        </Panel>
       )}
     </AppLayout>
   );
@@ -165,56 +206,55 @@ function statusLabel(status: string): string {
   return map[status] || status;
 }
 
+const STATUS_TONES: Record<string, Tone> = {
+  pending: 'warning',
+  accepted: 'success',
+  rejected: 'danger',
+  withdrawn: 'neutral',
+};
+
 const styles = StyleSheet.create({
-  link: { color: colors.primary, fontWeight: '600', marginBottom: spacing.md },
-  card: { marginBottom: spacing.sm, paddingVertical: spacing.md },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#FEF3C7',
-    color: '#92400E',
-    fontSize: 11,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+  headerLink: { color: colors.primary, fontWeight: '800', fontSize: 13, marginTop: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: 22, padding: 14, marginBottom: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  title: { fontSize: 15, fontWeight: '800', color: colors.text, letterSpacing: -0.3, lineHeight: 19 },
+  ent: { fontWeight: '700', color: colors.textMuted, fontSize: 12.5 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
+  tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surfaceAlt,
     borderRadius: 999,
-    overflow: 'hidden',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
-  badgeMuted: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#EEF2FF',
-    color: '#3730A3',
-    fontSize: 11,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    overflow: 'hidden',
+  tagText: { fontSize: 11.5, fontWeight: '700', color: colors.textMuted },
+  desc: { color: colors.text, marginTop: 10, fontSize: 13.5, lineHeight: 20 },
+  reqBox: { marginTop: 10, backgroundColor: colors.primarySoft, borderRadius: 14, padding: 10 },
+  reqTitle: { fontSize: 12, fontWeight: '800', color: colors.primary, marginBottom: 3 },
+  reqText: { fontSize: 12.5, color: colors.text, lineHeight: 18 },
+  appliedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F0EFF6',
   },
-  title: { fontSize: 17, fontWeight: '700', color: colors.text, lineHeight: 22 },
-  ent: { fontWeight: '600', color: colors.text, marginTop: 4, fontSize: 13 },
-  meta: { color: colors.textMuted, fontSize: 13, marginTop: 4, lineHeight: 18 },
-  desc: { color: '#475569', marginTop: 10, fontSize: 14, lineHeight: 20 },
-  reqBox: {
-    marginTop: 10,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 10,
-  },
-  reqTitle: { fontSize: 12, fontWeight: '700', color: colors.text, marginBottom: 2 },
-  message: { fontStyle: 'italic', color: colors.textMuted, marginTop: 4 },
-  applied: { marginTop: 10, color: colors.primary, fontWeight: '600' },
-  apply: { marginTop: 12, gap: 8 },
+  applied: { color: '#15803D', fontWeight: '800', fontSize: 13 },
+  apply: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0EFF6' },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#ECEAF5',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: colors.surface,
+    minHeight: 72,
+    textAlignVertical: 'top',
+    fontSize: 14,
+    color: colors.text,
   },
-  area: { minHeight: 72, textAlignVertical: 'top', marginBottom: 8 },
-  empty: { color: colors.textMuted, textAlign: 'center', marginVertical: spacing.lg },
 });
