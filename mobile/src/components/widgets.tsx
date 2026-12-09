@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
   },
   tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   tabText: { color: colors.textMuted, fontWeight: '700', fontSize: 12.5 },
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#ECEAF5',
+    backgroundColor: '#E2E8F0',
     overflow: 'hidden',
     marginTop: 8,
   },
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', justifyContent: 'space-between' },
   stepWrap: { flex: 1, alignItems: 'center' },
   stepRow: { flexDirection: 'row', alignItems: 'center', width: '100%', justifyContent: 'center' },
-  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#ECEAF5' },
+  stepLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: '#E2E8F0' },
   stepLineDone: { backgroundColor: colors.primary },
   stepCircle: {
     width: 30,

@@ -66,7 +66,12 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
         </div>
       </main>
 
-      <bt-auth-aside></bt-auth-aside>
+      <bt-auth-aside
+        eyebrow="Sécurité"
+        image="assets/images/landing/scene-home.jpg"
+        title="Récupérez l’accès à votre compte en toute sécurité."
+        lead="Un lien unique et temporaire vous permet de définir un nouveau mot de passe.">
+      </bt-auth-aside>
     </div>
   `,
   styles: [`:host { display: block; }`]

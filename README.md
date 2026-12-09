@@ -350,6 +350,14 @@ python update_contracts.py
 - [ ] Extension marchés UEMOA (Sénégal, Côte d'Ivoire…) — config préparée dans `africa_config.py`
 - [ ] Génération APK mobile installable (Android Studio / Gradle) — en cours
 
+### BlockTask 2.0 — Phase 7 (industrialisation)
+
+- [x] Health + readiness (`/api/config/health/`, `/api/config/ready/`)
+- [x] Hardening prod (HSTS, cookies Secure, rate limiting)
+- [x] Expiration auto offres / négociations (Celery Beat)
+- [x] Analytics marketplace admin
+- [x] Guide ops : [`docs/PHASE7_OPS.md`](docs/PHASE7_OPS.md)
+
 ### Réalisé (MVP)
 
 - [x] Auth JWT, Google, reset password, vérification email, **2FA TOTP**

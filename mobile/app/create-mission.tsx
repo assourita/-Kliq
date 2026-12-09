@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { createMissionWithPayment, uploadMissionMedia } from '../src/api/missions';
 import { confirmPayment } from '../src/api/payments';
@@ -29,11 +30,13 @@ import { Input, PrimaryButton, SecondaryButton } from '../src/components/buttons
 import { ChipGroup, FieldLabel } from '../src/components/ui';
 import { DateField, TimeField } from '../src/components/datetime';
 import { calculateFees, DEFAULT_PHONE_PREFIX, formatXOF, MOBILE_MONEY_OPERATORS } from '../src/constants/africa';
+import { categoryVisual } from '../src/constants/categoryVisuals';
 import { colors, radius, spacing } from '../src/constants/theme';
 import { DynamicFormField } from '../src/components/DynamicFormField';
 import { NetworkBanner } from '../src/components/NetworkBanner';
 import { ApiError } from '../src/api/client';
 import { AddressAutocomplete, type AddressSelection } from '../src/components/AddressAutocomplete';
+import { MapLocationPicker } from '../src/components/MapLocationPicker';
 
 const OPERATOR_OPTIONS = MOBILE_MONEY_OPERATORS.map((o) => ({ id: o.id, label: o.name, color: o.color }));
 const STEPS = ['Détails', 'Adresses', 'Options', 'Paiement'];
@@ -135,7 +138,7 @@ export default function CreateMissionScreen() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string>('');
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const lastAutoTitleRef = useRef('');
   const [operator, setOperator] = useState('orange');
   const [form, setForm] = useState<FormState>(INITIAL);
   const [estimatedDeposit, setEstimatedDeposit] = useState(0);
@@ -257,11 +260,11 @@ export default function CreateMissionScreen() {
 
   const validateStep = (s: number): string | null => {
     if (s === 0) {
+      if (!categoryId) return 'Choisissez un type de service.';
       if (form.title.trim().length < 5) return 'Le titre doit faire au moins 5 caractères.';
       if (!form.description.trim()) return 'La description est requise.';
-      if (!categoryId) return 'Choisissez une catégorie.';
       const b = Number(form.budget);
-      if (!Number.isFinite(b) || b < 5000) return 'Le budget minimum est de 5 000 FCFA.';
+      if (!Number.isFinite(b) || b < 2500) return 'Le budget minimum est de 2 500 FCFA.';
     }
     if (s === 1) {
       if (config.showsServiceLocation) {
@@ -478,9 +481,20 @@ export default function CreateMissionScreen() {
     }
   };
 
+  const maybePrefillTitle = useCallback((categoryName: string) => {
+    setForm((f) => {
+      const current = f.title.trim();
+      const canOverwrite = !current || current === lastAutoTitleRef.current;
+      if (!canOverwrite || !categoryName) return f;
+      lastAutoTitleRef.current = categoryName;
+      return { ...f, title: categoryName };
+    });
+  }, []);
+
   const selectCategory = (id: string) => {
     setCategoryId(id);
-    setPickerOpen(false);
+    const cat = categories.find((c) => c.id === id);
+    if (cat?.name) maybePrefillTitle(cat.name);
   };
 
   return (
@@ -505,49 +519,119 @@ export default function CreateMissionScreen() {
 
         {step === 0 && (
           <SoftCard>
-            <FieldLabel>Titre de la mission *</FieldLabel>
-            <Input placeholder="Ex : Livraison de colis à Bamako" value={form.title} onChangeText={(v) => update('title', v)} />
+            <Text style={styles.stepTitle}>Quel service vous faut-il ?</Text>
+            <Text style={styles.stepIntro}>
+              Sélectionnez d&apos;abord la catégorie — le formulaire s&apos;adapte ensuite.
+            </Text>
 
-            <FieldLabel>Description *</FieldLabel>
-            <Input
-              placeholder="Décrivez la mission..."
-              multiline
-              style={{ minHeight: 90, textAlignVertical: 'top' }}
-              value={form.description}
-              onChangeText={(v) => update('description', v)}
-            />
-
-            <FieldLabel>Catégorie *</FieldLabel>
-            <Pressable
-              style={[styles.select, categoriesLoading && styles.selectDisabled]}
-              onPress={() => !categoriesLoading && categories.length && setPickerOpen(true)}
-              disabled={categoriesLoading || !categories.length}
-            >
-              <Text style={[styles.selectText, !selectedCategory && { color: colors.textMuted }]}>
-                {categoriesLoading
-                  ? 'Chargement des catégories…'
-                  : selectedCategory
-                    ? selectedCategory.name
-                    : categories.length
-                      ? 'Choisir une catégorie'
-                      : 'Aucune catégorie disponible'}
+            <FieldLabel>Type de service *</FieldLabel>
+            {categoriesLoading ? (
+              <Text style={styles.hint}>Chargement des catégories…</Text>
+            ) : categories.length === 0 ? (
+              <Text style={styles.emptyCats}>
+                {categoriesError || 'Aucune catégorie. Vérifiez la connexion au serveur.'}
               </Text>
-              <Text style={styles.selectChevron}>▾</Text>
-            </Pressable>
-
-            {apiRules?.deposit_reason ? (
-              <View style={styles.rulesBox}>
-                <Text style={styles.rulesTitle}>Règles de cette catégorie</Text>
-                <Text style={styles.rulesText}>{apiRules.deposit_reason}</Text>
-                {apiRules.requirement_labels?.length ? (
-                  <Text style={styles.rulesTags}>{apiRules.requirement_labels.join(' · ')}</Text>
-                ) : null}
+            ) : (
+              <View style={styles.catGrid}>
+                {categories.map((c) => {
+                  const visual = categoryVisual(c.name);
+                  const isSelected = categoryId === c.id;
+                  return (
+                    <Pressable
+                      key={c.id}
+                      style={[styles.catTile, isSelected && styles.catTileActive]}
+                      onPress={() => selectCategory(c.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected }}
+                    >
+                      <View style={[styles.catTileVisual, { backgroundColor: visual.bg }]}>
+                        {visual.image ? (
+                          <Image source={visual.image} style={styles.catTileImage} resizeMode="cover" />
+                        ) : (
+                          <Ionicons name={visual.icon} size={26} color={visual.tint} />
+                        )}
+                      </View>
+                      <Text
+                        style={[styles.catTileName, isSelected && { color: colors.primary }]}
+                        numberOfLines={2}
+                      >
+                        {c.name}
+                      </Text>
+                      {isSelected ? (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={18}
+                          color={colors.primary}
+                          style={styles.catTileCheck}
+                        />
+                      ) : null}
+                      {c.rules?.requires_merchandise_value ? (
+                        <Text style={styles.catHint}>Valeur marchandise</Text>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
               </View>
-            ) : null}
+            )}
 
-            <FieldLabel>Budget (FCFA) *</FieldLabel>
-            <Input placeholder="Ex : 15000" keyboardType="numeric" value={form.budget} onChangeText={(v) => update('budget', v)} />
-            <Text style={styles.hint}>Minimum 5 000 FCFA</Text>
+            {selectedCategory ? (
+              <>
+                <View style={styles.categoryBanner}>
+                  {(() => {
+                    const v = categoryVisual(selectedCategory.name);
+                    return (
+                      <View style={[styles.categoryBannerIcon, { backgroundColor: v.bg }]}>
+                        {v.image ? (
+                          <Image source={v.image} style={styles.catTileImage} resizeMode="cover" />
+                        ) : (
+                          <Ionicons name={v.icon} size={22} color={v.tint} />
+                        )}
+                      </View>
+                    );
+                  })()}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.categoryBannerTitle}>{selectedCategory.name}</Text>
+                    <Text style={styles.categoryBannerSub}>Complétez les détails de votre mission</Text>
+                  </View>
+                </View>
+
+                {apiRules?.deposit_reason ? (
+                  <View style={styles.rulesBox}>
+                    <Text style={styles.rulesTitle}>Règles de cette catégorie</Text>
+                    <Text style={styles.rulesText}>{apiRules.deposit_reason}</Text>
+                    {apiRules.requirement_labels?.length ? (
+                      <Text style={styles.rulesTags}>{apiRules.requirement_labels.join(' · ')}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <FieldLabel>Titre de la mission *</FieldLabel>
+                <Input
+                  placeholder="Prérempli avec la catégorie — vous pouvez préciser"
+                  value={form.title}
+                  onChangeText={(v) => update('title', v)}
+                />
+                <Text style={styles.hint}>Modifiez-le pour préciser le besoin (lieu, urgence…)</Text>
+
+                <FieldLabel>Description *</FieldLabel>
+                <Input
+                  placeholder="Décrivez la mission..."
+                  multiline
+                  style={{ minHeight: 90, textAlignVertical: 'top' }}
+                  value={form.description}
+                  onChangeText={(v) => update('description', v)}
+                />
+
+                <FieldLabel>Budget (FCFA) *</FieldLabel>
+                <Input
+                  placeholder="Ex : 15000"
+                  keyboardType="numeric"
+                  value={form.budget}
+                  onChangeText={(v) => update('budget', v)}
+                />
+                <Text style={styles.hint}>Minimum 2 500 FCFA</Text>
+              </>
+            ) : null}
           </SoftCard>
         )}
 
@@ -574,6 +658,21 @@ export default function CreateMissionScreen() {
                     }));
                   }}
                 />
+                <MapLocationPicker
+                  latitude={form.delivery_latitude}
+                  longitude={form.delivery_longitude}
+                  onPicked={(p) => {
+                    setForm((prev) => ({
+                      ...prev,
+                      service_location: p.address,
+                      delivery_latitude: p.latitude ?? null,
+                      delivery_longitude: p.longitude ?? null,
+                    }));
+                  }}
+                  onCleared={() =>
+                    setForm((prev) => ({ ...prev, delivery_latitude: null, delivery_longitude: null }))
+                  }
+                />
               </>
             ) : (
               <>
@@ -595,6 +694,21 @@ export default function CreateMissionScreen() {
                           pickup_longitude: p.longitude ?? null,
                         }));
                       }}
+                    />
+                    <MapLocationPicker
+                      latitude={form.pickup_latitude}
+                      longitude={form.pickup_longitude}
+                      onPicked={(p) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          pickup_address: p.address,
+                          pickup_latitude: p.latitude ?? null,
+                          pickup_longitude: p.longitude ?? null,
+                        }));
+                      }}
+                      onCleared={() =>
+                        setForm((prev) => ({ ...prev, pickup_latitude: null, pickup_longitude: null }))
+                      }
                     />
                     {config.showContacts && (
                       <>
@@ -622,6 +736,21 @@ export default function CreateMissionScreen() {
                           delivery_longitude: p.longitude ?? null,
                         }));
                       }}
+                    />
+                    <MapLocationPicker
+                      latitude={form.delivery_latitude}
+                      longitude={form.delivery_longitude}
+                      onPicked={(p) => {
+                        setForm((prev) => ({
+                          ...prev,
+                          delivery_address: p.address,
+                          delivery_latitude: p.latitude ?? null,
+                          delivery_longitude: p.longitude ?? null,
+                        }));
+                      }}
+                      onCleared={() =>
+                        setForm((prev) => ({ ...prev, delivery_latitude: null, delivery_longitude: null }))
+                      }
                     />
                     {config.showContacts && (
                       <>
@@ -790,35 +919,6 @@ export default function CreateMissionScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      <Modal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setPickerOpen(false)}>
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Choisir une catégorie</Text>
-            {categories.length === 0 ? (
-              <Text style={styles.emptyCats}>
-                {categoriesError || 'Aucune catégorie. Vérifiez la connexion au serveur.'}
-              </Text>
-            ) : (
-            <View style={styles.catGrid}>
-              {categories.map((c) => (
-                <Pressable
-                  key={c.id}
-                  style={[styles.catItem, categoryId === c.id && styles.catItemActive]}
-                  onPress={() => selectCategory(c.id)}
-                >
-                  <Text style={[styles.catLabel, categoryId === c.id && { color: colors.primary, fontWeight: '700' }]}>
-                    {c.name}
-                  </Text>
-                  {c.rules?.requires_merchandise_value ? (
-                    <Text style={styles.catHint}>Valeur marchandise requise</Text>
-                  ) : null}
-                </Pressable>
-              ))}
-            </View>
-            )}
-          </View>
-        </Pressable>
-      </Modal>
     </AppLayout>
   );
 }
@@ -858,6 +958,13 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 14, color: colors.textMuted, marginBottom: spacing.md, marginTop: 4, lineHeight: 20 },
   stepperWrap: { marginBottom: spacing.md },
   stepTitle: { fontSize: 16, fontWeight: '800', color: colors.text, marginBottom: spacing.sm, letterSpacing: -0.2 },
+  stepIntro: {
+    fontSize: 13,
+    color: colors.textMuted,
+    lineHeight: 19,
+    marginBottom: spacing.md,
+    marginTop: -4,
+  },
   hint: { color: colors.textMuted, fontSize: 12, marginTop: 4, marginBottom: spacing.sm },
   rulesBox: {
     backgroundColor: colors.primarySoft,
@@ -878,22 +985,56 @@ const styles = StyleSheet.create({
   },
   depositPreviewLabel: { fontSize: 12, color: '#92400e', fontWeight: '600' },
   depositPreviewValue: { fontSize: 18, fontWeight: '800', color: '#b45309', marginTop: 4 },
-  select: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  emptyCats: { color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.md, marginBottom: spacing.sm },
+  catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  catTile: {
+    width: '47%',
+    flexGrow: 1,
+    padding: spacing.sm,
+    paddingTop: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    backgroundColor: colors.surfaceAlt,
-    marginBottom: spacing.sm,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    position: 'relative',
+    minHeight: 108,
   },
-  selectText: { fontSize: 15, color: colors.text, flex: 1 },
-  selectDisabled: { opacity: 0.65 },
-  selectChevron: { color: colors.textMuted, fontSize: 14, marginLeft: 8 },
-  emptyCats: { color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
+  catTileActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
+  catTileVisual: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: 6,
+  },
+  catTileImage: { width: '100%', height: '100%' },
+  catTileName: { fontSize: 12.5, color: colors.text, fontWeight: '600', textAlign: 'center' },
+  catTileCheck: { position: 'absolute', top: 8, right: 8 },
+  catHint: { fontSize: 9, color: colors.primary, marginTop: 4, fontWeight: '600', textAlign: 'center' },
+  categoryBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
+  },
+  categoryBannerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  categoryBannerTitle: { fontSize: 15, fontWeight: '800', color: colors.text },
+  categoryBannerSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   timeRow: { flexDirection: 'row', gap: spacing.sm },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 10 },
   checkRowLocked: { opacity: 0.85 },
@@ -932,26 +1073,4 @@ const styles = StyleSheet.create({
   feeRow: { fontWeight: '800', color: colors.text, fontSize: 15 },
   feeMuted: { color: colors.textMuted, marginTop: 4, fontSize: 13 },
   navRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, marginBottom: spacing.lg },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(11,13,18,0.55)', justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: spacing.lg,
-    maxHeight: '76%',
-  },
-  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.text, marginBottom: spacing.md, letterSpacing: -0.2 },
-  catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  catItem: {
-    width: '47%',
-    flexGrow: 1,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  catItemActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  catLabel: { fontSize: 13.5, color: colors.text, fontWeight: '600' },
-  catHint: { fontSize: 10, color: colors.primary, marginTop: 4, fontWeight: '600' },
 });

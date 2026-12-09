@@ -132,90 +132,80 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
         </div>
       </nav>
 
-      <!-- Hero -->
+      <!-- Hero plein écran -->
       <section class="lp-hero">
+        <div class="lp-hero__media" aria-hidden="true">
+          <img
+            class="lp-hero__photo"
+            src="assets/images/landing/hero-mission.jpg"
+            alt=""
+            width="1920"
+            height="1080"
+            fetchpriority="high"
+          />
+          <div class="lp-hero__veil"></div>
+        </div>
         <div class="lp-wrap lp-hero__inner">
           <div class="lp-hero__copy">
-            <span class="lp-pill"><span class="lp-pill__dot"></span> Paiement protégé par escrow · Mali</span>
-            <h1>Déléguez vos missions à des prestataires vérifiés.</h1>
+            <h1>Des missions terrain. Des pros vérifiés. Un paiement protégé.</h1>
             <p class="lp-lead">
-              Livraison, réparation, ménage, déménagement : publiez votre besoin, suivez l'intervention en direct
-              et ne payez qu'une fois le travail validé.
+              Publiez votre besoin au Mali — un prestataire intervient, vous suivez en direct,
+              l’argent ne sort qu’après validation.
             </p>
-
+            <div class="lp-hero__cta">
+              <a class="lp-btn lp-btn--primary lp-btn--lg" routerLink="/register" [queryParams]="{ type: 'client' }">Publier une mission</a>
+              <a class="lp-btn lp-btn--ghost-light lp-btn--lg" routerLink="/register" [queryParams]="{ type: 'provider' }">Devenir prestataire</a>
+            </div>
             <form class="lp-search" (submit)="$event.preventDefault(); onSearch()" role="search">
               <mat-icon>search</mat-icon>
-              <input type="text" name="q" [(ngModel)]="searchQuery" placeholder="De quel service avez-vous besoin ?" aria-label="Rechercher un service" />
+              <input type="text" name="q" [(ngModel)]="searchQuery" placeholder="Livraison, réparation, ménage…" aria-label="Rechercher un service" />
               <button type="submit" class="lp-btn lp-btn--primary">Rechercher</button>
             </form>
-
-            <div class="lp-suggest" *ngIf="popularCategories.length">
-              <span>Populaire :</span>
-              <button type="button" *ngFor="let cat of popularCategories | slice:0:4" (click)="searchByCategory(cat)">{{ cat }}</button>
-              </div>
-
-            <dl class="lp-stats" *ngIf="stats">
-              <div><dt>Prestataires</dt><dd>{{ stats.total_providers | number }}</dd></div>
-              <div><dt>Missions réalisées</dt><dd>{{ stats.completed_missions | number }}</dd></div>
-              <div><dt>Entreprises</dt><dd>{{ stats.total_enterprises | number }}</dd></div>
-            </dl>
-              </div>
-
-          <!-- Aperçu produit (illustration) -->
-          <div class="lp-preview" aria-hidden="true">
-            <div class="lp-window">
-              <div class="lp-window__bar"><i></i><i></i><i></i><span>app.blocktask.ml</span></div>
-              <div class="lp-window__body">
-                <div class="pv-card">
-                  <div class="pv-row">
-                    <span class="pv-thumb"><mat-icon>local_shipping</mat-icon></span>
-                    <div class="pv-title">
-                      <strong>Livraison de colis · Hamdallaye</strong>
-                      <small>ACI 2000 → Hamdallaye ACI</small>
-              </div>
-                    <span class="pv-badge pv-badge--info">En cours</span>
-            </div>
-                  <div class="pv-progress"><i class="done"></i><i class="done"></i><i class="done"></i><i class="cur"></i><i></i></div>
-            </div>
-
-                <div class="pv-escrow">
-                  <div class="pv-escrow__head"><mat-icon>shield</mat-icon> Où est votre argent</div>
-                  <div class="pv-flow">
-                    <div class="pv-node done"><span>Vous</span><strong>25 000</strong></div>
-                    <mat-icon>arrow_forward</mat-icon>
-                    <div class="pv-node active"><span>Escrow</span><strong>25 000</strong></div>
-                    <mat-icon>arrow_forward</mat-icon>
-                    <div class="pv-node"><span>Prestataire</span><strong>—</strong></div>
-            </div>
           </div>
-
-                <div class="pv-live">
-                  <span class="pv-avatar">MO</span>
-                  <div><strong>Mariam O.</strong><small><span class="pv-dot"></span> En route · arrivée estimée 12 min</small></div>
-                  <span class="pv-rating"><mat-icon>star</mat-icon> 4,9</span>
-                </div>
-              </div>
-                </div>
-            <div class="lp-float lp-float--a">
-              <mat-icon>verified_user</mat-icon>
-              <div><strong>Identité vérifiée</strong><small>KYC contrôlé</small></div>
-                </div>
-            <div class="lp-float lp-float--b">
-              <mat-icon>lock</mat-icon>
-              <div><strong>Paiement bloqué</strong><small>Libéré après validation</small></div>
-              </div>
-            </div>
-          </div>
+        </div>
+        <a class="lp-hero__scroll" href="/#services" (click)="scrollToSection('services', $event)" aria-label="Découvrir les services">
+          <span></span>
+        </a>
       </section>
 
-      <!-- Garanties -->
-      <section class="lp-trust">
-        <div class="lp-wrap lp-trust__inner">
-          <span><mat-icon>lock</mat-icon> Escrow sur chaque mission</span>
-          <span><mat-icon>verified_user</mat-icon> Prestataires vérifiés (KYC)</span>
-          <span><mat-icon>near_me</mat-icon> Suivi GPS en direct</span>
-          <span><mat-icon>gavel</mat-icon> Litiges encadrés</span>
-          <span><mat-icon>smartphone</mat-icon> Orange Money · Moov Money</span>
+      <!-- Pont hero → contenu : garanties + activité -->
+      <section class="lp-bridge">
+        <div class="lp-wrap">
+          <ul class="lp-bridge__trust">
+            <li><mat-icon>lock</mat-icon><span>Escrow sur chaque mission</span></li>
+            <li><mat-icon>verified_user</mat-icon><span>Prestataires vérifiés</span></li>
+            <li><mat-icon>near_me</mat-icon><span>Suivi GPS en direct</span></li>
+            <li><mat-icon>gavel</mat-icon><span>Litiges encadrés</span></li>
+            <li><mat-icon>smartphone</mat-icon><span>Orange Money · Moov</span></li>
+          </ul>
+          <div class="lp-bridge__stats" *ngIf="stats">
+            <div>
+              <strong>{{ stats.total_providers | number }}</strong>
+              <span>Prestataires actifs</span>
+            </div>
+            <div>
+              <strong>{{ stats.completed_missions | number }}</strong>
+              <span>Missions réalisées</span>
+            </div>
+            <div>
+              <strong>{{ stats.total_enterprises | number }}</strong>
+              <span>Entreprises</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Galerie missions -->
+      <section class="lp-scenes" aria-label="Illustrations de missions">
+        <div class="lp-wrap lp-scenes__intro">
+          <span class="lp-eyebrow lp-eyebrow--light">Sur le terrain</span>
+          <h2>Des missions du quotidien, partout au Mali</h2>
+        </div>
+        <div class="lp-scenes__track">
+          <figure class="lp-scene" *ngFor="let scene of missionScenes" (click)="searchByCategory(scene.query)" tabindex="0" (keydown.enter)="searchByCategory(scene.query)">
+            <img [src]="scene.src" [alt]="scene.title" loading="lazy" width="480" height="360" />
+            <figcaption>{{ scene.title }}</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -226,27 +216,30 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
             <div>
               <span class="lp-eyebrow">Services</span>
               <h2>Un prestataire pour chaque besoin</h2>
-          </div>
+            </div>
             <p>Des catégories encadrées par des règles claires : caution, preuves et suivi adaptés au type de mission.</p>
-              </div>
+          </div>
           <div class="lp-services" *ngIf="!loading; else loadingServices">
             <button type="button" class="lp-service" *ngFor="let service of categories; let i = index" (click)="openServiceDetails(service, i)">
-              <span class="lp-service__icon"><mat-icon>{{ catIcon(service) }}</mat-icon></span>
+              <span class="lp-service__visual" [style.--svc-bg]="catBg(service)">
+                <img *ngIf="catImage(service) as img" [src]="img" [alt]="" loading="lazy" />
+                <mat-icon *ngIf="!catImage(service)">{{ catIcon(service) }}</mat-icon>
+              </span>
               <span class="lp-service__body">
                 <strong>{{ service.name }}</strong>
                 <small>
                   {{ service.open_mission_count }} mission{{ service.open_mission_count > 1 ? 's' : '' }}
-                <ng-container *ngIf="service.provider_count"> · {{ service.provider_count }} prestataire{{ service.provider_count > 1 ? 's' : '' }}</ng-container>
+                  <ng-container *ngIf="service.provider_count"> · {{ service.provider_count }} prestataire{{ service.provider_count > 1 ? 's' : '' }}</ng-container>
                 </small>
               </span>
               <mat-icon class="lp-service__chev">chevron_right</mat-icon>
             </button>
             <p class="lp-empty" *ngIf="!categories.length">Aucune catégorie active pour le moment.</p>
-            </div>
+          </div>
           <ng-template #loadingServices>
             <div class="lp-services">
-              <div class="bt-skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8]" style="height: 64px; border-radius: 12px"></div>
-          </div>
+              <div class="bt-skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8]" style="height: 88px; border-radius: 14px"></div>
+            </div>
           </ng-template>
         </div>
       </section>
@@ -263,6 +256,10 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
           </div>
           <div class="lp-missions" *ngIf="!loading && missions.length">
             <article class="lp-mission" *ngFor="let mission of missions">
+              <div class="lp-mission__cover" [style.--svc-bg]="missionBg(mission)">
+                <img *ngIf="missionImage(mission) as mimg" [src]="mimg" [alt]="" loading="lazy" />
+                <mat-icon *ngIf="!missionImage(mission)">{{ missionIcon(mission) }}</mat-icon>
+              </div>
               <div class="lp-mission__top">
                 <span class="lp-tag">{{ mission.category_name || 'Mission' }}</span>
                 <span class="lp-mission__lock"><mat-icon>lock</mat-icon> Financée</span>
@@ -376,22 +373,21 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
       </section>
 
       <!-- Fonctionnalités -->
-      <section id="features" class="lp-section">
+      <section id="features" class="lp-section lp-section--ink">
         <div class="lp-wrap">
-          <div class="lp-head">
+          <div class="lp-head lp-head--on-ink">
             <div>
-              <span class="lp-eyebrow">Plateforme</span>
+              <span class="lp-eyebrow lp-eyebrow--light">Plateforme</span>
               <h2>La confiance intégrée à chaque étape</h2>
-              </div>
-            <p>BlockTask encadre la mission du paiement jusqu'à la validation, pour le client comme pour le prestataire.</p>
-              </div>
+            </div>
+            <p>BlockTask encadre la mission du paiement jusqu’à la validation, pour le client comme pour le prestataire.</p>
+          </div>
           <div class="lp-features">
-            <article><mat-icon>lock</mat-icon><h3>Escrow</h3><p>Le paiement est bloqué à la publication et versé au prestataire uniquement après validation des preuves.</p></article>
-            <article><mat-icon>shield</mat-icon><h3>Caution prestataire</h3><p>Pour les missions sensibles, le prestataire dépose une caution restituée en fin de mission.</p></article>
-            <article><mat-icon>near_me</mat-icon><h3>Suivi en direct</h3><p>Position du prestataire, progression et notifications à chaque étape clé de l'intervention.</p></article>
-            <article><mat-icon>workspace_premium</mat-icon><h3>Réputation calculée</h3><p>Score basé sur la qualité, la ponctualité et la fiabilité observées sur les missions réalisées.</p></article>
-            <article><mat-icon>gavel</mat-icon><h3>Litiges encadrés</h3><p>En cas de désaccord, les fonds restent gelés : preuves, examen et décision avant tout versement.</p></article>
-            <article><mat-icon>link</mat-icon><h3>Traçabilité</h3><p>Les étapes clés de la mission peuvent être ancrées sur la blockchain comme preuve horodatée.</p></article>
+            <article *ngFor="let feat of platformFeatures; let i = index" [style.--i]="i">
+              <span class="lp-features__icon"><mat-icon>{{ feat.icon }}</mat-icon></span>
+              <h3>{{ feat.title }}</h3>
+              <p>{{ feat.text }}</p>
+            </article>
           </div>
         </div>
       </section>
@@ -427,11 +423,15 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
 
       <!-- Appel à l'action -->
       <section class="lp-cta">
+        <div class="lp-cta__media" aria-hidden="true">
+          <img src="assets/images/landing/scene-repair.jpg" alt="" loading="lazy" width="1600" height="1200" />
+          <div class="lp-cta__veil"></div>
+        </div>
         <div class="lp-wrap lp-cta__inner">
           <div>
             <h2>Commencez en quelques minutes.</h2>
             <p>Création de compte gratuite. Vous ne payez qu'à la publication d'une mission, et l'argent reste protégé.</p>
-              </div>
+          </div>
           <div class="lp-cta__actions">
             <a class="lp-btn lp-btn--white" routerLink="/register">Créer un compte</a>
             <a class="lp-btn lp-btn--ghost-dark" routerLink="/login">Se connecter</a>
@@ -456,6 +456,9 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
             <div>
               <h4>Ressources</h4>
               <a routerLink="/help">Centre d'aide</a>
+              <a routerLink="/security">Sécurité & confidentialité</a>
+              <a routerLink="/privacy">Confidentialité</a>
+              <a routerLink="/terms">Conditions d'utilisation</a>
               <a href="/#missions" (click)="scrollToSection('missions', $event)">Missions ouvertes</a>
               <a href="/#taskers" (click)="scrollToSection('taskers', $event)">Prestataires</a>
             </div>
@@ -479,9 +482,16 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
 
     .lp {
       --lp-max: 1180px;
-      font-family: var(--font-sans);
+      --lp-display: 'Syne', 'Segoe UI', sans-serif;
+      --lp-body: 'DM Sans', 'Segoe UI', sans-serif;
+      --lp-ink: #0B1B3F;
+      --lp-ink-soft: #13254D;
+      --lp-canvas: #EDEFF3;
+      --lp-paper: #F7F8FA;
+      --lp-accent: #2F6BFF;
+      font-family: var(--lp-body);
       color: var(--bt-text);
-      background: #fff;
+      background: var(--lp-canvas);
       overflow-x: hidden;
     }
 
@@ -502,7 +512,12 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
       &:hover { background: var(--bt-surface-sunken); } }
     .lp-btn--white { background: #fff; color: var(--bt-navy-900) !important; &:hover { background: #E8EFFF; } }
     .lp-btn--ghost-dark { border-color: rgba(255, 255, 255, 0.24); color: #fff !important; &:hover { background: rgba(255, 255, 255, 0.08); } }
+    .lp-btn--ghost-light {
+      background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.35); color: #fff !important; backdrop-filter: blur(8px);
+      &:hover { background: rgba(255, 255, 255, 0.2); }
+    }
     .lp-btn--sm { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+    .lp-btn--lg { height: 48px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
     .lp-btn--block { width: 100%; }
 
     .lp-link { border: none; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--bt-blue-strong); cursor: pointer;
@@ -547,141 +562,213 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
       &:hover { background: var(--bt-surface-sunken); }
       &.is-danger { color: var(--bt-danger-strong); mat-icon { color: var(--bt-danger); } } }
 
-    /* Hero */
+    /* Hero plein écran */
     .lp-hero {
-      position: relative; padding: 72px 0 88px; overflow: hidden;
+      position: relative; min-height: min(100vh, 860px); display: flex; align-items: flex-end;
+      padding: 0 0 72px; overflow: hidden; color: #fff; background: #0B1B3F;
+    }
+    .lp-hero__media { position: absolute; inset: 0; overflow: hidden; }
+    .lp-hero__photo {
+      width: 100%; height: 100%; object-fit: cover; object-position: 55% 40%;
+      transform: scale(1.08); animation: lpKenBurns 22s ease-in-out infinite alternate;
+    }
+    .lp-hero__veil {
+      position: absolute; inset: 0;
       background:
-        radial-gradient(900px 420px at 85% 0%, rgba(47, 107, 255, 0.10), transparent 60%),
-        linear-gradient(180deg, #FFFFFF 0%, #F7F8FA 100%);
-      border-bottom: 1px solid var(--bt-border);
+        linear-gradient(105deg, rgba(8, 16, 36, 0.88) 0%, rgba(8, 16, 36, 0.62) 42%, rgba(8, 16, 36, 0.28) 72%, rgba(8, 16, 36, 0.45) 100%),
+        linear-gradient(180deg, rgba(8, 16, 36, 0.35) 0%, transparent 28%, rgba(8, 16, 36, 0.55) 100%);
     }
-    .lp-hero::before {
-      content: ''; position: absolute; inset: 0; pointer-events: none;
-      background-image: linear-gradient(rgba(16, 24, 40, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(16, 24, 40, 0.04) 1px, transparent 1px);
-      background-size: 40px 40px;
-      mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+    .lp-hero__inner { position: relative; z-index: 1; width: 100%; padding-top: 120px; }
+    .lp-hero__copy {
+      max-width: 640px;
+      animation: lpRise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .lp-hero__inner { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-
-    .lp-pill {
-      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 10px; border-radius: 999px;
-      background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
-      font-size: 12.5px; font-weight: 500; color: var(--bt-text);
-    }
-    .lp-pill__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--bt-success); box-shadow: 0 0 0 3px #D1FADF; }
-
     .lp-hero h1 {
-      margin: 20px 0 0; font-size: clamp(2.25rem, 4.4vw, 3.5rem); line-height: 1.06; font-weight: 650;
-      letter-spacing: -0.04em; color: var(--bt-navy-900); max-width: 14ch;
+      margin: 0; font-family: var(--lp-display);
+      font-size: clamp(1.95rem, 4.4vw, 3.25rem); line-height: 1.08; font-weight: 700;
+      letter-spacing: -0.035em; color: #fff; max-width: 16ch;
+      text-wrap: balance;
     }
-    .lp-lead { margin: 18px 0 0; font-size: 17px; line-height: 1.6; color: var(--bt-muted); max-width: 52ch; }
-
+    .lp-lead {
+      margin: 18px 0 0; font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, 0.78); max-width: 46ch;
+    }
+    .lp-hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
     .lp-search {
-      display: flex; align-items: center; gap: 8px; margin-top: 28px; padding: 6px 6px 6px 14px; max-width: 520px;
-      background: #fff; border: 1px solid var(--bt-border-strong); border-radius: 12px; box-shadow: var(--bt-shadow-card);
-      mat-icon { color: var(--bt-subtle); font-size: 20px; width: 20px; height: 20px; }
+      display: flex; align-items: center; gap: 8px; margin-top: 22px; padding: 6px 6px 6px 14px; max-width: 520px;
+      background: rgba(255, 255, 255, 0.96); border: 1px solid transparent; border-radius: 14px;
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+      mat-icon { color: #94a3b8; font-size: 20px; width: 20px; height: 20px; }
       input { flex: 1; min-width: 0; border: none; outline: none; font: inherit; font-size: 15px; color: var(--bt-ink); background: transparent; }
-      input::placeholder { color: var(--bt-subtle); }
-      &:focus-within { border-color: var(--bt-blue); box-shadow: var(--bt-ring), var(--bt-shadow-card); }
+      input::placeholder { color: #94a3b8; }
+      &:focus-within { box-shadow: var(--bt-ring), 0 18px 40px -18px rgba(0, 0, 0, 0.45); }
+    }
+    .lp-hero__scroll {
+      position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 2;
+      width: 26px; height: 42px; border: 1.5px solid rgba(255, 255, 255, 0.45); border-radius: 16px;
+      display: flex; justify-content: center; padding-top: 8px; text-decoration: none;
+      span {
+        width: 4px; height: 8px; border-radius: 4px; background: #fff;
+        animation: lpScrollDot 1.6s ease-in-out infinite;
+      }
+    }
+    @keyframes lpKenBurns {
+      from { transform: scale(1.08) translate3d(0, 0, 0); }
+      to { transform: scale(1.16) translate3d(-2%, -1.5%, 0); }
+    }
+    @keyframes lpRise {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes lpScrollDot {
+      0% { opacity: 0.3; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(10px); }
+      100% { opacity: 0.3; transform: translateY(18px); }
     }
 
-    .lp-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--bt-subtle);
-      button { border: 1px solid var(--bt-border); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12.5px; color: var(--bt-text); cursor: pointer;
-        &:hover { border-color: var(--bt-border-strong); color: var(--bt-ink); } } }
-
-    .lp-stats { display: flex; gap: 32px; margin: 36px 0 0; padding-top: 24px; border-top: 1px solid var(--bt-border); max-width: 520px;
-      div { min-width: 0; }
-      dt { font-size: 12.5px; color: var(--bt-muted); }
-      dd { margin: 2px 0 0; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; color: var(--bt-navy-900); font-variant-numeric: tabular-nums; } }
-
-    /* Aperçu produit */
-    .lp-preview { position: relative; }
-    .lp-window {
-      background: #fff; border: 1px solid var(--bt-border); border-radius: 16px; overflow: hidden;
-      box-shadow: 0 30px 60px -20px rgba(11, 27, 63, 0.25), 0 12px 24px -12px rgba(16, 24, 40, 0.12);
+    /* Pont après le hero (même encre que le hero) */
+    .lp-bridge {
+      position: relative; z-index: 1; margin-top: -1px;
+      background:
+        radial-gradient(700px 220px at 80% 0%, rgba(47, 107, 255, 0.22), transparent 55%),
+        linear-gradient(180deg, #0B1B3F 0%, #13254D 100%);
+      color: #fff; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .lp-window__bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--bt-border); background: #FAFBFC;
-      i { width: 9px; height: 9px; border-radius: 50%; background: #E2E5EB; }
-      span { margin-left: 10px; font-size: 11.5px; color: var(--bt-subtle); } }
-    .lp-window__body { padding: 18px; display: grid; gap: 12px; background: var(--bt-bg); }
-
-    .pv-card, .pv-escrow, .pv-live { background: #fff; border: 1px solid var(--bt-border); border-radius: 12px; padding: 14px; }
-    .pv-row { display: flex; align-items: center; gap: 12px; }
-    .pv-thumb { width: 38px; height: 38px; border-radius: 10px; background: #FFF7ED; color: #EA580C; display: inline-flex; align-items: center; justify-content: center;
-      mat-icon { font-size: 20px; width: 20px; height: 20px; } }
-    .pv-title { flex: 1; min-width: 0; strong { display: block; font-size: 13.5px; color: var(--bt-ink); } small { font-size: 12px; color: var(--bt-muted); } }
-    .pv-badge { padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
-    .pv-badge--info { background: var(--bt-blue-soft); color: var(--bt-blue-strong); }
-    .pv-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 12px;
-      i { height: 4px; border-radius: 999px; background: #EEF0F3; }
-      i.done { background: var(--bt-success); } i.cur { background: var(--bt-blue); } }
-
-    .pv-escrow__head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--bt-ink); margin-bottom: 10px;
-      mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--bt-navy-900); } }
-    .pv-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 6px;
-      > mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--bt-subtle); } }
-    .pv-node { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--bt-border); background: var(--bt-bg);
-      span { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bt-subtle); }
-      strong { display: block; font-size: 13.5px; color: var(--bt-ink); font-variant-numeric: tabular-nums; }
-      &.done { background: var(--bt-success-soft); border-color: var(--bt-success-border); strong { color: var(--bt-success-strong); } }
-      &.active { background: var(--bt-navy-900); border-color: var(--bt-navy-900); span { color: rgba(255, 255, 255, 0.6); } strong { color: #fff; } } }
-
-    .pv-live { display: flex; align-items: center; gap: 10px;
-      > div { flex: 1; min-width: 0; strong { display: block; font-size: 13px; color: var(--bt-ink); } small { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bt-muted); } } }
-    .pv-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--bt-navy-900); color: #fff; font-size: 11px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; }
-    .pv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bt-success); }
-    .pv-rating { display: inline-flex; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--bt-ink);
-      mat-icon { font-size: 14px; width: 14px; height: 14px; color: var(--bt-warning); } }
-
-    .lp-float {
-      position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
-      background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-pop);
-      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-success); }
-      strong { display: block; font-size: 12.5px; color: var(--bt-ink); }
-      small { font-size: 11.5px; color: var(--bt-muted); }
+    .lp-bridge__trust {
+      list-style: none; margin: 0; padding: 22px 0 18px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px;
+      li {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: 13.5px; font-weight: 500; color: rgba(255, 255, 255, 0.78);
+      }
+      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #8FB0FF; }
     }
-    .lp-float--a { right: 28px; top: -22px; }
-    .lp-float--b { right: -20px; bottom: -22px; mat-icon { color: var(--bt-navy-900); } }
+    .lp-bridge__stats {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      padding: 18px 0 26px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+      div {
+        text-align: center; padding: 10px 12px; border-radius: 14px;
+        background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      strong {
+        display: block; font-family: var(--lp-display); font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+        font-weight: 700; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums;
+      }
+      span { font-size: 12.5px; color: rgba(255, 255, 255, 0.62); }
+    }
 
-    /* Bande de garanties */
-    .lp-trust { border-bottom: 1px solid var(--bt-border); background: #fff; }
-    .lp-trust__inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 18px; padding-bottom: 18px;
-      span { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; color: var(--bt-muted); }
-      mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--bt-navy-700); } }
+    /* Galerie horizontale */
+    .lp-scenes {
+      padding: 48px 0 28px; overflow: hidden;
+      background: linear-gradient(180deg, #13254D 0%, #1a2f5c 28%, var(--lp-canvas) 72%);
+    }
+    .lp-scenes__intro {
+      margin-bottom: 22px;
+      h2 {
+        margin: 8px 0 0; font-family: var(--lp-display); color: #fff;
+        font-size: clamp(1.45rem, 2.4vw, 2rem); font-weight: 700; letter-spacing: -0.03em;
+        max-width: 22ch;
+      }
+    }
+    .lp-scenes__track {
+      display: flex; gap: 14px; width: max-content;
+      padding: 0 24px 12px;
+      animation: lpMarquee 42s linear infinite;
+      &:hover { animation-play-state: paused; }
+    }
+    .lp-scene {
+      position: relative; margin: 0; width: 260px; height: 180px; flex-shrink: 0;
+      border-radius: 16px; overflow: hidden; cursor: pointer;
+      box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms ease; }
+      figcaption {
+        position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 14px 12px;
+        background: linear-gradient(transparent, rgba(8, 16, 36, 0.88));
+        color: #fff; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;
+      }
+      &:hover img, &:focus-visible img { transform: scale(1.06); }
+      &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
+    }
+    @keyframes lpMarquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
 
     /* Sections */
-    .lp-section { padding: 88px 0; }
-    .lp-section--muted { background: var(--bt-bg); border-top: 1px solid var(--bt-border); border-bottom: 1px solid var(--bt-border); }
+    .lp-section { padding: 88px 0; background: var(--lp-paper); }
+    .lp-section--muted {
+      background: var(--lp-canvas);
+      border-top: 1px solid rgba(11, 27, 63, 0.06);
+      border-bottom: 1px solid rgba(11, 27, 63, 0.06);
+    }
+    .lp-section--ink {
+      background:
+        radial-gradient(900px 360px at 10% 0%, rgba(47, 107, 255, 0.18), transparent 55%),
+        linear-gradient(165deg, #0B1B3F 0%, #13254D 55%, #0F1F46 100%);
+      color: #fff; border: none;
+    }
 
     .lp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 36px;
-      h2 { margin: 6px 0 0; font-size: clamp(1.6rem, 2.6vw, 2.25rem); line-height: 1.15; font-weight: 650; letter-spacing: -0.03em; color: var(--bt-navy-900); max-width: 20ch; }
+      h2 {
+        margin: 6px 0 0; font-family: var(--lp-display);
+        font-size: clamp(1.6rem, 2.6vw, 2.35rem); line-height: 1.12; font-weight: 700;
+        letter-spacing: -0.035em; color: var(--lp-ink); max-width: 20ch;
+      }
       > p { margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.6; color: var(--bt-muted); } }
     .lp-head--center { justify-content: center; text-align: center; h2 { max-width: none; } }
-    .lp-eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bt-blue-strong); }
+    .lp-head--on-ink {
+      h2 { color: #fff; }
+      > p { color: rgba(255, 255, 255, 0.7); }
+    }
+    .lp-eyebrow { font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lp-accent); }
+    .lp-eyebrow--light { color: #8FB0FF; }
     .lp-empty { margin: 0; font-size: 14px; color: var(--bt-muted); a { color: var(--bt-blue-strong); } }
     .lp-more, .lp-center { display: flex; justify-content: center; margin-top: 32px; }
 
-    /* Services */
-    .lp-services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    /* Services illustrés */
+    .lp-services { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
     .lp-service {
-      display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; text-align: left; cursor: pointer;
-      background: #fff; border: 1px solid var(--bt-border); font: inherit; color: inherit;
-      transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease);
-      &:hover { border-color: var(--bt-border-strong); box-shadow: var(--bt-shadow-card); .lp-service__chev { color: var(--bt-ink); } }
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 16px; text-align: left; cursor: pointer;
+      background: #fff; border: 1px solid rgba(11, 27, 63, 0.08); font: inherit; color: inherit;
+      box-shadow: 0 10px 24px -20px rgba(11, 27, 63, 0.35);
+      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+      &:hover {
+        border-color: rgba(47, 107, 255, 0.35); box-shadow: 0 18px 36px -20px rgba(11, 27, 63, 0.35);
+        transform: translateY(-3px); .lp-service__chev { color: var(--lp-ink); }
+        .lp-service__visual img { transform: scale(1.08); }
+      }
     }
-    .lp-service__icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; background: var(--bt-blue-soft); color: var(--bt-navy-900);
-      display: inline-flex; align-items: center; justify-content: center; mat-icon { font-size: 20px; width: 20px; height: 20px; } }
-    .lp-service__body { flex: 1; min-width: 0; strong { display: block; font-size: 14px; font-weight: 600; color: var(--bt-ink); }
+    .lp-service__visual {
+      width: 68px; height: 68px; border-radius: 14px; flex-shrink: 0; overflow: hidden;
+      background: var(--svc-bg, var(--bt-blue-soft)); color: var(--lp-ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      img { width: 100%; height: 100%; object-fit: cover; transition: transform 420ms ease; }
+      mat-icon { font-size: 22px; width: 22px; height: 22px; }
+    }
+    .lp-service__body { flex: 1; min-width: 0; strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--lp-ink); }
       small { font-size: 12.5px; color: var(--bt-muted); } }
     .lp-service__chev { font-size: 18px; width: 18px; height: 18px; color: var(--bt-subtle); }
 
     /* Missions */
     .lp-missions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .lp-mission { display: flex; flex-direction: column; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
-      h3 { margin: 12px 0 0; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; color: var(--bt-ink); }
+    .lp-mission {
+      display: flex; flex-direction: column; padding: 0 0 18px; border-radius: 16px; overflow: hidden;
+      background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs);
+      transition: transform 180ms ease, box-shadow 180ms ease;
+      &:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -22px rgba(11, 27, 63, 0.3); }
+      .lp-mission__top, h3, ul, .lp-mission__foot { padding-left: 18px; padding-right: 18px; }
+      .lp-mission__top { padding-top: 14px; }
+      h3 { margin: 12px 0 0; font-size: 16px; font-weight: 650; line-height: 1.35; letter-spacing: -0.015em; color: var(--bt-ink); }
       ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
       li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--bt-muted); min-width: 0; }
       li mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--bt-subtle); flex-shrink: 0; } }
+    .lp-mission__cover {
+      height: 132px; background: var(--svc-bg, #EEF3FF); color: var(--bt-navy-900);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms ease; }
+      mat-icon { font-size: 36px; width: 36px; height: 36px; opacity: 0.7; }
+    }
+    .lp-mission:hover .lp-mission__cover img { transform: scale(1.05); }
     .lp-mission__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .lp-tag { padding: 2px 8px; border-radius: 6px; background: var(--bt-surface-sunken); border: 1px solid var(--bt-border); font-size: 12px; font-weight: 500; color: var(--bt-text); }
     .lp-mission__lock { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--bt-success-strong);
@@ -692,7 +779,13 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
 
     /* Prestataires */
     .lp-people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-    .lp-person { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs); }
+    .lp-person {
+      display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px;
+      background: #fff; border: 1px solid rgba(11, 27, 63, 0.08);
+      box-shadow: 0 12px 28px -22px rgba(11, 27, 63, 0.3);
+      transition: transform 180ms ease, box-shadow 180ms ease;
+      &:hover { transform: translateY(-3px); box-shadow: 0 18px 36px -20px rgba(11, 27, 63, 0.32); }
+    }
     .lp-person__head { display: flex; align-items: center; gap: 12px;
       > div { min-width: 0; }
       strong { display: flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: 600; color: var(--bt-ink); }
@@ -711,8 +804,10 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
     /* Entreprises */
     .lp-b2b { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 32px; align-items: start; }
     .lp-b2b__pitch {
-      padding: 28px; border-radius: 16px; color: #fff;
-      background: radial-gradient(480px 220px at 100% 0%, rgba(47, 107, 255, 0.35), transparent 60%), var(--bt-gradient);
+      padding: 28px; border-radius: 20px; color: #fff;
+      background:
+        radial-gradient(480px 220px at 100% 0%, rgba(47, 107, 255, 0.35), transparent 60%),
+        linear-gradient(160deg, #0B1B3F 0%, #1D3466 100%);
       ul { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 18px; }
       li { display: flex; gap: 12px; }
       mat-icon { font-size: 20px; width: 20px; height: 20px; color: #7FA6FF; flex-shrink: 0; margin-top: 2px; }
@@ -735,41 +830,89 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
       small { font-size: 12.5px; color: var(--bt-muted); } }
 
     /* Fonctionnalités */
-    .lp-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--bt-border); border-radius: 16px; overflow: hidden; background: #fff;
-      article { padding: 28px; border-right: 1px solid var(--bt-border); border-bottom: 1px solid var(--bt-border); }
-      article:nth-child(3n) { border-right: none; }
-      article:nth-last-child(-n + 3) { border-bottom: none; }
-      mat-icon { font-size: 22px; width: 22px; height: 22px; color: var(--bt-blue); }
-      h3 { margin: 14px 0 0; font-size: 16px; font-weight: 600; color: var(--bt-ink); }
-      p { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--bt-muted); } }
+    .lp-features {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+      article {
+        padding: 24px; border-radius: 18px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(8px);
+        transition: transform 200ms ease, background 200ms ease, border-color 200ms ease;
+        animation: lpRise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: calc(var(--i, 0) * 60ms);
+        &:hover { transform: translateY(-3px); background: rgba(255, 255, 255, 0.08); border-color: rgba(143, 176, 255, 0.35); }
+      }
+      h3 { margin: 14px 0 0; font-family: var(--lp-display); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+      p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: rgba(255, 255, 255, 0.68); }
+    }
+    .lp-features__icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(47, 107, 255, 0.18); border: 1px solid rgba(143, 176, 255, 0.25);
+      mat-icon { font-size: 22px; width: 22px; height: 22px; color: #8FB0FF; }
+    }
 
     /* Fonctionnement */
-    .lp-tabs { display: flex; justify-content: center; gap: 2px; width: max-content; margin: 0 auto 36px; padding: 3px; border-radius: 10px;
-      background: #fff; border: 1px solid var(--bt-border);
-      button { padding: 7px 16px; border-radius: 7px; border: none; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--bt-muted); cursor: pointer;
-        &.is-active { background: var(--bt-navy-900); color: #fff; } } }
-    .lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: none;
-      li { position: relative; padding: 22px; border-radius: 14px; background: #fff; border: 1px solid var(--bt-border); }
-      h3 { margin: 14px 0 0; font-size: 15.5px; font-weight: 600; color: var(--bt-ink); }
-      p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--bt-muted); } }
-    .lp-steps__num { width: 28px; height: 28px; border-radius: 8px; background: var(--bt-blue-soft); color: var(--bt-blue-strong);
-      display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 650; }
+    .lp-tabs {
+      display: flex; justify-content: center; gap: 4px; width: max-content; margin: 0 auto 36px; padding: 4px;
+      border-radius: 14px; background: rgba(11, 27, 63, 0.06); border: 1px solid rgba(11, 27, 63, 0.08);
+      button {
+        padding: 9px 18px; border-radius: 10px; border: none; background: none;
+        font: inherit; font-size: 14px; font-weight: 600; color: var(--bt-muted); cursor: pointer;
+        transition: background 160ms ease, color 160ms ease;
+        &.is-active { background: var(--lp-ink); color: #fff; box-shadow: 0 8px 18px -10px rgba(11, 27, 63, 0.5); }
+      }
+    }
+    .lp-steps {
+      list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+      li {
+        position: relative; padding: 24px; border-radius: 18px; background: #fff;
+        border: 1px solid rgba(11, 27, 63, 0.08); box-shadow: 0 12px 28px -22px rgba(11, 27, 63, 0.35);
+      }
+      h3 { margin: 14px 0 0; font-family: var(--lp-display); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; color: var(--lp-ink); }
+      p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--bt-muted); }
+    }
+    .lp-steps__num {
+      width: 30px; height: 30px; border-radius: 10px; background: var(--lp-ink); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+    }
 
     /* CTA */
-    .lp-cta { padding: 64px 0; color: #fff; background: radial-gradient(700px 300px at 90% 0%, rgba(47, 107, 255, 0.35), transparent 60%), var(--bt-gradient); }
-    .lp-cta__inner { display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap;
-      h2 { margin: 0; font-size: clamp(1.6rem, 2.8vw, 2.25rem); font-weight: 650; letter-spacing: -0.03em; color: #fff; }
-      p { margin: 8px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.72); max-width: 52ch; } }
+    .lp-cta {
+      position: relative; padding: 88px 0; color: #fff; overflow: hidden; background: #0B1B3F;
+    }
+    .lp-cta__media { position: absolute; inset: 0; }
+    .lp-cta__media img { width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+    .lp-cta__veil {
+      position: absolute; inset: 0;
+      background: linear-gradient(100deg, rgba(8, 16, 36, 0.92) 0%, rgba(8, 16, 36, 0.72) 55%, rgba(29, 52, 102, 0.65) 100%);
+    }
+    .lp-cta__inner {
+      position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 32px; flex-wrap: wrap;
+      h2 {
+        margin: 0; font-family: var(--lp-display);
+        font-size: clamp(1.7rem, 2.8vw, 2.4rem); font-weight: 700; letter-spacing: -0.035em; color: #fff;
+      }
+      p { margin: 8px 0 0; font-size: 15px; color: rgba(255, 255, 255, 0.78); max-width: 52ch; }
+    }
     .lp-cta__actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
     /* Footer */
-    .lp-footer { padding: 56px 0 28px; background: #fff; border-top: 1px solid var(--bt-border); }
+    .lp-footer {
+      padding: 64px 0 28px; color: rgba(255, 255, 255, 0.72);
+      background: linear-gradient(180deg, #0F1F46 0%, #0B1B3F 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
     .lp-footer__grid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px;
-      h4 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--bt-ink); }
-      a:not(.lp-brand) { display: block; margin-bottom: 8px; font-size: 13.5px; color: var(--bt-muted); text-decoration: none; &:hover { color: var(--bt-ink); } } }
-    .lp-footer__brand p { margin: 12px 0 0; max-width: 34ch; font-size: 13.5px; line-height: 1.6; color: var(--bt-muted); }
-    .lp-footer__bottom { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 40px; padding-top: 20px;
-      border-top: 1px solid var(--bt-border); font-size: 12.5px; color: var(--bt-subtle); }
+      h4 { margin: 0 0 12px; font-size: 13px; font-weight: 650; color: #fff; }
+      a:not(.lp-brand) { display: block; margin-bottom: 8px; font-size: 13.5px; color: rgba(255, 255, 255, 0.62); text-decoration: none; &:hover { color: #fff; } }
+      .lp-brand { color: #fff; }
+    }
+    .lp-footer__brand p { margin: 12px 0 0; max-width: 34ch; font-size: 13.5px; line-height: 1.6; color: rgba(255, 255, 255, 0.62); }
+    .lp-footer__bottom {
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 40px; padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12.5px; color: rgba(255, 255, 255, 0.45);
+    }
 
     /* ---------- En-tête flottant (mise en page d'origine) ---------- */
     .gg-navbar {
@@ -782,12 +925,32 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
       transition: background 0.3s ease, box-shadow 0.3s ease, padding 0.3s ease;
       background: transparent;
 
+      .logo-text { color: #fff; }
+      .nav-menu-btn {
+        border-color: rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        .chevron { color: rgba(255, 255, 255, 0.7); }
+        &:hover { border-color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.2); color: #fff; }
+      }
+      .avatar-btn { border-color: rgba(255, 255, 255, 0.45); }
+
       &.scrolled {
-        background: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.9);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
         box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
         padding: 0.85rem 5%;
+
+        .logo-text { color: var(--bt-navy-900); }
+        .nav-menu-btn {
+          border-color: rgba(15, 23, 42, 0.1);
+          background: rgba(255, 255, 255, 0.75);
+          color: #334155;
+          .chevron { color: #94a3b8; }
+          &:hover { border-color: var(--bt-blue-border); color: var(--bt-blue-strong); background: #fff; }
+        }
+        .avatar-btn { border-color: var(--bt-border); }
       }
     }
 
@@ -817,14 +980,16 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
     }
 
     .logo-text {
+      font-family: var(--lp-display);
       font-size: 1.4rem;
       font-weight: 800;
       letter-spacing: -0.03em;
       color: var(--bt-navy-900);
       text-decoration: none;
+      transition: color 0.2s ease;
     }
 
-    .logo-text:hover { color: var(--bt-blue-strong); }
+    .gg-navbar.scrolled .logo-text:hover { color: var(--bt-blue-strong); }
 
     .nav-right {
       display: flex;
@@ -1008,14 +1173,10 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
       &:hover { background-color: var(--bt-blue-hover) !important; }
     }
 
-    /* Le contenu démarre sous l'en-tête fixe */
-    .lp-hero { padding-top: 132px; }
-
     @media (max-width: 640px) {
       .gg-navbar { padding: 0.85rem 4%; }
       .logo-text { font-size: 1.2rem; }
       .nav-menu-btn span { display: none; }
-      .lp-hero { padding-top: 104px; }
     }
 
     /* Responsive */
@@ -1027,40 +1188,44 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
         a { padding: 10px 0; font-size: 15px; font-weight: 500; color: var(--bt-ink); text-decoration: none; border-bottom: 1px solid var(--bt-border); }
         a:last-child { border-bottom: none; }
       }
-      .lp-hero__inner { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+      .lp-hero { min-height: min(100svh, 760px); padding-bottom: 64px; }
       .lp-hero h1 { max-width: 18ch; }
-      .lp-preview { max-width: 560px; }
       .lp-services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lp-missions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lp-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lp-b2b { grid-template-columns: minmax(0, 1fr); }
-      .lp-features { grid-template-columns: repeat(2, minmax(0, 1fr));
-        article:nth-child(3n) { border-right: 1px solid var(--bt-border); }
-        article:nth-child(2n) { border-right: none; }
-        article:nth-last-child(-n + 3) { border-bottom: 1px solid var(--bt-border); }
-        article:nth-last-child(-n + 2) { border-bottom: none; } }
+      .lp-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lp-head { flex-direction: column; align-items: flex-start; gap: 12px; }
       .lp-head--center { align-items: center; }
+      .lp-scene { width: 220px; height: 150px; }
     }
 
     @media (max-width: 640px) {
       .lp-wrap { padding: 0 16px; }
       .lp-hide-sm { display: none !important; }
-      .lp-hero { padding: 104px 0 64px; }
+      .lp-hero { min-height: 100svh; padding-bottom: 56px; align-items: center; }
+      .lp-hero__inner { padding-top: 96px; }
       .lp-lead { font-size: 15.5px; }
+      .lp-hero__cta { flex-direction: column; align-items: stretch; }
+      .lp-hero__cta .lp-btn { width: 100%; }
       .lp-search { flex-wrap: wrap; padding: 8px; mat-icon { display: none; } input { flex: 1 1 100%; padding: 6px 4px; } .lp-btn { width: 100%; } }
-      .lp-stats { gap: 20px; dd { font-size: 22px; } }
-      .lp-float { display: none; }
-      .pv-flow { grid-template-columns: 1fr; > mat-icon { transform: rotate(90deg); justify-self: center; } }
+      .lp-hero__scroll { display: none; }
+      .lp-bridge__trust { justify-content: flex-start; }
+      .lp-bridge__stats { grid-template-columns: 1fr; }
+      .lp-scenes { padding-top: 36px; }
+      .lp-scenes__track { padding-left: 16px; animation-duration: 36s; }
       .lp-section { padding: 56px 0; }
-      .lp-services, .lp-missions, .lp-people, .lp-steps { grid-template-columns: minmax(0, 1fr); }
-      .lp-features { grid-template-columns: minmax(0, 1fr);
-        article { border-right: none !important; border-bottom: 1px solid var(--bt-border) !important; }
-        article:last-child { border-bottom: none !important; } }
+      .lp-services, .lp-missions, .lp-people, .lp-steps, .lp-features { grid-template-columns: minmax(0, 1fr); }
       .lp-tabs { width: 100%; button { flex: 1; padding: 7px 8px; } }
       .lp-footer__grid { grid-template-columns: 1fr 1fr; }
       .lp-footer__brand { grid-column: 1 / -1; }
+      .lp-cta { padding: 64px 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lp-hero__photo, .lp-scenes__track, .lp-hero__copy, .lp-hero__scroll span { animation: none !important; }
+      .lp-hero__photo { transform: none; }
     }
   `]
 })
@@ -1088,6 +1253,27 @@ export class LandingComponent implements OnInit, OnDestroy {
     { src: '/assets/images/carousel/reparation.webp', title: 'Réparation', query: 'Réparation' },
   ];
 
+  /** Bandeau illustré (doublé pour le défilement continu). */
+  readonly missionScenes = [
+    { src: 'assets/images/landing/hero-mission.jpg', title: 'Livraison express', query: 'Livraison' },
+    { src: 'assets/images/landing/scene-repair.jpg', title: 'Réparation & maintenance', query: 'Réparation' },
+    { src: 'assets/images/landing/scene-home.jpg', title: 'Aide à domicile', query: 'Aide ménagère' },
+    { src: 'assets/images/carousel/demenagement.webp', title: 'Déménagement', query: 'Déménagement' },
+    { src: 'assets/images/carousel/coursesetachats.webp', title: 'Courses & achats', query: 'Courses' },
+    { src: 'assets/images/carousel/jardinage.webp', title: 'Jardinage', query: 'Jardinage' },
+    { src: 'assets/images/carousel/gardiennage.webp', title: 'Gardiennage', query: 'Gardiennage' },
+    { src: 'assets/images/carousel/livraisonmedicale.webp', title: 'Livraison médicale', query: 'Livraison médicale' },
+    // doublon pour boucle fluide
+    { src: 'assets/images/landing/hero-mission.jpg', title: 'Livraison express', query: 'Livraison' },
+    { src: 'assets/images/landing/scene-repair.jpg', title: 'Réparation & maintenance', query: 'Réparation' },
+    { src: 'assets/images/landing/scene-home.jpg', title: 'Aide à domicile', query: 'Aide ménagère' },
+    { src: 'assets/images/carousel/demenagement.webp', title: 'Déménagement', query: 'Déménagement' },
+    { src: 'assets/images/carousel/coursesetachats.webp', title: 'Courses & achats', query: 'Courses' },
+    { src: 'assets/images/carousel/jardinage.webp', title: 'Jardinage', query: 'Jardinage' },
+    { src: 'assets/images/carousel/gardiennage.webp', title: 'Gardiennage', query: 'Gardiennage' },
+    { src: 'assets/images/carousel/livraisonmedicale.webp', title: 'Livraison médicale', query: 'Livraison médicale' },
+  ];
+
   heroSlides = [...this.defaultHeroSlides];
 
   carouselIndex = 0;
@@ -1105,6 +1291,15 @@ export class LandingComponent implements OnInit, OnDestroy {
   menuOpen = false;
   profileOpen = false;
   howItWorksTab: 'client' | 'provider' | 'enterprise' = 'client';
+
+  readonly platformFeatures = [
+    { icon: 'lock', title: 'Escrow', text: 'Le paiement est bloqué à la publication et versé uniquement après validation des preuves.' },
+    { icon: 'shield', title: 'Caution prestataire', text: 'Sur les missions sensibles, une caution est déposée puis restituée en fin d’intervention.' },
+    { icon: 'near_me', title: 'Suivi en direct', text: 'Position, progression et notifications à chaque étape clé de la mission.' },
+    { icon: 'workspace_premium', title: 'Réputation calculée', text: 'Score basé sur la qualité, la ponctualité et la fiabilité observées.' },
+    { icon: 'gavel', title: 'Litiges encadrés', text: 'En cas de désaccord, les fonds restent gelés jusqu’à la décision.' },
+    { icon: 'link', title: 'Traçabilité', text: 'Les étapes clés peuvent être ancrées sur la blockchain comme preuve horodatée.' },
+  ];
 
   readonly clientSteps = [
     { icon: 'edit_note', title: 'Créez votre mission', description: 'Décrivez le besoin, le lieu, le budget et la date limite. Payez via Mobile Money (Orange, Moov).' },
@@ -1142,6 +1337,26 @@ export class LandingComponent implements OnInit, OnDestroy {
 
   catIcon(service: LandingCategory): string {
     return categoryVisual(service.name, service.slug).icon;
+  }
+
+  catImage(service: LandingCategory): string | undefined {
+    return categoryVisual(service.name, service.slug).image;
+  }
+
+  catBg(service: LandingCategory): string {
+    return categoryVisual(service.name, service.slug).bg;
+  }
+
+  missionImage(mission: LandingMission): string | undefined {
+    return categoryVisual(mission.category_name, mission.title).image;
+  }
+
+  missionIcon(mission: LandingMission): string {
+    return categoryVisual(mission.category_name, mission.title).icon;
+  }
+
+  missionBg(mission: LandingMission): string {
+    return categoryVisual(mission.category_name, mission.title).bg;
   }
 
   ngOnDestroy(): void {

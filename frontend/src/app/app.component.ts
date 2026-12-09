@@ -128,8 +128,8 @@ export class AppComponent implements OnInit {
    * Header global uniquement sur les espaces connectés (évite le double header
    * quand un hash type #/taskers laisse un path inconnu tout en affichant la landing).
    */
-  private headerRoutes = ['/client', '/provider', '/enterprise', '/admin', '/help', '/providers'];
-  private sidebarRoutes = ['/client', '/provider', '/enterprise', '/admin', '/help'];
+  private headerRoutes = ['/client', '/provider', '/enterprise', '/admin', '/help', '/security', '/privacy', '/terms', '/providers'];
+  private sidebarRoutes = ['/client', '/provider', '/enterprise', '/admin', '/help', '/security', '/privacy', '/terms'];
 
   constructor(
     private router: Router,

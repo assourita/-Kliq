@@ -5,9 +5,9 @@ import type { MapUser } from '../api/map';
 import { GOOGLE_MAPS_API_KEY } from '../constants/config';
 
 const TYPE_COLORS: Record<string, string> = {
-  client: '#6C63FF',
-  provider: '#6C63FF',
-  enterprise: '#6C63FF',
+  client: '#2F6BFF',
+  provider: '#2F6BFF',
+  enterprise: '#2F6BFF',
 };
 
 export interface BlockTaskMapHandle {
@@ -66,7 +66,7 @@ function buildLeafletHtml(
     if (data.route && data.route.length >= 2) {
       const latlngs = data.route.map(function (p) { return [p.lat, p.lng]; });
       const line = L.polyline(latlngs, {
-        color: '#6C63FF',
+        color: '#2F6BFF',
         weight: 5,
         opacity: 0.9,
         lineJoin: 'round',
@@ -77,7 +77,7 @@ function buildLeafletHtml(
 
     if (data.myLocation) {
       L.circleMarker([data.myLocation.lat, data.myLocation.lng], {
-        radius: 8, color: '#fff', weight: 3, fillColor: '#6C63FF', fillOpacity: 1
+        radius: 8, color: '#fff', weight: 3, fillColor: '#2F6BFF', fillOpacity: 1
       }).addTo(map).bindPopup('Vous');
     }
 
@@ -159,7 +159,7 @@ function buildGoogleHtml(payload: string, apiKey: string): string {
         map: map,
         suppressMarkers: true,
         polylineOptions: {
-          strokeColor: '#6C63FF',
+          strokeColor: '#2F6BFF',
           strokeWeight: 5,
           strokeOpacity: 0.9,
         },
@@ -177,7 +177,7 @@ function buildGoogleHtml(payload: string, apiKey: string): string {
             new google.maps.Polyline({
               path: data.route.map(function (p) { return { lat: p.lat, lng: p.lng }; }),
               geodesic: true,
-              strokeColor: '#6C63FF',
+              strokeColor: '#2F6BFF',
               strokeWeight: 5,
               strokeOpacity: 0.9,
               map: map,
@@ -193,7 +193,7 @@ function buildGoogleHtml(payload: string, apiKey: string): string {
         position: { lat: data.myLocation.lat, lng: data.myLocation.lng },
         map: map,
         title: 'Vous',
-        icon: pinIcon('#6C63FF', 'MOI'),
+        icon: pinIcon('#2F6BFF', 'MOI'),
         zIndex: 999,
       });
       bounds.extend(me.getPosition());
@@ -208,7 +208,7 @@ function buildGoogleHtml(payload: string, apiKey: string): string {
         position: { lat: m.latitude, lng: m.longitude },
         map: map,
         title: m.name,
-        icon: pinIcon(m.color || '#6C63FF', m.initials),
+        icon: pinIcon(m.color || '#2F6BFF', m.initials),
         zIndex: m.is_live ? 500 : 100,
       });
       window.btMarkers[m.id] = marker;
@@ -252,7 +252,7 @@ function buildMapHtml(
 ): string {
   const markers = users.map((u) => ({
     ...u,
-    color: TYPE_COLORS[u.user_type] || '#6C63FF',
+    color: TYPE_COLORS[u.user_type] || '#2F6BFF',
     initials: (u.name || u.first_name || '?').slice(0, 2).toUpperCase(),
     linked: !!u.mission_link,
   }));

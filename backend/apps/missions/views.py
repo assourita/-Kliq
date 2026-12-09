@@ -1086,7 +1086,10 @@ class MissionViewSet(viewsets.ModelViewSet):
 
         old_status = mission.status
         mission.status = Mission.Status.SUBMITTED
-        mission.save(update_fields=['status', 'updated_at'])
+        # Nouvelle soumission après correction
+        if mission.revision_requested:
+            mission.revision_requested = False
+        mission.save(update_fields=['status', 'revision_requested', 'updated_at'])
 
         checklist, _ = ProofChecklist.objects.get_or_create(mission=mission)
         if checklist.completion_percentage >= 100:

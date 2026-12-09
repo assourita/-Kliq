@@ -243,7 +243,10 @@ def update_employee_record(employee, **data):
             return ''
         return re.sub(r'[\s\-().]', '', str(value).strip())
 
-    allowed = {'first_name', 'last_name', 'email', 'phone', 'position', 'role', 'is_active', 'nina'}
+    allowed = {
+        'first_name', 'last_name', 'email', 'phone', 'position', 'role',
+        'is_active', 'nina', 'skills', 'is_available', 'pay_weight', 'pay_phone',
+    }
     for key, value in data.items():
         if key in allowed:
             if key == 'phone':

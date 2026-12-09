@@ -31,60 +31,162 @@ interface NavItem {
   exact?: boolean;
 }
 
-const HOME: NavItem = { label: 'Tableau de bord', href: '/(tabs)', match: '/', icon: 'grid-outline', exact: true };
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
 
-const CLIENT_NAV: NavItem[] = [
-  HOME,
-  { label: 'Mes missions créées', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
-  { label: 'Nouvelle mission', href: '/create-mission', match: '/create-mission', icon: 'add-circle-outline' },
-  { label: 'Attribuer une mission', href: '/providers', match: '/providers', icon: 'person-add-outline' },
-  { label: 'Sollicitations envoyées', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
-  { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
-  { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+const CLIENT_SECTIONS: NavSection[] = [
+  {
+    title: 'Accueil',
+    items: [
+      { label: 'Tableau de bord', href: '/(tabs)', match: '/', icon: 'grid-outline', exact: true },
+    ],
+  },
+  {
+    title: 'Missions',
+    items: [
+      { label: 'Mes missions', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
+      { label: 'Créer une mission', href: '/create-mission', match: '/create-mission', icon: 'add-circle-outline' },
+      { label: 'Attribuer un prestataire', href: '/providers', match: '/providers', icon: 'person-add-outline' },
+    ],
+  },
+  {
+    title: 'Marketplace',
+    items: [
+      { label: 'Catalogue services', href: '/explore', match: '/explore', icon: 'storefront-outline' },
+      { label: 'Négociations', href: '/negotiations', match: '/negotiations', icon: 'swap-horizontal-outline' },
+      { label: 'Sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
+    ],
+  },
+  {
+    title: 'Suivi & argent',
+    items: [
+      { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
+      { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
+      { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+    ],
+  },
+  {
+    title: 'Compte',
+    items: [
+      { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+      { label: 'Aide & Support', href: '/help', match: '/help', icon: 'help-circle-outline' },
+      { label: 'Sécurité & confidentialité', href: '/security', match: '/security', icon: 'shield-checkmark-outline' },
+    ],
+  },
 ];
 
-const PROVIDER_NAV: NavItem[] = [
-  HOME,
-  { label: 'Mes missions assignées', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
-  { label: 'Missions disponibles', href: '/(tabs)/available', match: '/available', icon: 'search-outline' },
-  { label: 'Mes entreprises', href: '/my-enterprises', match: '/my-enterprises', icon: 'business-outline' },
-  { label: 'Appels à candidature', href: '/appels', match: '/appels', icon: 'megaphone-outline' },
-  { label: 'Invitations', href: '/invitations', match: '/invitations', icon: 'mail-open-outline' },
-  { label: 'Mes sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
-  { label: 'Suivi GPS', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
-  { label: 'Mes revenus', href: '/earnings', match: '/earnings', icon: 'cash-outline' },
-  { label: 'Réputation', href: '/reputation', match: '/reputation', icon: 'star-outline' },
-  { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+const PROVIDER_SECTIONS: NavSection[] = [
+  {
+    title: 'Accueil',
+    items: [
+      { label: 'Tableau de bord', href: '/(tabs)', match: '/', icon: 'grid-outline', exact: true },
+    ],
+  },
+  {
+    title: 'Missions',
+    items: [
+      { label: 'Missions assignées', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
+      { label: 'Missions disponibles', href: '/(tabs)/available', match: '/available', icon: 'search-outline' },
+    ],
+  },
+  {
+    title: 'Marketplace',
+    items: [
+      { label: 'Mon catalogue', href: '/catalog', match: '/catalog', icon: 'storefront-outline' },
+      { label: 'Négociations', href: '/negotiations', match: '/negotiations', icon: 'swap-horizontal-outline' },
+      { label: 'Sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
+    ],
+  },
+  {
+    title: 'Emploi & réseau',
+    items: [
+      { label: 'Mes entreprises', href: '/my-enterprises', match: '/my-enterprises', icon: 'business-outline' },
+      { label: 'Appels à candidature', href: '/appels', match: '/appels', icon: 'megaphone-outline' },
+      { label: 'Invitations', href: '/invitations', match: '/invitations', icon: 'mail-open-outline' },
+    ],
+  },
+  {
+    title: 'Terrain & gains',
+    items: [
+      { label: 'Suivi GPS', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
+      { label: 'Mes revenus', href: '/earnings', match: '/earnings', icon: 'cash-outline' },
+      { label: 'Réputation', href: '/reputation', match: '/reputation', icon: 'star-outline' },
+      { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
+      { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+    ],
+  },
+  {
+    title: 'Compte',
+    items: [
+      { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+      { label: 'Aide & Support', href: '/help', match: '/help', icon: 'help-circle-outline' },
+      { label: 'Sécurité & confidentialité', href: '/security', match: '/security', icon: 'shield-checkmark-outline' },
+    ],
+  },
 ];
 
-const ENTERPRISE_NAV: NavItem[] = [
-  HOME,
-  { label: 'Missions', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
-  { label: 'Sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
-  { label: 'Attribuer un prestataire', href: '/providers', match: '/providers', icon: 'person-add-outline' },
-  { label: 'Employés', href: '/employees', match: '/employees', icon: 'people-outline' },
-  { label: 'Équipes', href: '/teams', match: '/teams', icon: 'git-network-outline' },
-  { label: 'Appels à candidature', href: '/enterprise-appels', match: '/enterprise-appels', icon: 'megaphone-outline' },
-  { label: 'Invitations', href: '/enterprise-invitations', match: '/enterprise-invitations', icon: 'mail-open-outline' },
-  { label: 'Affectations', href: '/assignments', match: '/assignments', icon: 'clipboard-outline' },
-  { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
-  { label: 'Finances', href: '/finances', match: '/finances', icon: 'wallet-outline' },
-  { label: 'Salaires', href: '/payroll', match: '/payroll', icon: 'cash-outline' },
-  { label: 'Analytics', href: '/analytics', match: '/analytics', icon: 'bar-chart-outline' },
-  { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
-  { label: 'Mon entreprise', href: '/enterprise-profile', match: '/enterprise-profile', icon: 'business-outline' },
-  { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+const ENTERPRISE_SECTIONS: NavSection[] = [
+  {
+    title: 'Accueil',
+    items: [
+      { label: 'Tableau de bord', href: '/(tabs)', match: '/', icon: 'grid-outline', exact: true },
+    ],
+  },
+  {
+    title: 'Missions',
+    items: [
+      { label: 'Missions', href: '/(tabs)/missions', match: '/missions', icon: 'briefcase-outline' },
+      { label: 'Catalogue services', href: '/explore', match: '/explore', icon: 'storefront-outline' },
+      { label: 'Négociations', href: '/negotiations', match: '/negotiations', icon: 'swap-horizontal-outline' },
+      { label: 'Sollicitations', href: '/solicitations', match: '/solicitations', icon: 'paper-plane-outline' },
+      { label: 'Attribuer un prestataire', href: '/providers', match: '/providers', icon: 'person-add-outline' },
+    ],
+  },
+  {
+    title: 'Organisation',
+    items: [
+      { label: 'Employés', href: '/employees', match: '/employees', icon: 'people-outline' },
+      { label: 'Équipes', href: '/teams', match: '/teams', icon: 'git-network-outline' },
+      { label: 'Affectations', href: '/assignments', match: '/assignments', icon: 'clipboard-outline' },
+      { label: 'Appels à candidature', href: '/enterprise-appels', match: '/enterprise-appels', icon: 'megaphone-outline' },
+      { label: 'Invitations', href: '/enterprise-invitations', match: '/enterprise-invitations', icon: 'mail-open-outline' },
+    ],
+  },
+  {
+    title: 'Ops & finance',
+    items: [
+      { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
+      { label: 'Finances', href: '/finances', match: '/finances', icon: 'wallet-outline' },
+      { label: 'Salaires', href: '/payroll', match: '/payroll', icon: 'cash-outline' },
+      { label: 'Analytics', href: '/analytics', match: '/analytics', icon: 'bar-chart-outline' },
+      { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
+      { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
+      { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+    ],
+  },
+  {
+    title: 'Compte',
+    items: [
+      { label: 'Mon entreprise', href: '/enterprise-profile', match: '/enterprise-profile', icon: 'business-outline' },
+      { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+      { label: 'Aide & Support', href: '/help', match: '/help', icon: 'help-circle-outline' },
+      { label: 'Sécurité & confidentialité', href: '/security', match: '/security', icon: 'shield-checkmark-outline' },
+    ],
+  },
 ];
 
-const ADMIN_NAV: NavItem[] = [
-  { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
-  { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+const ADMIN_SECTIONS: NavSection[] = [
+  {
+    title: 'Administration',
+    items: [
+      { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
+      { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
+      { label: 'Aide & Support', href: '/help', match: '/help', icon: 'help-circle-outline' },
+      { label: 'Sécurité & confidentialité', href: '/security', match: '/security', icon: 'shield-checkmark-outline' },
+    ],
+  },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -123,22 +225,22 @@ export function Sidebar() {
 
   if (!user) return null;
 
-  const navItems = activeRole === 'admin'
-    ? ADMIN_NAV
-    : activeRole === 'provider'
-      ? PROVIDER_NAV
-      : activeRole === 'enterprise'
-        ? ENTERPRISE_NAV
-        : CLIENT_NAV;
+  const sections =
+    activeRole === 'admin'
+      ? ADMIN_SECTIONS
+      : activeRole === 'provider'
+        ? PROVIDER_SECTIONS
+        : activeRole === 'enterprise'
+          ? ENTERPRISE_SECTIONS
+          : CLIENT_SECTIONS;
 
   const isActive = (item: NavItem) => {
     if (item.exact) return pathname === item.match || (item.match === '/' && pathname === '/(tabs)');
-    if (item.match === '/missions' && (pathname === '/create-mission' || pathname.includes('create-mission'))) {
-      return true;
-    }
     if (item.match === '/employees' && (pathname.includes('/employees') || pathname.includes('/employee/'))) {
       return true;
     }
+    if (item.match === '/payroll' && pathname.includes('/payroll')) return true;
+    if (item.match === '/my-enterprises' && pathname.includes('/my-enterprise')) return true;
     return pathname === item.match || pathname.startsWith(`${item.match}/`);
   };
 
@@ -197,28 +299,37 @@ export function Sidebar() {
             style={styles.nav}
             contentContainerStyle={{ paddingVertical: spacing.sm, paddingBottom: insets.bottom + spacing.lg }}
           >
-            {navItems.map((item) => {
-              const active = isActive(item);
-              return (
-                <Pressable
-                  key={item.href}
-                  onPress={() => go(item.href)}
-                  style={({ pressed }) => [styles.navItem, active && styles.navItemActive, pressed && { opacity: 0.75 }]}
-                >
-                  <View style={[styles.navIcon, active && styles.navIconActive]}>
-                    <Ionicons
-                      name={active ? (item.icon.replace('-outline', '') as IconName) : item.icon}
-                      size={18}
-                      color={active ? '#fff' : colors.primary}
-                    />
-                  </View>
-                  <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>
-                    {item.label}
-                  </Text>
-                  {active ? <View style={styles.activeDot} /> : null}
-                </Pressable>
-              );
-            })}
+            {sections.map((section) => (
+              <View key={section.title} style={styles.section}>
+                <Text style={styles.sectionTitle}>{section.title}</Text>
+                {section.items.map((item) => {
+                  const active = isActive(item);
+                  return (
+                    <Pressable
+                      key={`${section.title}-${item.href}`}
+                      onPress={() => go(item.href)}
+                      style={({ pressed }) => [
+                        styles.navItem,
+                        active && styles.navItemActive,
+                        pressed && { opacity: 0.75 },
+                      ]}
+                    >
+                      <View style={[styles.navIcon, active && styles.navIconActive]}>
+                        <Ionicons
+                          name={active ? (item.icon.replace('-outline', '') as IconName) : item.icon}
+                          size={18}
+                          color={active ? '#fff' : colors.primary}
+                        />
+                      </View>
+                      <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>
+                        {item.label}
+                      </Text>
+                      {active ? <View style={styles.activeDot} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
 
             <Pressable
               onPress={() => go('/help')}
@@ -240,7 +351,7 @@ export function Sidebar() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,16,48,0.5)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,27,63,0.48)' },
   panel: {
     backgroundColor: colors.surface,
     borderTopRightRadius: 28,
@@ -259,7 +370,7 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     top: -80,
     right: -70,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(47,107,255,0.22)',
   },
   headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -290,13 +401,24 @@ const styles = StyleSheet.create({
   rolePill: {
     alignSelf: 'flex-start',
     marginTop: 5,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(47,107,255,0.35)',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
   roleText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   nav: { flex: 1, paddingHorizontal: spacing.sm },
+  section: { marginBottom: spacing.sm },
+  sectionTitle: {
+    marginTop: spacing.sm,
+    marginBottom: 4,
+    marginHorizontal: 12,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.08,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+  },
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -311,13 +433,13 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 12,
-    backgroundColor: '#F5F3FF',
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   navIconActive: { backgroundColor: colors.primary },
   navLabel: { color: colors.text, fontWeight: '600', fontSize: 14, flex: 1 },
-  navLabelActive: { color: colors.primary, fontWeight: '800' },
+  navLabelActive: { color: colors.primaryDark, fontWeight: '800' },
   activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
   helpCard: {
     flexDirection: 'row',
@@ -327,7 +449,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: '#F7F6FC',
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
   },
   helpTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text },
   helpText: { fontSize: 11.5, color: colors.textMuted, marginTop: 1 },

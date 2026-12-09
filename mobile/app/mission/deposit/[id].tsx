@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontWeight: '700', color: colors.text, fontSize: 13, marginBottom: 7, marginTop: spacing.sm },
   input: {
     borderWidth: 1.5,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 13,
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
     backgroundColor: colors.surface,
   },
   opDot: { width: 10, height: 10, borderRadius: 5 },
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
   },
   consentRowOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   checkbox: {

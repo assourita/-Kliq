@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   apply: { marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0EFF6' },
   input: {
     borderWidth: 1.5,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,

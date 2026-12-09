@@ -260,13 +260,15 @@ class EmployeeListCreateView(generics.ListCreateAPIView):
         user = self.request.user
         enterprise = user.enterprise_profile
         data = serializer.validated_data
+        # email peut aussi venir du body brut (compat anciens clients)
+        email = (data.get('email') or self.request.data.get('email') or '').strip()
         from .enterprise_services import create_employee_account
         try:
             employee, temp_password = create_employee_account(
                 enterprise=enterprise,
                 first_name=data['first_name'],
                 last_name=data['last_name'],
-                email=data.get('email') or '',
+                email=email,
                 phone=data.get('phone') or '',
                 position=data.get('position') or '',
                 role=data.get('role') or 'agent',

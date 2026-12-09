@@ -91,7 +91,12 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
         </div>
       </main>
 
-      <bt-auth-aside></bt-auth-aside>
+      <bt-auth-aside
+        eyebrow="Activation"
+        image="assets/images/landing/scene-home.jpg"
+        title="Activez votre compte pour publier ou accepter des missions."
+        lead="La vérification email protège votre espace et sécurise vos paiements.">
+      </bt-auth-aside>
     </div>
   `,
   styles: [`:host { display: block; }`],

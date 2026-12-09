@@ -21,6 +21,7 @@ import { ProofService } from '../../../../core/services/proof.service';
 import { BlockchainService } from '../../../../core/services/blockchain.service';
 import { Web3Service } from '../../../../core/services/web3.service';
 import { PaymentMethodFlowService } from '../../../../core/services/payment-method-flow.service';
+import { OffersService } from '../../../../core/services/offers.service';
 import { ChatComponent } from '../../../../shared/components/chat/chat.component';
 import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking/gps-tracking.component';
 import { EscrowFlowComponent } from '../../../../shared/components/escrow-flow/escrow-flow.component';
@@ -41,73 +42,71 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
     ChatComponent, GpsTrackingComponent,
   ],
   template: `
-    <div class="page" *ngIf="!pageLoading; else loadingTpl">
+    <div class="pmd" *ngIf="!pageLoading; else loadingTpl">
       <ng-container *ngIf="mission">
-        <!-- Header -->
-        <div class="page-header">
-          <button mat-button class="back-btn" (click)="goBack()">
+        <header class="pmd-top">
+          <button type="button" class="pmd-back" (click)="goBack()">
             <mat-icon>arrow_back</mat-icon> Retour
           </button>
-          <div class="header-actions">
-            <button mat-stroked-button [routerLink]="availableMissionsLink" *ngIf="mission.status === 'funded'">
-              <mat-icon>search</mat-icon> Autres missions
-            </button>
-          </div>
-        </div>
+          <button type="button" class="pmd-ghost" [routerLink]="availableMissionsLink" *ngIf="mission.status === 'funded'">
+            <mat-icon>search</mat-icon> Autres missions
+          </button>
+        </header>
 
-        <!-- Hero -->
-        <div class="hero" [class]="'hero-' + mission.status">
-          <div class="hero-main">
-            <span class="hero-thumb">
+        <section class="pmd-hero" [class]="'hero-' + mission.status">
+          <div class="pmd-hero__main">
+            <span class="pmd-hero__thumb">
               <bt-mission-thumb [category]="mission.category?.name" [title]="mission.title" [size]="64"></bt-mission-thumb>
             </span>
-            <div class="hero-badges">
-              <span class="category-badge" *ngIf="mission.category">
-                <mat-icon>{{ mission.category.icon || 'category' }}</mat-icon>
-                {{ mission.category.name }}
-              </span>
-              <span class="status-badge" [class]="'status-' + mission.status">
-                <mat-icon>{{ statusIcon(mission.status) }}</mat-icon>
-                {{ statusLabel(mission.status) }}
-              </span>
-              <span class="priority-badge" *ngIf="mission.priority === 'urgent'">
-                <mat-icon>bolt</mat-icon> Urgent
-              </span>
-            </div>
-            <h1>{{ mission.title }}</h1>
-            <p class="hero-desc">{{ mission.description }}</p>
-          </div>
-          <div class="hero-stats">
-            <div class="stat-card highlight">
-              <span class="stat-label">Rémunération</span>
-              <span class="stat-value">{{ displayBudget() | number:'1.0-0' }} {{ mission.currency || 'XOF' }}</span>
-            </div>
-            <div class="stat-card" *ngIf="mission.deadline">
-              <span class="stat-label">Échéance</span>
-              <span class="stat-value">{{ mission.deadline | date:'dd MMM yyyy HH:mm' }}</span>
-              <span class="stat-hint">{{ deadlineHint(mission) }}</span>
-            </div>
-            <div class="stat-card" *ngIf="scheduleLabel">
-              <span class="stat-label">Créneau</span>
-              <span class="stat-value">{{ scheduleLabel }}</span>
-            </div>
-            <div class="stat-card" *ngIf="estimatedDuration">
-              <span class="stat-label">Durée estimée</span>
-              <span class="stat-value">{{ estimatedDuration }} min</span>
-            </div>
-            <div class="stat-card" *ngIf="merchandiseValue != null">
-              <span class="stat-label">Valeur marchandise</span>
-              <span class="stat-value">{{ merchandiseValue | number:'1.0-0' }} {{ mission.currency || 'XOF' }}</span>
-            </div>
-            <div class="stat-card" *ngIf="mission.status === 'funded'">
-              <span class="stat-label">Candidatures</span>
-              <span class="stat-value">{{ applicationsCount() }}</span>
+            <div class="pmd-hero__copy">
+              <div class="pmd-hero__meta">
+                <span class="category-badge" *ngIf="mission.category">
+                  <mat-icon>{{ mission.category.icon || 'category' }}</mat-icon>
+                  {{ mission.category.name }}
+                </span>
+                <span class="status-badge" [class]="'status-' + mission.status">
+                  <mat-icon>{{ statusIcon(mission.status) }}</mat-icon>
+                  {{ statusLabel(mission.status) }}
+                </span>
+                <span class="priority-badge" *ngIf="mission.priority === 'urgent'">
+                  <mat-icon>bolt</mat-icon> Urgent
+                </span>
+                <span class="pmd-hero__eyebrow">Mission prestataire</span>
+              </div>
+              <h1>{{ mission.title }}</h1>
+              <p class="pmd-hero__desc" *ngIf="mission.description">{{ mission.description }}</p>
             </div>
           </div>
-        </div>
+          <div class="pmd-kpis">
+            <div class="pmd-kpi highlight">
+              <span class="pmd-kpi__label">Rémunération</span>
+              <strong>{{ displayBudget() | number:'1.0-0' }} <small>{{ mission.currency || 'XOF' }}</small></strong>
+            </div>
+            <div class="pmd-kpi" *ngIf="mission.deadline">
+              <span class="pmd-kpi__label">Échéance</span>
+              <strong class="is-soft">{{ mission.deadline | date:'dd MMM yyyy HH:mm' }}</strong>
+              <em *ngIf="deadlineHint(mission)">{{ deadlineHint(mission) }}</em>
+            </div>
+            <div class="pmd-kpi" *ngIf="scheduleLabel">
+              <span class="pmd-kpi__label">Créneau</span>
+              <strong class="is-soft">{{ scheduleLabel }}</strong>
+            </div>
+            <div class="pmd-kpi" *ngIf="estimatedDuration">
+              <span class="pmd-kpi__label">Durée</span>
+              <strong>{{ estimatedDuration }} <small>min</small></strong>
+            </div>
+            <div class="pmd-kpi" *ngIf="merchandiseValue != null">
+              <span class="pmd-kpi__label">Marchandise</span>
+              <strong>{{ merchandiseValue | number:'1.0-0' }} <small>{{ mission.currency || 'XOF' }}</small></strong>
+            </div>
+            <div class="pmd-kpi" *ngIf="mission.status === 'funded'">
+              <span class="pmd-kpi__label">Candidatures</span>
+              <strong>{{ applicationsCount() }}</strong>
+            </div>
+          </div>
+        </section>
 
-        <!-- Progress timeline -->
-        <div class="timeline-card">
+        <div class="pmd-progress">
           <div class="timeline">
             <div
               class="step"
@@ -180,44 +179,70 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
           </div>
         </div>
 
-        <div class="layout">
-          <!-- Main column -->
-          <div class="main-col">
-            <!-- Route -->
-            <mat-card class="section-card">
+        <div class="pmd-layout">
+          <div class="pmd-main">
+            <mat-card class="section-card loc-card" *ngIf="mission.pickup_address || mission.delivery_address; else noLocation">
               <mat-card-header>
-                <mat-card-title><mat-icon>route</mat-icon> Itinéraire</mat-card-title>
+                <mat-card-title><mat-icon>place</mat-icon> Localisation</mat-card-title>
+                <mat-card-subtitle>
+                  {{ mission.pickup_address && mission.delivery_address ? 'Itinéraire retrait → livraison' : "Lieu d'intervention" }}
+                </mat-card-subtitle>
               </mat-card-header>
               <mat-card-content>
-                <div class="route">
-                  <div class="route-point pickup" *ngIf="mission.pickup_address">
-                    <div class="route-icon"><mat-icon>trip_origin</mat-icon></div>
-                    <div>
+                <button type="button" class="loc-map" *ngIf="hasCoordinates()" (click)="openInMaps()">
+                  <div class="loc-map__visual">
+                    <mat-icon>map</mat-icon>
+                    <span>Voir sur la carte</span>
+                  </div>
+                  <span class="loc-map__cta">
+                    Ouvrir dans Google Maps
+                    <mat-icon>open_in_new</mat-icon>
+                  </span>
+                </button>
+
+                <div class="loc-route">
+                  <div class="loc-stop pickup" *ngIf="mission.pickup_address">
+                    <div class="loc-stop__rail">
+                      <span class="loc-stop__dot"><mat-icon>trip_origin</mat-icon></span>
+                      <span class="loc-stop__line" *ngIf="mission.delivery_address"></span>
+                    </div>
+                    <div class="loc-stop__body">
+                      <span class="loc-stop__tag">Retrait</span>
                       <strong>Point de retrait</strong>
                       <p>{{ mission.pickup_address }}</p>
-                      <small *ngIf="pickupContact">Contact : {{ pickupContact }}</small>
+                      <small *ngIf="pickupContact"><mat-icon>person</mat-icon> {{ pickupContact }}</small>
                     </div>
                   </div>
-                  <div class="route-connector" *ngIf="mission.pickup_address && mission.delivery_address"></div>
-                  <div class="route-point delivery" *ngIf="mission.delivery_address">
-                    <div class="route-icon"><mat-icon>place</mat-icon></div>
-                    <div>
+
+                  <div class="loc-stop delivery" *ngIf="mission.delivery_address">
+                    <div class="loc-stop__rail">
+                      <span class="loc-stop__dot"><mat-icon>flag</mat-icon></span>
+                    </div>
+                    <div class="loc-stop__body">
+                      <span class="loc-stop__tag">{{ mission.pickup_address ? 'Livraison' : 'Intervention' }}</span>
                       <strong>{{ deliveryOrServiceLabel() }}</strong>
                       <p>{{ mission.delivery_address }}</p>
-                      <small *ngIf="deliveryContact">Contact : {{ deliveryContact }}</small>
+                      <small *ngIf="deliveryContact"><mat-icon>person</mat-icon> {{ deliveryContact }}</small>
                     </div>
                   </div>
                 </div>
-                <button mat-stroked-button class="map-btn" *ngIf="hasCoordinates()" (click)="openInMaps()">
-                  <mat-icon>map</mat-icon> Ouvrir dans Google Maps
-                </button>
               </mat-card-content>
             </mat-card>
+            <ng-template #noLocation>
+              <mat-card class="section-card loc-card loc-card--empty">
+                <mat-card-content>
+                  <mat-icon>public</mat-icon>
+                  <div>
+                    <strong>Mission à distance</strong>
+                    <p>Aucun lieu physique renseigné — intervention en ligne / remote.</p>
+                  </div>
+                </mat-card-content>
+              </mat-card>
+            </ng-template>
 
-            <!-- Détails catégorie (pour décider de postuler) -->
             <mat-card class="section-card" *ngIf="mission.custom_details?.length">
               <mat-card-header>
-                <mat-card-title><mat-icon>list_alt</mat-icon> Détails renseignés par le client</mat-card-title>
+                <mat-card-title><mat-icon>list_alt</mat-icon> Détails du client</mat-card-title>
               </mat-card-header>
               <mat-card-content>
                 <div class="detail-grid">
@@ -229,41 +254,23 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
               </mat-card-content>
             </mat-card>
 
-            <!-- Photos fournies par le client -->
             <bt-mission-media [mission]="mission" title="Photos / documents du client"></bt-mission-media>
 
-            <!-- Requirements -->
             <mat-card class="section-card" *ngIf="hasRequirements()">
               <mat-card-header>
                 <mat-card-title><mat-icon>rule</mat-icon> Exigences</mat-card-title>
               </mat-card-header>
               <mat-card-content>
-                <mat-chip-set>
-                  <mat-chip *ngIf="mission.enterprise_only">
-                    <mat-icon>business</mat-icon> Entreprises uniquement
-                  </mat-chip>
-                  <mat-chip *ngIf="mission.requires_verified_provider">
-                    <mat-icon>verified_user</mat-icon> Identité vérifiée
-                  </mat-chip>
-                  <mat-chip *ngIf="reqFlag('requires_id_verification')">
-                    <mat-icon>badge</mat-icon> Vérif. pièce d'identité
-                  </mat-chip>
-                  <mat-chip *ngIf="mission.requires_gps_tracking">
-                    <mat-icon>gps_fixed</mat-icon> Suivi GPS
-                  </mat-chip>
-                  <mat-chip *ngIf="mission.min_reputation_score">
-                    <mat-icon>star</mat-icon> Réputation min. {{ mission.min_reputation_score }}
-                  </mat-chip>
-                  <mat-chip *ngIf="reqFlag('requires_vehicle')">
-                    <mat-icon>local_shipping</mat-icon> Véhicule requis
-                  </mat-chip>
-                  <mat-chip *ngIf="reqFlag('requires_photo')">
-                    <mat-icon>photo_camera</mat-icon> Photo obligatoire
-                  </mat-chip>
-                  <mat-chip *ngIf="reqFlag('requires_signature')">
-                    <mat-icon>draw</mat-icon> Signature
-                  </mat-chip>
-                </mat-chip-set>
+                <div class="req-chips">
+                  <span class="req-chip" *ngIf="mission.enterprise_only"><mat-icon>business</mat-icon> Entreprises uniquement</span>
+                  <span class="req-chip" *ngIf="mission.requires_verified_provider"><mat-icon>verified_user</mat-icon> Identité vérifiée</span>
+                  <span class="req-chip" *ngIf="reqFlag('requires_id_verification')"><mat-icon>badge</mat-icon> Pièce d'identité</span>
+                  <span class="req-chip" *ngIf="mission.requires_gps_tracking"><mat-icon>gps_fixed</mat-icon> Suivi GPS</span>
+                  <span class="req-chip" *ngIf="mission.min_reputation_score"><mat-icon>star</mat-icon> Réputation min. {{ mission.min_reputation_score }}</span>
+                  <span class="req-chip" *ngIf="reqFlag('requires_vehicle')"><mat-icon>local_shipping</mat-icon> Véhicule requis</span>
+                  <span class="req-chip" *ngIf="reqFlag('requires_photo')"><mat-icon>photo_camera</mat-icon> Photo obligatoire</span>
+                  <span class="req-chip" *ngIf="reqFlag('requires_signature')"><mat-icon>draw</mat-icon> Signature</span>
+                </div>
               </mat-card-content>
             </mat-card>
 
@@ -387,12 +394,11 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
             </mat-card>
           </div>
 
-          <!-- Sidebar -->
-          <aside class="side-col">
-            <!-- Actions -->
+          <aside class="pmd-side">
             <mat-card class="action-card">
               <mat-card-header>
                 <mat-card-title>Actions</mat-card-title>
+                <mat-card-subtitle>Postuler ou gérer la mission</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="action-list">
                 <!-- Funded: apply -->
@@ -404,17 +410,32 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
                   <p class="action-hint multi-apply-hint" *ngIf="!mission.is_applied && applicationsCount() > 0">
                     {{ applicationsCount() }} candidature{{ applicationsCount() > 1 ? 's' : '' }} déjà reçue{{ applicationsCount() > 1 ? 's' : '' }} — vous pouvez aussi postuler.
                   </p>
-                  <mat-form-field appearance="outline" class="full-width" *ngIf="!mission.is_applied && mission.can_apply">
-                    <mat-label>Message de candidature</mat-label>
-                    <textarea matInput rows="3" [(ngModel)]="applyMessage" placeholder="Présentez-vous au client..."></textarea>
-                  </mat-form-field>
+                  <div class="apply-message" *ngIf="!mission.is_applied && mission.can_apply">
+                    <span class="apply-message__label">Message de candidature</span>
+                    <p>{{ applyMessage }}</p>
+                  </div>
+                  <div class="nego-block" *ngIf="!mission.is_applied && mission.can_apply">
+                    <div class="nego-block__head">
+                      <mat-icon>handshake</mat-icon>
+                      <div>
+                        <strong>Proposition de prix</strong>
+                        <p>Budget client : {{ mission.budget | number:'1.0-0' }} {{ mission.currency || 'FCFA' }}</p>
+                      </div>
+                    </div>
+                    <mat-form-field appearance="outline" class="full-width">
+                      <mat-label>Votre prix proposé (FCFA)</mat-label>
+                      <input matInput type="number" min="1" [(ngModel)]="proposedPrice" name="proposedPrice">
+                    </mat-form-field>
+                    <p class="price-diff" *ngIf="priceDiffLabel() as diff">{{ diff }}</p>
+                    <p class="action-hint">Le client pourra accepter, refuser ou négocier ce montant.</p>
+                  </div>
                   <button
                     mat-raised-button
                     color="primary"
                     class="full-width"
                     *ngIf="!mission.is_applied && mission.can_apply"
                     (click)="applyToMission()"
-                    [disabled]="actionLoading">
+                    [disabled]="actionLoading || !proposedPrice || proposedPrice <= 0">
                     <mat-icon>send</mat-icon> {{ applyButtonLabel() }}
                   </button>
                   <p class="action-hint" *ngIf="!mission.is_applied && !mission.can_apply">
@@ -585,344 +606,416 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
     </ng-template>
   `,
   styles: [`
-    .cancel-request { margin-bottom: 16px; border-color: var(--bt-warning-border); background: var(--bt-warning-soft); }
-    .cancel-request__head { display: flex; gap: 12px; align-items: flex-start;
-      > mat-icon { color: var(--bt-warning-strong); flex-shrink: 0; }
-      strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--bt-ink); }
-      p { margin: 4px 0 0; font-size: 13px; color: var(--bt-text); line-height: 1.5; } }
-    .cancel-request__reason { font-style: italic; }
-    .cancel-request__terms { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: var(--bt-text); line-height: 1.6; }
-    .cancel-request__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-    .late-banner { margin-bottom: 16px; }
-    .page {
-      padding: 24px;
-      max-width: 1200px;
+    :host { display: block; }
+    .pmd {
+      --pmd-ink: #0B1B3F;
+      --pmd-accent: #2F6BFF;
+      font-family: 'DM Sans', 'Segoe UI', sans-serif;
+      padding: 0 0 48px;
+      max-width: 1180px;
       margin: 0 auto;
       width: 100%;
       min-width: 0;
       box-sizing: border-box;
       overflow-x: hidden;
     }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .back-btn { color: #4b5563; }
-    .loading-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 400px; gap: 16px; color: #6b7280; }
-
-    .hero {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      background: var(--bt-surface-strong);
-      border-radius: 28px;
-      padding: 28px 32px;
-      margin-bottom: 20px;
-      color: #fff;
-      box-shadow: var(--bt-shadow-card);
+    .loading-page {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 400px; gap: 16px; color: #6b7280;
     }
-    .hero::before {
-      content: ''; position: absolute; z-index: -1; pointer-events: none;
-      width: 320px; height: 320px; top: -140px; right: -80px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.09);
-    }
-    .hero-thumb { display: inline-flex; padding: 3px; border-radius: 22px; background: rgba(255, 255, 255, 0.25); margin-bottom: 12px; }
 
-    .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .category-badge, .status-badge, .priority-badge {
+    .pmd-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .pmd-back, .pmd-ghost {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      height: 36px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid rgba(11,27,63,0.1); background: #fff;
+      color: #475569; font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer;
+      text-decoration: none;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
     }
-    .category-badge { background: rgba(255, 255, 255, 0.18); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
-    .category-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .status-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .status-funded { background: #dbeafe; color: #1e40af; }
-    .status-accepted { background: #E8EFFF; color: #5b21b6; }
-    .status-in_progress { background: #fef3c7; color: #92400e; }
-    .status-submitted { background: #cffafe; color: #155e75; }
-    .status-completed { background: #d1fae5; color: #065f46; }
-    .priority-badge { background: #fee2e2; color: #991b1b; }
+    .pmd-back:hover, .pmd-ghost:hover { color: var(--pmd-ink); border-color: rgba(47,107,255,0.35); }
 
-    .hero h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: #fff; margin: 0 0 8px; line-height: 1.2; }
-    .hero-desc { color: rgba(255, 255, 255, 0.85); font-size: 15px; line-height: 1.6; margin: 0; max-width: 720px; }
+    .status-badge, .category-badge, .priority-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 650;
+    }
+    .status-badge mat-icon, .category-badge mat-icon, .priority-badge mat-icon {
+      font-size: 14px; width: 14px; height: 14px;
+    }
+    .category-badge {
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: rgba(255,255,255,0.92);
+    }
+    .status-badge { background: #F1F5F9; color: #64748b; border: 1px solid #E2E8F0; }
+    .status-funded, .status-accepted, .status-in_progress, .status-published {
+      background: #EEF3FF; color: #1849D6; border-color: #C7D7FE;
+    }
+    .status-pending, .status-submitted { background: #FFFAEB; color: #B54708; border-color: #FEDF89; }
+    .status-completed { background: #ECFDF3; color: #067647; border-color: #A6F4C5; }
+    .status-cancelled, .status-disputed { background: #FEF3F2; color: #B42318; border-color: #FECDCA; }
+    .priority-badge { background: #FEF3F2; color: #B42318; border: 1px solid #FECDCA; }
 
-    .hero-stats {
+    .pmd-hero {
+      position: relative; overflow: hidden; color: #fff;
+      border-radius: 20px; padding: 26px 28px 22px; margin-bottom: 14px;
+      background:
+        radial-gradient(640px 260px at 100% 0%, rgba(47, 107, 255, 0.38), transparent 58%),
+        linear-gradient(145deg, #0B1B3F 0%, #13254D 55%, #1D3466 100%);
+      box-shadow: 0 22px 48px -28px rgba(11, 27, 63, 0.55);
+    }
+    .pmd-hero__main { display: flex; align-items: flex-start; gap: 18px; }
+    .pmd-hero__thumb {
+      display: inline-flex; padding: 3px; border-radius: 20px;
+      background: rgba(255,255,255,0.14); flex-shrink: 0;
+    }
+    .pmd-hero__copy { min-width: 0; flex: 1; }
+    .pmd-hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .pmd-hero__eyebrow {
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: #8FB0FF;
+    }
+    .pmd-hero h1 {
+      margin: 0; font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.95rem); font-weight: 750; letter-spacing: -0.035em;
+      line-height: 1.15; color: #fff; text-wrap: balance;
+    }
+    .pmd-hero__desc {
+      margin: 12px 0 0; max-width: 62ch;
+      color: rgba(255,255,255,0.76); line-height: 1.55; font-size: 14.5px;
+    }
+
+    .pmd-kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 12px;
-      margin-top: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+      gap: 10px; margin-top: 20px;
     }
-    .stat-card {
-      background: rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      padding: 14px 16px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+    .pmd-kpi {
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
     }
-    .stat-card.highlight { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.35); }
-    .stat-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.8); margin-bottom: 4px; }
-    .stat-value { display: block; font-size: 20px; font-weight: 800; color: #fff; }
-    .stat-card.highlight .stat-value { color: #fff; }
-    .stat-hint { font-size: 11px; color: rgba(255, 255, 255, 0.75); }
+    .pmd-kpi.highlight {
+      background: rgba(47, 107, 255, 0.22); border-color: rgba(143, 176, 255, 0.35);
+    }
+    .pmd-kpi__label {
+      display: block; margin-bottom: 4px;
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
+      color: rgba(255,255,255,0.58);
+    }
+    .pmd-kpi strong {
+      display: block; font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .pmd-kpi strong small { font-size: 0.72em; font-weight: 600; opacity: 0.8; }
+    .pmd-kpi strong.is-soft { font-size: 0.95rem; font-weight: 650; }
+    .pmd-kpi em {
+      display: block; margin-top: 2px; font-style: normal;
+      font-size: 11.5px; font-weight: 650; color: #FEC84B;
+    }
 
-    .timeline-card {
-      background: white;
-      border: 1px solid #E6E8EE;
-      border-radius: 18px;
-      padding: 20px 24px;
-      margin-bottom: 24px;
-      overflow-x: auto;
+    .pmd-progress {
+      background: #fff; border: 1px solid rgba(11,27,63,0.08); border-radius: 16px;
+      padding: 16px 18px; margin-bottom: 16px; overflow-x: auto;
+      box-shadow: 0 10px 28px -22px rgba(11,27,63,0.3);
     }
     .timeline { display: flex; justify-content: space-between; min-width: 480px; }
     .step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
     .step:not(:last-child)::after {
-      content: '';
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      width: 100%;
-      height: 2px;
-      background: #e5e7eb;
-      z-index: 0;
+      content: ''; position: absolute; top: 12px; left: calc(50% + 14px);
+      width: calc(100% - 28px); height: 2px; border-radius: 2px; background: #E2E8F0;
     }
-    .step.done:not(:last-child)::after { background: #2F6BFF; }
+    .step.done:not(:last-child)::after { background: #12B76A; }
     .step-dot {
-      width: 28px; height: 28px; border-radius: 50%;
-      background: #e5e7eb; color: #6b7280;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 700; z-index: 1; position: relative;
+      width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 1.5px solid #CBD5E1;
+      display: flex; align-items: center; justify-content: center; z-index: 1; position: relative;
+      font-size: 11px; font-weight: 650; color: #94A3B8;
     }
-    .step-dot mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .step.done .step-dot, .step.active .step-dot { background: #2F6BFF; color: white; }
-    .step-label { font-size: 11px; color: #6b7280; margin-top: 8px; text-align: center; max-width: 80px; }
-    .step.active .step-label { color: #059669; font-weight: 600; }
+    .step.done .step-dot { background: #12B76A; border-color: #12B76A; color: #fff; }
+    .step.active .step-dot { border-color: var(--pmd-accent); color: var(--pmd-accent); box-shadow: 0 0 0 4px rgba(47,107,255,0.14); }
+    .step-dot mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    .step-label { font-size: 12px; color: #94A3B8; margin-top: 8px; text-align: center; }
+    .step.done .step-label { color: #64748B; }
+    .step.active .step-label { color: var(--pmd-ink); font-weight: 600; }
 
-    .layout {
+    .escrow-main { display: block; margin-bottom: 16px; }
+    .cancel-request { margin-bottom: 16px; border-color: var(--bt-warning-border, #FEDF89); background: var(--bt-warning-soft, #FFFAEB); }
+    .cancel-request__head { display: flex; gap: 12px; align-items: flex-start;
+      > mat-icon { color: #B54708; flex-shrink: 0; }
+      strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--pmd-ink); }
+      p { margin: 4px 0 0; font-size: 13px; color: #475569; line-height: 1.5; }
+    }
+    .cancel-request__reason { font-style: italic; }
+    .cancel-request__terms { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: #475569; line-height: 1.6; }
+    .cancel-request__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .late-banner { margin-bottom: 16px; }
+
+    .pmd-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 320px;
-      gap: 24px;
-      align-items: start;
-      min-width: 0;
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, 320px);
+      gap: 18px; min-width: 0; align-items: start;
     }
-    .section-card {
-      margin-bottom: 20px;
-      border-radius: 18px;
-      max-width: 100%;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .section-card mat-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-    .section-card mat-card-title mat-icon { color: #2F6BFF; }
 
-    .route { background: #F7F8FA; border-radius: 18px; padding: 16px; }
-    .route-point { display: flex; gap: 12px; }
-    .route-icon {
+    .section-card {
+      margin-bottom: 14px; border-radius: 16px !important; max-width: 100%; min-width: 0; overflow: hidden;
+      border: 1px solid rgba(11, 27, 63, 0.08) !important;
+      box-shadow: 0 12px 28px -22px rgba(11, 27, 63, 0.28) !important;
+      background: #fff;
+    }
+    .section-card mat-card-header { padding: 16px 18px 0; }
+    .section-card mat-card-content { padding: 12px 18px 18px !important; }
+    .section-card mat-card-title {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; color: var(--pmd-ink);
+    }
+    .section-card mat-card-title mat-icon { color: var(--pmd-accent); }
+    .section-card mat-card-subtitle { color: #64748b; margin-top: 2px !important; }
+
+    .loc-card mat-card-content { display: flex; flex-direction: column; gap: 14px; }
+    .loc-map {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden;
+      cursor: pointer; text-align: left; background: transparent;
+      box-shadow: inset 0 0 0 1px rgba(47,107,255,0.18);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .loc-map:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(47,107,255,0.35), 0 12px 24px -18px rgba(47,107,255,0.45); }
+    .loc-map__visual {
+      flex: 1; min-height: 88px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+      gap: 6px; padding: 16px 18px;
+      background:
+        radial-gradient(120px 80px at 85% 30%, rgba(47,107,255,0.18), transparent 70%),
+        linear-gradient(135deg, #EEF3FF 0%, #F8FAFC 55%, #E8EFFF 100%);
+      color: var(--pmd-ink);
+      mat-icon { font-size: 28px; width: 28px; height: 28px; color: var(--pmd-accent); }
+      span { font-size: 13px; font-weight: 650; color: #334155; }
+    }
+    .loc-map__cta {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+      margin: 12px; padding: 10px 14px; border-radius: 12px;
+      background: var(--pmd-accent); color: #fff; font-size: 13px; font-weight: 650;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    }
+    .loc-route { display: flex; flex-direction: column; gap: 0; }
+    .loc-stop { display: grid; grid-template-columns: 36px 1fr; gap: 12px; }
+    .loc-stop__rail { display: flex; flex-direction: column; align-items: center; }
+    .loc-stop__dot {
       width: 36px; height: 36px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
     }
-    .pickup .route-icon { background: #E8EFFF; color: #2F6BFF; }
-    .delivery .route-icon { background: #d1fae5; color: #059669; }
-    .route-point strong { font-size: 13px; color: #374151; }
-    .route-point p { margin: 4px 0 0; font-size: 14px; color: #6b7280; }
-    .route-point small { display: block; margin-top: 4px; font-size: 12px; color: #475569; }
+    .pickup .loc-stop__dot { background: #E8EFFF; color: #2F6BFF; }
+    .delivery .loc-stop__dot { background: #D1FAE5; color: #059669; }
+    .loc-stop__line {
+      width: 2px; flex: 1; min-height: 22px; margin: 4px 0;
+      background: linear-gradient(#C7D7FE, #A6F4C5);
+      border-radius: 2px;
+    }
+    .loc-stop__body {
+      background: #F7F8FA; border: 1px solid #E6E8EE; border-radius: 14px;
+      padding: 12px 14px; margin-bottom: 10px; min-width: 0;
+    }
+    .loc-stop:last-child .loc-stop__body { margin-bottom: 0; }
+    .loc-stop__tag {
+      display: inline-block; margin-bottom: 4px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #64748b;
+    }
+    .loc-stop__body strong { display: block; font-size: 14px; color: var(--pmd-ink); margin-bottom: 4px; }
+    .loc-stop__body p { margin: 0; font-size: 14px; color: #475569; line-height: 1.45; word-break: break-word; }
+    .loc-stop__body small {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+      font-size: 12.5px; color: #334155; font-weight: 550;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; color: #64748b; }
+    }
+    .loc-card--empty mat-card-content {
+      display: flex; gap: 14px; align-items: flex-start; padding-top: 18px !important;
+      mat-icon { color: var(--pmd-accent); font-size: 28px; width: 28px; height: 28px; }
+      strong { display: block; color: var(--pmd-ink); margin-bottom: 4px; }
+      p { margin: 0; color: #64748b; font-size: 14px; }
+    }
 
-    .detail-grid { display: flex; flex-direction: column; gap: 10px; }
+    .detail-grid { display: flex; flex-direction: column; gap: 0; }
     .detail-row {
-      display: grid; grid-template-columns: minmax(120px, 40%) 1fr; gap: 12px;
-      padding: 8px 0; border-bottom: 1px solid #f3f4f6;
+      display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: 12px;
+      padding: 11px 0; border-bottom: 1px solid #F1F5F9;
     }
     .detail-row:last-child { border-bottom: none; }
-    .detail-label { font-size: 13px; color: #6b7280; font-weight: 500; }
-    .detail-value { font-size: 14px; color: #111827; white-space: pre-wrap; }
+    .detail-label { font-size: 13px; color: #64748b; font-weight: 550; }
+    .detail-value { font-size: 14px; color: #0f172a; white-space: pre-wrap; word-break: break-word; }
 
-    .route-connector { width: 2px; height: 24px; background: #e5e7eb; margin: 4px 0 4px 17px; }
-    .map-btn { margin-top: 12px; }
+    .req-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .req-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0;
+      mat-icon { font-size: 15px; width: 15px; height: 15px; color: var(--pmd-accent); }
+    }
 
     .alert-card {
-      display: flex; gap: 12px; padding: 16px; border-radius: 18px; margin-bottom: 20px;
+      display: flex; gap: 12px; padding: 16px; border-radius: 16px; margin-bottom: 14px;
     }
-    .alert-card.warn { background: #fef3c7; border: 1px solid #fde68a; color: #92400e; }
+    .alert-card.warn { background: #FFFAEB; border: 1px solid #FEDF89; color: #92400e; }
     .alert-card mat-icon { flex-shrink: 0; }
     .alert-card p { margin: 4px 0 0; font-size: 14px; }
 
     .proof-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .file-hint { font-size: 13px; color: #b45309; font-weight: 500; }
-    .uploaded-proofs {
-      list-style: none; margin: 14px 0 0; padding: 0;
-      display: flex; flex-direction: column; gap: 8px;
-    }
+    .uploaded-proofs { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .uploaded-proofs li {
       display: flex; align-items: center; gap: 8px;
-      font-size: 13px; color: #163FB0; background: #f0fdf4;
+      font-size: 13px; color: #163FB0; background: #ECFDF3;
       border-radius: 12px; padding: 8px 12px;
     }
-    .uploaded-proofs mat-icon { font-size: 18px; width: 18px; height: 18px; color: #2F6BFF; }
+    .uploaded-proofs mat-icon { font-size: 18px; width: 18px; height: 18px; color: #12B76A; }
 
-    .history-list { display: flex; flex-direction: column; gap: 16px; }
-    .history-item { display: flex; gap: 12px; }
-    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: #2F6BFF; margin-top: 6px; flex-shrink: 0; }
-    .history-item p { margin: 2px 0; font-size: 13px; color: #6b7280; }
-    .history-item small { font-size: 12px; color: #9ca3af; }
-
-    .action-card { border-radius: 18px; position: sticky; top: 80px; }
-    .action-list { display: flex; flex-direction: column; gap: 12px; }
-    .full-width { width: 100%; }
-    .action-hint { font-size: 13px; color: #6b7280; margin: 0; }
-
-    .assignee-card {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+    .assignee-card { display: flex; flex-direction: column; gap: 14px; }
     .assignee-row {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      mat-icon { color: #2F6BFF; margin-top: 2px; }
+      display: flex; gap: 12px; align-items: flex-start;
+      mat-icon { color: var(--pmd-accent); margin-top: 2px; }
       .assignee-label {
-        display: block;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-        margin-bottom: 2px;
+        display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+        color: #64748b; margin-bottom: 2px;
       }
       strong { display: block; color: #0f172a; font-size: 15px; }
       .assignee-meta { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
     }
     .assignee-team {
-      padding-top: 8px;
-      border-top: 1px solid #E6E8EE;
-      .assignee-label {
-        display: block;
-        font-size: 11px;
-        text-transform: uppercase;
-        color: #64748b;
-        margin-bottom: 6px;
-      }
+      padding-top: 8px; border-top: 1px solid #E6E8EE;
+      .assignee-label { display: block; font-size: 11px; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
       ul { margin: 0; padding-left: 18px; color: #334155; font-size: 14px; }
     }
+
+    .history-list { display: flex; flex-direction: column; gap: 16px; }
+    .history-item { display: flex; gap: 12px; }
+    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pmd-accent); margin-top: 6px; flex-shrink: 0; }
+    .history-item p { margin: 2px 0; font-size: 13px; color: #6b7280; }
+    .history-item small { font-size: 12px; color: #9ca3af; }
+
+    .action-card {
+      border-radius: 16px !important; position: sticky; top: calc(var(--bt-topbar-h, 64px) + 16px);
+      border: 1px solid rgba(11, 27, 63, 0.08) !important;
+      box-shadow: 0 16px 36px -24px rgba(11, 27, 63, 0.35) !important;
+      overflow: hidden;
+    }
+    .action-card mat-card-header {
+      padding: 16px 16px 0;
+      background: linear-gradient(180deg, #F7F8FA 0%, #fff 100%);
+    }
+    .action-card mat-card-title {
+      font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1.05rem; font-weight: 750; letter-spacing: -0.02em; color: var(--pmd-ink);
+    }
+    .action-card mat-card-subtitle { margin-top: 2px !important; color: #64748b; }
+    .action-list { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+    .full-width { width: 100%; }
+    .action-hint { font-size: 13px; color: #6b7280; margin: 0; }
+
+    .apply-message {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px;
+    }
+    .apply-message__label {
+      display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: #64748b; margin-bottom: 6px;
+    }
+    .apply-message p { margin: 0; font-size: 14px; color: #0f172a; line-height: 1.45; }
+    .nego-block {
+      background: #f0f7ff; border: 1px solid #cfe0ff; border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .nego-block__head { display: flex; gap: 10px; align-items: flex-start; }
+    .nego-block__head mat-icon { color: var(--pmd-accent); margin-top: 2px; }
+    .nego-block__head strong { display: block; font-size: 14px; color: #0f172a; }
+    .nego-block__head p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .price-diff { margin: 0; font-size: 12px; font-weight: 600; color: #163FB0; }
+
     .applied-banner, .info-banner, .success-banner {
       display: flex; align-items: center; gap: 8px;
       padding: 12px; border-radius: 12px; font-size: 13px;
     }
-    .applied-banner { background: #fef3c7; color: #92400e; }
-    .info-banner { background: #e0f2fe; color: #0369a1; }
-    .success-banner { background: #d1fae5; color: #065f46; }
-
-    .side-card { border-radius: 18px; margin-bottom: 16px; }
-    .avatar {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: #2F6BFF; color: white;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 14px;
-    }
-    .client-city { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; margin: 0; }
-    .client-city mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .contact-lock { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9ca3af; margin: 8px 0 0; }
-    .contact-lock mat-icon { font-size: 14px; width: 14px; height: 14px; }
-
-    .escrow-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
-    .escrow-row span { color: #6b7280; }
-    .escrow-row .ok { color: #059669; }
-    .tx-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; color: #2F6BFF; text-decoration: none; }
-    .tx-link mat-icon { font-size: 14px; width: 14px; height: 14px; }
-
-    .meta-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b7280; padding: 6px 0; }
-    .meta-row mat-icon { font-size: 16px; width: 16px; height: 16px; color: #9ca3af; }
-
-    .chat-wrap {
-      padding: 0;
-      min-height: clamp(280px, 45vh, 520px);
-      height: clamp(280px, 50vh, 560px);
-      max-height: min(560px, 70dvh);
-      overflow: hidden;
-      border-radius: 0 0 12px 12px;
-      min-width: 0;
-      max-width: 100%;
-      display: flex;
-      flex-direction: column;
-    }
-    .chat-wrap app-chat {
-      flex: 1;
-      min-height: 0;
-      height: 100%;
-    }
-
-    .success-banner { display: flex; align-items: center; gap: 8px; padding: 12px; background: #ecfdf5; border-radius: 12px; color: #065f46; font-size: 14px; margin-bottom: 8px; }
-    .deposit-alert { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-    .deposit-alert mat-icon { color: #d97706; }
+    .applied-banner { background: #FFFAEB; color: #92400e; }
+    .info-banner { background: #EFF8FF; color: #175CD3; }
+    .success-banner { background: #ECFDF3; color: #067647; margin-bottom: 8px; }
+    .deposit-alert { background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .deposit-alert mat-icon { color: #B54708; }
     .deposit-alert strong { display: block; color: #92400e; margin-bottom: 4px; }
     .deposit-alert p { margin: 0; color: #92400e; font-size: 13px; }
-    .employee-select { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 12px; margin-bottom: 10px; font-size: 14px; }
+    .employee-select {
+      width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 12px;
+      margin-bottom: 10px; font-size: 14px; background: #fff;
+    }
+    .mode-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+      button {
+        height: 36px; border-radius: 10px; border: 1px solid #E2E8F0; background: #fff;
+        font: inherit; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer;
+      }
+      button.active { background: #EEF3FF; border-color: #C7D7FE; color: #1849D6; }
+    }
+
+    .side-card {
+      border-radius: 16px !important; margin-bottom: 14px;
+      border: 1px solid rgba(11, 27, 63, 0.08) !important;
+      box-shadow: 0 12px 28px -22px rgba(11, 27, 63, 0.28) !important;
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--pmd-ink); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+    }
+    .counterparty-profile p {
+      display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; color: #374151;
+      word-break: break-word;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #6b7280; flex-shrink: 0; }
+    }
+    .counterparty-profile .bio { display: block; margin-top: 8px; color: #6b7280; font-size: 13px; line-height: 1.4; }
+    .client-city { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; margin: 0;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    }
+    .contact-lock { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #9ca3af; margin: 8px 0 0;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    }
+    .escrow-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
+    .escrow-row span { color: #6b7280; }
+    .tx-link {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+      font-size: 13px; color: var(--pmd-accent); text-decoration: none;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    }
+    .meta-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b7280; padding: 6px 0;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #9ca3af; }
+    }
+
+    .chat-wrap {
+      padding: 0; min-height: clamp(280px, 45vh, 520px); height: clamp(280px, 50vh, 560px);
+      max-height: min(560px, 70dvh); overflow: hidden; min-width: 0; max-width: 100%;
+      display: flex; flex-direction: column;
+    }
+    .chat-wrap app-chat { flex: 1; min-height: 0; height: 100%; }
 
     @media (max-width: 960px) {
-      .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .pmd-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
       .action-card { position: static; }
-      .hero { padding: 16px; }
-      .hero h1 { font-size: 1.35rem; word-break: break-word; }
-      .page { padding: 0; max-width: 100%; }
-      .page-header { flex-wrap: wrap; gap: 8px; }
-      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .stat-card { padding: 10px 12px; min-width: 0; }
-      .stat-value { font-size: 16px; word-break: break-word; }
-      .timeline-card { padding: 12px; margin-bottom: 16px; }
+      .pmd { padding: 0 0 32px; max-width: 100%; }
+      .pmd-hero { padding: 18px 16px; border-radius: 16px; }
+      .pmd-hero__main { gap: 12px; }
+      .pmd-hero h1 { font-size: 1.35rem; word-break: break-word; }
+      .pmd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .pmd-kpi { padding: 10px 12px; min-width: 0; }
+      .pmd-kpi strong { font-size: 1rem; word-break: break-word; }
+      .pmd-progress { padding: 12px; }
       .timeline { min-width: 320px; }
       .detail-row { grid-template-columns: 1fr; gap: 4px; }
+      .loc-map { flex-direction: column; align-items: stretch; }
+      .loc-map__cta { margin: 0 12px 12px; justify-content: center; }
       .proof-actions { flex-direction: column; align-items: stretch; }
       .full-width, button.full-width { width: 100%; }
-      .section-card { margin-bottom: 14px; }
-      .chat-wrap {
-        min-height: 260px;
-        height: min(55dvh, 420px);
-        max-height: 55dvh;
-      }
-      .info-banner, .success-banner, .applied-banner {
-        align-items: flex-start;
-        line-height: 1.4;
-      }
-      .history-item { min-width: 0; }
-      .history-item p, .history-item small { word-break: break-word; }
+      .chat-wrap { min-height: 260px; height: min(55dvh, 420px); max-height: 55dvh; }
+      .applied-banner, .info-banner, .success-banner { align-items: flex-start; line-height: 1.4; }
     }
 
     @media (max-width: 420px) {
-      .hero-stats { grid-template-columns: 1fr 1fr; }
-      .category-badge, .status-badge { font-size: 11px; }
-    }
-
-    /* Design system BlockTask */
-    .page { padding: 0; }
-    .hero {
-      background:
-        radial-gradient(520px 220px at 100% 0%, rgba(47, 107, 255, 0.34), transparent 62%),
-        var(--bt-surface-strong);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 16px;
-      box-shadow: var(--bt-shadow-hero);
-    }
-    .hero::before { display: none; }
-    .hero-thumb { padding: 2px; border-radius: 18px; background: rgba(255, 255, 255, 0.16); }
-    .category-badge, .status-badge, .priority-badge { padding: 2px 8px; border-radius: 6px; font-weight: 600; }
-    .category-badge { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); }
-    .status-funded, .status-accepted, .status-in_progress { background: #EEF3FF; color: #1849D6; }
-    .status-submitted { background: #FFFAEB; color: #B54708; }
-    .status-completed { background: #ECFDF3; color: #067647; }
-    .priority-badge { background: #FEF3F2; color: #B42318; }
-    .hero h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.025em; }
-    .hero-desc { color: rgba(255, 255, 255, 0.74); font-size: 14px; }
-    .hero-stats { gap: 0; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
-    .stat-card, .stat-card.highlight { background: transparent; border: none; border-left: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0; padding: 0 16px; }
-    .stat-card:first-child { border-left: none; padding-left: 0; }
-    .stat-label { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: rgba(255, 255, 255, 0.62); }
-    .stat-value { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
-    .stat-hint { color: rgba(255, 255, 255, 0.6); }
-    .timeline-card { border-color: var(--bt-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--bt-shadow-xs); }
-    .step:not(:last-child)::after { top: 12px; left: calc(50% + 14px); width: calc(100% - 28px); background: var(--bt-border); }
-    .step.done:not(:last-child)::after { background: var(--bt-success); }
-    .step-dot { width: 24px; height: 24px; background: #fff; border: 1.5px solid var(--bt-border-strong); color: var(--bt-subtle); font-size: 11px; }
-    .step.done .step-dot { background: var(--bt-success); border-color: var(--bt-success); color: #fff; }
-    .step.active .step-dot { background: #fff; border-color: var(--bt-blue); color: var(--bt-blue); box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.14); }
-    .escrow-main { margin-bottom: 16px; }
-
-    @media (max-width: 640px) {
-      .stat-card, .stat-card.highlight { padding: 8px 0; border-left: none; }
+      .pmd-kpis { grid-template-columns: 1fr 1fr; }
+      .pmd-hero__thumb { display: none; }
     }
   `]
 })
@@ -934,6 +1027,7 @@ export class ProviderMissionDetailComponent implements OnInit {
   selectedFile: File | null = null;
   uploadedProofs: Array<{ id: string; title?: string; file_name?: string; proof_type: string }> = [];
   applyMessage = '';
+  proposedPrice: number | null = null;
   employees: EnterpriseEmployee[] = [];
   teams: EnterpriseTeam[] = [];
   assignMode: 'employee' | 'team' = 'employee';
@@ -956,6 +1050,7 @@ export class ProviderMissionDetailComponent implements OnInit {
     private web3Service: Web3Service,
     private paymentMethodFlow: PaymentMethodFlowService,
     private dialog: MatDialog,
+    private offersService: OffersService,
   ) {}
 
   ngOnInit(): void {
@@ -1008,8 +1103,9 @@ export class ProviderMissionDetailComponent implements OnInit {
     this.missionService.getMission(this.missionId).subscribe({
       next: (m) => {
         this.mission = m;
-        if (!this.applyMessage) {
-          this.applyMessage = `Bonjour, je suis disponible pour cette mission « ${m.title} ».`;
+        this.applyMessage = `Bonjour, je suis disponible pour cette mission « ${m.title} ».`;
+        if (this.proposedPrice == null && m.budget != null) {
+          this.proposedPrice = Number(m.budget);
         }
         this.buildTimeline();
         this.pageLoading = false;
@@ -1222,12 +1318,30 @@ export class ProviderMissionDetailComponent implements OnInit {
   }
 
   hasCoordinates(): boolean {
-    return !!(this.mission?.pickup_latitude && this.mission?.pickup_longitude);
+    const m = this.mission;
+    if (!m) return false;
+    return !!(
+      (m.pickup_latitude && m.pickup_longitude) ||
+      (m.delivery_latitude && m.delivery_longitude)
+    );
   }
 
   openInMaps(): void {
-    const lat = this.mission?.pickup_latitude;
-    const lng = this.mission?.pickup_longitude;
+    const m = this.mission;
+    if (!m) return;
+    const pLat = m.pickup_latitude;
+    const pLng = m.pickup_longitude;
+    const dLat = m.delivery_latitude;
+    const dLng = m.delivery_longitude;
+    if (pLat && pLng && dLat && dLng && (pLat !== dLat || pLng !== dLng)) {
+      window.open(
+        `https://www.google.com/maps/dir/?api=1&origin=${pLat},${pLng}&destination=${dLat},${dLng}`,
+        '_blank',
+      );
+      return;
+    }
+    const lat = pLat || dLat;
+    const lng = pLng || dLng;
     if (lat && lng) {
       window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
     }
@@ -1340,8 +1454,20 @@ export class ProviderMissionDetailComponent implements OnInit {
     return `${c.first_name?.[0] || ''}${c.last_name?.[0] || ''}`.toUpperCase();
   }
 
+  priceDiffLabel(): string | null {
+    if (!this.mission || this.proposedPrice == null) return null;
+    const budget = Number(this.mission.budget) || 0;
+    const price = Number(this.proposedPrice) || 0;
+    if (!budget || !price || price === budget) return null;
+    const delta = Math.abs(price - budget);
+    const formatted = delta.toLocaleString('fr-FR');
+    return price > budget
+      ? `+${formatted} FCFA au-dessus du budget`
+      : `−${formatted} FCFA en dessous du budget`;
+  }
+
   applyToMission(): void {
-    if (!this.mission?.can_apply) return;
+    if (!this.mission?.can_apply || !this.proposedPrice || this.proposedPrice <= 0) return;
     this.paymentMethodFlow.ensurePaymentMethod(this.dialog).subscribe({
       next: (ready) => {
         if (ready) this.submitApplication();
@@ -1351,20 +1477,55 @@ export class ProviderMissionDetailComponent implements OnInit {
 
   private submitApplication(): void {
     this.actionLoading = true;
-    this.missionService.applyToMission(this.missionId, this.applyMessage.trim()).subscribe({
-      next: () => {
-        this.actionLoading = false;
-        if (this.mission) {
-          this.mission.is_applied = true;
-          this.mission.can_apply = false;
-        }
-        this.snackBar.open('Candidature envoyée !', 'Fermer', { duration: 4000 });
-      },
+    const price = Number(this.proposedPrice);
+    const message = this.applyMessage.trim();
+
+    // Prestataire indépendant : offre commerciale (négociable côté client)
+    if (!this.enterpriseAvailable) {
+      this.offersService.submitOffer({
+        mission_id: this.missionId,
+        price,
+        solution_description: message,
+      }).subscribe({
+        next: () => this.onApplicationSuccess(price),
+        error: (e) => {
+          // Fallback candidature classique si l'offre 2.0 est refusée
+          this.missionService.applyToMission(this.missionId, message, price).subscribe({
+            next: () => this.onApplicationSuccess(price),
+            error: (err) => {
+              this.actionLoading = false;
+              this.snackBar.open(
+                err?.error?.error || e?.error?.detail || e?.error?.error || 'Erreur candidature',
+                'Fermer',
+                { duration: 5000 },
+              );
+            },
+          });
+        },
+      });
+      return;
+    }
+
+    this.missionService.applyToMission(this.missionId, message, price).subscribe({
+      next: () => this.onApplicationSuccess(price),
       error: (e) => {
         this.actionLoading = false;
         this.snackBar.open(e.error?.error || 'Erreur candidature', 'Fermer', { duration: 5000 });
       },
     });
+  }
+
+  private onApplicationSuccess(price: number): void {
+    this.actionLoading = false;
+    if (this.mission) {
+      this.mission.is_applied = true;
+      this.mission.can_apply = false;
+    }
+    const budget = Number(this.mission?.budget) || 0;
+    const msg = budget && price !== budget
+      ? `Candidature envoyée avec proposition à ${price.toLocaleString('fr-FR')} FCFA`
+      : 'Candidature envoyée !';
+    this.snackBar.open(msg, 'Fermer', { duration: 4000 });
   }
 
   payDeposit(): void {

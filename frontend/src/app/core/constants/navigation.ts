@@ -40,8 +40,10 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
       {
         label: 'Missions',
         items: [
+          { path: '/client/explore', label: 'Explorer le catalogue', icon: 'storefront', keywords: 'services prix fixe commander' },
           { path: '/client/missions', label: 'Mes missions', icon: 'inventory_2', exact: true },
           { path: '/client/missions/create', label: 'Publier une mission', icon: 'add_circle_outline', keywords: 'nouvelle créer' },
+          { path: '/client/negotiations', label: 'Négociations', icon: 'handshake', keywords: 'offre prix contre-proposition' },
           { path: '/client/tracking', label: 'Suivi en direct', icon: 'near_me', keywords: 'gps carte' },
         ],
       },
@@ -83,8 +85,10 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
       {
         label: 'Travail',
         items: [
+          { path: '/provider/catalog', label: 'Mon catalogue', icon: 'storefront', keywords: 'services tarifs prix fixe' },
           { path: '/provider/missions/available', label: 'Missions disponibles', icon: 'travel_explore' },
           { path: '/provider/missions', label: 'Mes missions', icon: 'inventory_2', exact: true },
+          { path: '/provider/negotiations', label: 'Négociations', icon: 'handshake', keywords: 'offre prix contre-proposition' },
           { path: '/provider/missions/solicitations', label: 'Sollicitations', icon: 'move_to_inbox' },
           { path: '/provider/tracking', label: 'Suivi GPS', icon: 'near_me', keywords: 'position carte' },
         ],
@@ -133,6 +137,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
         items: [
           { path: '/enterprise/missions', label: 'Missions', icon: 'inventory_2', exact: true },
           { path: '/enterprise/missions/available', label: 'Marché des missions', icon: 'travel_explore', keywords: 'disponibles' },
+          { path: '/enterprise/catalog', label: 'Catalogue collectif', icon: 'storefront', keywords: 'services tarifs' },
           { path: '/enterprise/providers', label: 'Attribuer une mission', icon: 'person_search' },
           { path: '/enterprise/solicitations', label: 'Sollicitations reçues', icon: 'move_to_inbox', exact: true },
           { path: '/enterprise/solicitations/sent', label: 'Sollicitations envoyées', icon: 'send' },
@@ -197,6 +202,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
       {
         label: 'Finance',
         items: [
+          { path: '/admin/finance', label: 'Cautions & ledger', icon: 'receipt_long', keywords: 'caution contestation commission registre' },
           { path: '/admin/blockchain', label: 'Escrow & transactions', icon: 'account_balance_wallet', keywords: 'blockchain cautions journal' },
         ],
       },

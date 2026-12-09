@@ -96,7 +96,12 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
         </div>
       </main>
 
-      <bt-auth-aside></bt-auth-aside>
+      <bt-auth-aside
+        eyebrow="Sécurité"
+        image="assets/images/landing/scene-repair.jpg"
+        title="Choisissez un nouveau mot de passe solide."
+        lead="Une fois enregistré, reconnectez-vous pour retrouver vos missions.">
+      </bt-auth-aside>
     </div>
   `,
   styles: [`:host { display: block; }`]

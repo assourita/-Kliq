@@ -192,10 +192,18 @@ export async function solicitEnterprise(
   });
 }
 
-export async function applyToMission(id: string, message = ''): Promise<unknown> {
+export async function applyToMission(
+  id: string,
+  message = '',
+  proposedPrice?: number | string,
+): Promise<unknown> {
+  const body: { message: string; proposed_price?: number | string } = { message };
+  if (proposedPrice != null && proposedPrice !== '') {
+    body.proposed_price = proposedPrice;
+  }
   const result = await apiRequest(`/missions/${id}/apply/`, {
     method: 'POST',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(body),
   });
   invalidateCache('/missions');
   return result;

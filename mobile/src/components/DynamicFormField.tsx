@@ -15,12 +15,20 @@ import { Input } from './buttons';
 import { ChipGroup } from './ui';
 import { DateField, TimeField } from './datetime';
 import { colors, radius, spacing } from '../constants/theme';
+import { MapLocationPicker } from './MapLocationPicker';
 
 interface DynamicFormFieldProps {
   field: FieldDefinition;
   value: any;
   onChange: (value: any) => void;
   error?: string;
+}
+
+function parseGpsValue(value: unknown): { lat: number | null; lng: number | null } {
+  if (typeof value !== 'string' || !value.includes(',')) return { lat: null, lng: null };
+  const [a, b] = value.split(',').map((x) => Number(x.trim()));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return { lat: null, lng: null };
+  return { lat: a, lng: b };
 }
 
 export function DynamicFormField({ field, value, onChange, error }: DynamicFormFieldProps) {
@@ -177,7 +185,8 @@ export function DynamicFormField({ field, value, onChange, error }: DynamicFormF
         </View>
       );
 
-    case 'gps':
+    case 'gps': {
+      const gps = parseGpsValue(value);
       return (
         <View style={styles.fieldWrap}>
           <Text style={styles.label}>
@@ -192,11 +201,22 @@ export function DynamicFormField({ field, value, onChange, error }: DynamicFormF
               {value ? 'Coordonnées capturées' : 'Capturer ma position GPS'}
             </Text>
           </Pressable>
+          <MapLocationPicker
+            latitude={gps.lat}
+            longitude={gps.lng}
+            label="Choisir sur la carte"
+            onPicked={(p) => {
+              if (p.latitude == null || p.longitude == null) return;
+              onChange(`${p.latitude.toFixed(6)},${p.longitude.toFixed(6)}`);
+            }}
+            onCleared={() => onChange('')}
+          />
           {value && <Text style={styles.gpsValue}>{value}</Text>}
           {field.help_text && <Text style={styles.helpText}>{field.help_text}</Text>}
           {error && <Text style={styles.errorText}>{error}</Text>}
         </View>
       );
+    }
 
     default:
       return null;

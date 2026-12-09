@@ -4,8 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LandingService, LandingEnterprise } from '../../../core/services/landing.service';
 import {
@@ -23,103 +21,241 @@ export interface EnterprisesListDialogData {
   imports: [
     CommonModule, FormsModule,
     MatDialogModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
+    MatProgressSpinnerModule,
   ],
   template: `
-    <div class="dialog-header">
-      <div>
-        <h2>Toutes nos entreprises</h2>
-        <p>{{ filtered.length }} entreprise{{ filtered.length > 1 ? 's' : '' }} sur {{ data.totalCount }}</p>
+    <div class="dlg">
+      <header class="dlg__head">
+        <div>
+          <p class="dlg__eyebrow">B2B</p>
+          <h2>Toutes nos entreprises</h2>
+          <p class="dlg__sub">{{ filtered.length }} entreprise{{ filtered.length > 1 ? 's' : '' }} sur {{ data.totalCount }}</p>
+        </div>
+        <button type="button" class="dlg__close" (click)="close()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </header>
+
+      <label class="dlg__search">
+        <mat-icon>search</mat-icon>
+        <input
+          type="search"
+          [(ngModel)]="filterText"
+          (ngModelChange)="applyFilter()"
+          placeholder="Rechercher par nom ou ville"
+          aria-label="Rechercher par nom ou ville"
+        />
+      </label>
+
+      <div class="dlg__loading" *ngIf="loading">
+        <mat-spinner diameter="36"></mat-spinner>
       </div>
-      <button mat-icon-button (click)="close()" aria-label="Fermer">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
 
-    <mat-form-field appearance="outline" class="search-field">
-      <mat-label>Rechercher par nom ou ville</mat-label>
-      <mat-icon matPrefix>search</mat-icon>
-      <input matInput [(ngModel)]="filterText" (ngModelChange)="applyFilter()" />
-    </mat-form-field>
-
-    <div class="loading" *ngIf="loading">
-      <mat-spinner diameter="36"></mat-spinner>
-    </div>
-
-    <div class="list" *ngIf="!loading">
-      <button
-        type="button"
-        class="item"
-        *ngFor="let e of filtered"
-        (click)="openProfile(e)">
-        <div class="logo">
-          <img *ngIf="e.logo" [src]="e.logo" [alt]="e.company_name" />
-          <mat-icon *ngIf="!e.logo">business</mat-icon>
-        </div>
-        <div class="info">
-          <strong>
-            {{ e.company_name }}
-            <mat-icon class="verified" *ngIf="e.is_verified">verified</mat-icon>
-          </strong>
-          <span class="meta">{{ e.city || 'Mali' }} · {{ e.total_employees || 0 }} employés</span>
-        </div>
-        <mat-icon class="chevron">chevron_right</mat-icon>
-      </button>
-      <p class="empty" *ngIf="!filtered.length">Aucune entreprise ne correspond.</p>
+      <div class="dlg__list" *ngIf="!loading">
+        <button
+          type="button"
+          class="dlg__row"
+          *ngFor="let e of filtered"
+          (click)="openProfile(e)">
+          <div class="dlg__logo">
+            <img *ngIf="e.logo" [src]="e.logo" [alt]="e.company_name" />
+            <mat-icon *ngIf="!e.logo">business</mat-icon>
+          </div>
+          <div class="dlg__info">
+            <strong>
+              {{ e.company_name }}
+              <mat-icon class="dlg__verified" *ngIf="e.is_verified">verified</mat-icon>
+            </strong>
+            <span class="dlg__meta">
+              {{ e.city || 'Mali' }} · {{ e.total_employees || 0 }} employé{{ (e.total_employees || 0) > 1 ? 's' : '' }}
+            </span>
+          </div>
+          <mat-icon class="dlg__chev">chevron_right</mat-icon>
+        </button>
+        <p class="dlg__empty" *ngIf="!filtered.length">Aucune entreprise ne correspond.</p>
+      </div>
     </div>
   `,
   styles: [`
-    :host { display: block; padding: 20px 24px 24px; max-height: 80vh; }
+    :host {
+      display: block;
+      font-family: 'DM Sans', 'Segoe UI', sans-serif;
+      color: #1f2937;
+    }
 
-    .dialog-header {
-      display: flex; justify-content: space-between; align-items: flex-start;
+    .dlg {
+      padding: 22px 22px 18px;
+      max-height: 80vh;
+      background:
+        radial-gradient(420px 160px at 100% 0%, rgba(47, 107, 255, 0.10), transparent 60%),
+        #fff;
+    }
+
+    .dlg__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
       margin-bottom: 16px;
     }
 
-    .dialog-header h2 { margin: 0 0 4px; font-size: 22px; color: #111827; }
-    .dialog-header p { margin: 0; font-size: 14px; color: #6b7280; }
-
-    .search-field { width: 100%; margin-bottom: 16px; }
-
-    .loading { display: flex; justify-content: center; padding: 40px; }
-
-    .list {
-      display: flex; flex-direction: column; gap: 8px;
-      max-height: 55vh; overflow-y: auto;
+    .dlg__eyebrow {
+      margin: 0 0 4px;
+      font-size: 11.5px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #2F6BFF;
     }
 
-    .item {
-      display: flex; align-items: center; gap: 14px;
-      padding: 12px 14px; border: 1px solid #E6E8EE; border-radius: 18px;
-      background: #F7F8FA; cursor: pointer; text-align: left;
-      font: inherit; color: inherit; width: 100%;
-      transition: border-color 0.2s, background 0.2s;
+    .dlg__head h2 {
+      margin: 0;
+      font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      color: #0B1B3F;
     }
 
-    .item:hover { border-color: #7c3aed; background: #F5F8FF; }
+    .dlg__sub {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: #6b7280;
+    }
 
-    .logo {
-      width: 44px; height: 44px; border-radius: 14px;
-      background: #E8EFFF; color: #7c3aed;
-      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    .dlg__close {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(11, 27, 63, 0.1);
+      background: #fff;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dlg__close:hover { background: #F3F4F6; color: #0B1B3F; }
+
+    .dlg__search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 0 12px;
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(11, 27, 63, 0.12);
+      background: #F7F8FA;
+    }
+
+    .dlg__search mat-icon { color: #94a3b8; font-size: 20px; width: 20px; height: 20px; }
+
+    .dlg__search input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: 14.5px;
+      color: #0B1B3F;
+    }
+
+    .dlg__search:focus-within {
+      border-color: #2F6BFF;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15);
+    }
+
+    .dlg__loading {
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .dlg__list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 52vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .dlg__row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid rgba(11, 27, 63, 0.08);
+      border-radius: 14px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+    }
+
+    .dlg__row:hover {
+      border-color: rgba(47, 107, 255, 0.35);
+      box-shadow: 0 12px 24px -18px rgba(11, 27, 63, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .dlg__logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #EEF3FF;
+      color: #1849D6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
       flex-shrink: 0;
     }
 
-    .logo img { width: 100%; height: 100%; object-fit: cover; }
-
-    .info { flex: 1; min-width: 0; }
-
-    .info strong {
-      display: flex; align-items: center; gap: 4px;
-      font-size: 15px; color: #111827;
+    .dlg__logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    .verified { color: #7c3aed; font-size: 16px; width: 16px; height: 16px; }
+    .dlg__info { flex: 1; min-width: 0; }
 
-    .meta { display: block; font-size: 12px; color: #6b7280; margin-top: 2px; }
+    .dlg__info strong {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 15px;
+      color: #0B1B3F;
+    }
 
-    .chevron { color: #9ca3af; }
-    .empty { text-align: center; color: #6b7280; padding: 24px; }
+    .dlg__verified {
+      color: #2F6BFF;
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+
+    .dlg__meta {
+      display: block;
+      font-size: 12.5px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .dlg__chev { color: #94a3b8; }
+
+    .dlg__empty {
+      text-align: center;
+      color: #6b7280;
+      padding: 24px;
+      margin: 0;
+    }
   `]
 })
 export class EnterprisesListDialogComponent implements OnInit {
@@ -137,7 +273,7 @@ export class EnterprisesListDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.landingService.getAllEnterprises().subscribe({
-      next: (list) => {
+      next: (list: LandingEnterprise[]) => {
         this.enterprises = list;
         this.filtered = list;
         this.loading = false;

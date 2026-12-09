@@ -8,6 +8,7 @@ import {
   EnterpriseService,
   EnterpriseAnalytics,
   EnterpriseMissionTrends,
+  EnterprisePerformanceReport,
 } from '../../../core/services/enterprise.service';
 
 Chart.register(...registerables);
@@ -117,6 +118,41 @@ const STATUS_COLORS: Record<string, string> = {
           </tbody>
         </table>
       </section>
+
+      <section class="panel" *ngIf="!loading && performance">
+        <h2>Performance collaborateurs</h2>
+        <div class="extra" style="margin-bottom:12px">
+          <div class="spend">
+            <span class="label">Taux de réussite moyen</span>
+            <strong>{{ performance.avg_success_rate }}%</strong>
+          </div>
+          <div class="spend">
+            <span class="label">Disponibles</span>
+            <strong>{{ performance.available_employees }} / {{ performance.active_employees }}</strong>
+          </div>
+        </div>
+        <table *ngIf="performance.employees.length; else noPerf">
+          <thead>
+            <tr>
+              <th>Collaborateur</th>
+              <th>Rôle</th>
+              <th>Assignées</th>
+              <th>Terminées</th>
+              <th>Réussite</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of performance.employees">
+              <td>{{ e.first_name }} {{ e.last_name }}</td>
+              <td>{{ e.role }}</td>
+              <td>{{ e.missions_assigned }}</td>
+              <td>{{ e.missions_completed }}</td>
+              <td>{{ e.success_rate }}%</td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noPerf><p class="sub">Aucun collaborateur pour le moment.</p></ng-template>
+      </section>
     </div>
   `,
   styles: [`
@@ -180,6 +216,7 @@ const STATUS_COLORS: Record<string, string> = {
 export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
   stats: EnterpriseAnalytics | null = null;
   trends: EnterpriseMissionTrends | null = null;
+  performance: EnterprisePerformanceReport | null = null;
   companyName = 'Mon entreprise';
   loading = true;
   private charts: Chart[] = [];
@@ -211,9 +248,10 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
     this.loading = true;
     let statsDone = false;
     let trendsDone = false;
+    let perfDone = false;
 
     const finish = () => {
-      if (statsDone && trendsDone) {
+      if (statsDone && trendsDone && perfDone) {
         this.loading = false;
         setTimeout(() => this.renderCharts(), 150);
       }
@@ -227,6 +265,11 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
     this.enterpriseService.getMissionTrends().subscribe({
       next: (d) => { this.trends = d; trendsDone = true; finish(); },
       error: () => { trendsDone = true; finish(); },
+    });
+
+    this.enterpriseService.getPerformanceReport().subscribe({
+      next: (d) => { this.performance = d; perfDone = true; finish(); },
+      error: () => { perfDone = true; finish(); },
     });
   }
 

@@ -27,4 +27,8 @@ app.conf.beat_schedule = {
         'schedule': crontab(minute='*/5'),
         'kwargs': {'from_block': 0},
     },
+    'expire-commercials-hourly': {
+        'task': 'offers.expire_commercials',
+        'schedule': crontab(minute=20),
+    },
 }

@@ -132,11 +132,15 @@ export function AppHeader({ title }: { title?: string }) {
         </Pressable>
       </View>
 
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+      <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)}>
-          <View style={[styles.menu, { marginTop: insets.top + 52 }]}>
+          <Pressable
+            style={[styles.menuSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.sheetHandle} />
             <View style={styles.menuHeader}>
-              <View style={styles.avatar}>
+              <View style={[styles.avatar, styles.avatarLarge]}>
                 {user?.profile_picture ? (
                   <Image source={{ uri: mediaUrl(user.profile_picture) ?? undefined }} style={styles.avatarImage} />
                 ) : (
@@ -147,26 +151,51 @@ export function AppHeader({ title }: { title?: string }) {
                 <Text style={styles.menuName} numberOfLines={1}>
                   {user?.first_name} {user?.last_name}
                 </Text>
-                <Text style={styles.menuSpace} numberOfLines={1}>
-                  ESPACE {(ROLE_LABELS[activeRole] || activeRole).toUpperCase()}
-                </Text>
+                <View style={styles.roleBadge}>
+                  <Text style={styles.roleBadgeText}>
+                    Espace {ROLE_LABELS[activeRole] || activeRole}
+                  </Text>
+                </View>
                 <Text style={styles.menuEmail} numberOfLines={1}>
                   {user?.email}
                 </Text>
               </View>
             </View>
 
-            <MenuRow label="Mon profil" onPress={() => { setMenuOpen(false); router.push('/(tabs)/profile'); }} />
-            <MenuRow label="Tableau de bord" onPress={() => { setMenuOpen(false); router.push('/(tabs)'); }} />
+            <Text style={styles.menuSection}>Raccourcis</Text>
+            <MenuRow
+              icon="person-outline"
+              label="Mon profil"
+              onPress={() => { setMenuOpen(false); router.push('/(tabs)/profile'); }}
+            />
+            <MenuRow
+              icon="grid-outline"
+              label="Tableau de bord"
+              onPress={() => { setMenuOpen(false); router.push('/(tabs)'); }}
+            />
+            <MenuRow
+              icon="help-circle-outline"
+              label="Aide & Support"
+              onPress={() => { setMenuOpen(false); router.push('/help'); }}
+            />
+            <MenuRow
+              icon="shield-checkmark-outline"
+              label="Sécurité & confidentialité"
+              onPress={() => { setMenuOpen(false); router.push('/security'); }}
+            />
 
-            {targetRole && (
+            {targetRole ? (
               <>
-                <Text style={styles.menuSection}>CHANGER D'ESPACE</Text>
+                <Text style={styles.menuSection}>Changer d’espace</Text>
                 <Pressable
                   style={styles.menuRow}
                   onPress={() => handleSwitch(targetRole)}
                   disabled={switching}
+                  accessibilityRole="button"
                 >
+                  <View style={styles.menuIconWrap}>
+                    <Ionicons name="swap-horizontal-outline" size={18} color={colors.primary} />
+                  </View>
                   <Text style={styles.switchLabel}>
                     Espace {ROLE_LABELS[targetRole] || targetRole}
                   </Text>
@@ -177,21 +206,37 @@ export function AppHeader({ title }: { title?: string }) {
                   </View>
                 </Pressable>
               </>
-            )}
+            ) : null}
 
             <View style={styles.menuDivider} />
-            <MenuRow label="Déconnexion" danger onPress={handleLogout} />
-          </View>
+            <MenuRow icon="log-out-outline" label="Se déconnecter" danger onPress={handleLogout} />
+          </Pressable>
         </Pressable>
       </Modal>
     </View>
   );
 }
 
-function MenuRow({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+function MenuRow({
+  label,
+  onPress,
+  danger,
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
   return (
-    <Pressable style={styles.menuRow} onPress={onPress}>
+    <Pressable style={styles.menuRow} onPress={onPress} accessibilityRole="button">
+      {icon ? (
+        <View style={[styles.menuIconWrap, danger && styles.menuIconWrapDanger]}>
+          <Ionicons name={icon} size={18} color={danger ? colors.danger : colors.primary} />
+        </View>
+      ) : null}
       <Text style={[styles.menuLabel, danger && { color: colors.danger }]}>{label}</Text>
+      {!danger ? <Ionicons name="chevron-forward" size={16} color={colors.textMuted} /> : null}
     </Pressable>
   );
 }
@@ -272,17 +317,24 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.primary, fontWeight: '800', fontSize: 13 },
   menuBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.25)',
-    paddingRight: spacing.md,
-    alignItems: 'flex-end',
+    backgroundColor: 'rgba(15,23,42,0.35)',
+    justifyContent: 'flex-end',
   },
-  menu: {
-    width: 250,
+  menuSheet: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
-    paddingVertical: spacing.sm,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 8,
+    paddingHorizontal: spacing.sm,
     ...shadow,
-    shadowOpacity: 0.15,
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+    marginBottom: 8,
   },
   menuHeader: {
     flexDirection: 'row',
@@ -292,16 +344,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  menuName: { fontWeight: '700', color: colors.text, fontSize: 14 },
-  menuSpace: {
-    color: colors.primary,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    marginTop: 2,
+  avatarLarge: { width: 52, height: 52, borderRadius: 26 },
+  menuName: { fontWeight: '700', color: colors.text, fontSize: 16 },
+  roleBadge: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    backgroundColor: colors.primaryLight,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  menuEmail: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
-  switchLabel: { fontSize: 14.5, color: colors.text, fontWeight: '600', flex: 1 },
+  roleBadgeText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  menuEmail: { color: colors.textMuted, fontSize: 12.5, marginTop: 4 },
+  switchLabel: { fontSize: 15, color: colors.text, fontWeight: '600', flex: 1 },
   switchBadge: {
     backgroundColor: colors.primaryLight,
     borderRadius: 999,
@@ -310,21 +365,30 @@ const styles = StyleSheet.create({
   },
   switchBadgeText: { color: colors.primary, fontSize: 10, fontWeight: '800' },
   menuSection: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textMuted,
-    letterSpacing: 0.6,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: 2,
+    paddingTop: spacing.md,
+    paddingBottom: 4,
   },
   menuRow: {
-    paddingVertical: 13,
+    paddingVertical: 14,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    minHeight: 52,
   },
-  menuLabel: { fontSize: 14.5, color: colors.text, fontWeight: '600' },
-  menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  menuIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#EEF3FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuIconWrapDanger: { backgroundColor: '#FEF3F2' },
+  menuLabel: { flex: 1, fontSize: 15, color: colors.text, fontWeight: '600' },
+  menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 4, marginHorizontal: spacing.md },
 });

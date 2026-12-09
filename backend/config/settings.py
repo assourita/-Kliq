@@ -46,6 +46,9 @@ LOCAL_APPS = [
     'apps.common',
     'apps.users',
     'apps.missions',
+    'apps.catalog',
+    'apps.offers',
+    'apps.finance',
     'apps.payments',
     'apps.escrow',
     'apps.reputation',
@@ -181,14 +184,38 @@ REST_FRAMEWORK = {
         'rest_framework.filters.OrderingFilter',
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': os.getenv('THROTTLE_ANON', '120/min'),
+        'user': os.getenv('THROTTLE_USER', '600/min'),
+        'auth': os.getenv('THROTTLE_AUTH', '30/min'),
+    },
 }
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'BlockTask API',
-    'DESCRIPTION': 'API plateforme de délégation de tâches avec escrow blockchain',
-    'VERSION': '1.0.0',
+    'DESCRIPTION': 'BlockTask 2.0 — marketplace services, négociation, escrow et Mobile Money',
+    'VERSION': '2.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
+
+# Hardening production (Phase 7)
+# SECURE_SSL_REDIRECT défaut False : Render termine déjà le TLS ; activer via env si besoin.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False').lower() == 'true'
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = os.getenv('SECURE_HSTS_PRELOAD', 'False').lower() == 'true'
+    SECURE_REFERRER_POLICY = 'same-origin'
 
 from datetime import timedelta
 
@@ -356,20 +383,35 @@ MOBILE_MONEY_CONFIG = {
 
 AUTH_USER_MODEL = 'users.User'
 
+_LOG_DIR = BASE_DIR / 'logs'
+_LOG_DIR.mkdir(parents=True, exist_ok=True)
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'style': '{',
+        },
+    },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
         },
         'file': {
             'class': 'logging.FileHandler',
-            'filename': BASE_DIR / 'logs' / 'django.log',
+            'filename': _LOG_DIR / 'django.log',
+            'formatter': 'verbose',
         },
     },
     'root': {
         'handlers': ['console', 'file'],
-        'level': 'INFO',
+        'level': os.getenv('LOG_LEVEL', 'INFO'),
+    },
+    'loggers': {
+        'django.request': {'level': 'WARNING', 'propagate': True},
+        'apps': {'level': os.getenv('LOG_LEVEL', 'INFO'), 'propagate': True},
     },
 }

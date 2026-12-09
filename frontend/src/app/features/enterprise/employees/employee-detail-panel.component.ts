@@ -6,11 +6,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { EnterpriseEmployee } from '../../../core/services/enterprise.service';
 
 const ROLE_LABELS: Record<string, string> = {
-  agent: 'Agent terrain',
-  manager: 'Manager',
   admin: 'Administrateur',
-  hr: 'Ressources humaines',
+  operations: 'Responsable opérationnel',
+  commercial: 'Gestionnaire commercial',
+  technician: 'Technicien',
+  agent: 'Intervenant',
+  manager: 'Manager',
   accountant: 'Comptable',
+  hr: 'Ressources humaines',
 };
 
 export interface EmployeeDetailDialogData {
@@ -55,11 +58,7 @@ export interface EmployeeDetailDialogResult {
             <label class="ed__f is-wide">
               <span>Rôle</span>
               <select class="ed__input" [(ngModel)]="form.role">
-                <option value="agent">Agent terrain</option>
-                <option value="manager">Manager</option>
-                <option value="admin">Administrateur</option>
-                <option value="hr">Ressources humaines</option>
-                <option value="accountant">Comptable</option>
+                <option *ngFor="let r of roleOptions" [value]="r.value">{{ r.label }}</option>
               </select>
             </label>
             <label class="ed__f"><span>Coefficient de paie</span><input class="ed__input" type="number" min="0.1" step="0.1" [(ngModel)]="form.pay_weight" /></label>
@@ -129,6 +128,7 @@ export interface EmployeeDetailDialogResult {
 })
 export class EmployeeDetailPanelComponent {
   editing = false;
+  readonly roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
   form = {
     first_name: '',
     last_name: '',

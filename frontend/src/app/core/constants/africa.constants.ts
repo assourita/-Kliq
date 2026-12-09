@@ -40,8 +40,9 @@ export function getOperatorsForCountry(_countryCode?: string) {
     .filter(Boolean);
 }
 
-export function formatXOF(amount: number): string {
-  return `${Math.round(amount).toLocaleString('fr-FR')} FCFA`;
+export function formatXOF(amount: number | string | null | undefined): string {
+  const n = Number(amount ?? 0);
+  return `${Math.round(Number.isFinite(n) ? n : 0).toLocaleString('fr-FR')} FCFA`;
 }
 
 /** Conversion indicative testnet : montant symbolique en ETH pour l'ancrage escrow Sepolia */

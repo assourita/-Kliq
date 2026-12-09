@@ -112,6 +112,59 @@ def _is_admin(user):
     return user.is_staff or getattr(user, 'user_type', '') == 'admin'
 
 
+def _marketplace_stats(month_start):
+    """KPIs BlockTask 2.0 — catalogue, offres, négociations, cautions."""
+    from apps.catalog.models import Service
+    from apps.offers.models import Offer, Negotiation, Agreement
+    from apps.finance.models import Guarantee, LedgerEntry
+
+    services = Service.objects.all()
+    offers = Offer.objects.all()
+    negotiations = Negotiation.objects.all()
+    guarantees = Guarantee.objects.all()
+    commissions = LedgerEntry.objects.filter(
+        entry_type=LedgerEntry.EntryType.PLATFORM_COMMISSION,
+    )
+
+    return {
+        'catalog_services_total': services.count(),
+        'catalog_services_active': services.filter(status=Service.Status.ACTIVE).count(),
+        'offers_total': offers.count(),
+        'offers_open': offers.filter(
+            status__in=[Offer.Status.SUBMITTED, Offer.Status.VIEWED, Offer.Status.NEGOTIATING],
+        ).count(),
+        'offers_accepted': offers.filter(status=Offer.Status.ACCEPTED).count(),
+        'negotiations_open': negotiations.filter(status=Negotiation.Status.OPEN).count(),
+        'negotiations_agreed': negotiations.filter(status=Negotiation.Status.AGREED).count(),
+        'agreements_total': Agreement.objects.count(),
+        'guarantees_held': guarantees.filter(status=Guarantee.Status.HELD).count(),
+        'guarantees_released': guarantees.filter(status=Guarantee.Status.RELEASED).count(),
+        'guarantees_contested': guarantees.filter(
+            Q(status=Guarantee.Status.DISPUTED)
+            | ~Q(contest_status=Guarantee.ContestStatus.NONE)
+        ).distinct().count(),
+        'platform_commissions_total': commissions.aggregate(t=Sum('amount'))['t'] or 0,
+        'platform_commissions_this_month': commissions.filter(
+            created_at__gte=month_start,
+        ).aggregate(t=Sum('amount'))['t'] or 0,
+    }
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def marketplace_stats(request):
+    """Analytics marketplace 2.0 (admin)."""
+    if not _is_admin(request.user):
+        return Response({'error': 'Accès non autorisé'}, status=403)
+    now = timezone.now()
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return Response({
+        'scope': 'marketplace',
+        'marketplace': _marketplace_stats(month_start),
+        'finances': _admin_finances(now, month_start),
+    })
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def dashboard_stats(request):
@@ -152,6 +205,7 @@ def dashboard_stats(request):
                 'average_score': ReputationScore.objects.aggregate(a=Avg('overall_score'))['a'] or 0,
             },
             'finances': _admin_finances(now, month_start),
+            'marketplace': _marketplace_stats(month_start),
         })
 
     role = resolve_request_role(user, request.query_params.get('role'))

@@ -146,6 +146,8 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
       </main>
 
       <bt-auth-aside
+        eyebrow="Inscription"
+        image="assets/images/landing/scene-repair.jpg"
         title="Rejoignez le réseau de confiance BlockTask."
         lead="Clients, prestataires et entreprises travaillent ensemble avec un paiement protégé et un suivi transparent de chaque mission.">
       </bt-auth-aside>

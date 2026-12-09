@@ -4,12 +4,13 @@ from django.views.decorators.http import require_GET
 from .views import (
     landing_data, market_config, platform_settings,
     map_presence, map_update_location, map_user_detail,
-    health_check, media_proxy,
+    health_check, readiness_check, media_proxy,
     places_autocomplete, place_details,
 )
 
 urlpatterns = [
     path('health/', health_check, name='health-check'),
+    path('ready/', readiness_check, name='readiness-check'),
     path('market-config/', market_config, name='market-config'),
     path('landing/', landing_data, name='landing'),
     path('platform-settings/', platform_settings, name='platform-settings'),

@@ -12,6 +12,7 @@ import {
   submitProof,
   validateMission,
 } from '../../src/api/missions';
+import { submitOffer } from '../../src/api/offers';
 import { createAssignment } from '../../src/api/enterprise';
 import { AssignEmployeeModal } from '../../src/components/AssignEmployeeModal';
 import { confirmPayment } from '../../src/api/payments';
@@ -31,6 +32,7 @@ import { formatXOF } from '../../src/constants/africa';
 import { colors, gradients, radius, shadowHero, spacing, STATUS_META } from '../../src/constants/theme';
 import type { Mission } from '../../src/types';
 import { applyBlockMessage, missionApplicationsOpen } from '../../src/utils/missionApply';
+import { openMapsAt, openNavigationTo } from '../../src/utils/mapNavigation';
 import { ApiError } from '../../src/api/client';
 
 // Étapes côté prestataire (alignées sur le web) : pas d'étape "Paiement".
@@ -144,11 +146,20 @@ export default function MissionDetailScreen() {
   const [showCancelReason, setShowCancelReason] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [refuseMessage, setRefuseMessage] = useState('');
+  const [applyMessage, setApplyMessage] = useState('');
+  const [proposedPrice, setProposedPrice] = useState('');
 
   const load = useCallback(async (fresh = false) => {
     if (!id) return;
     try {
-      setMission(await getMission(id, fresh));
+      const m = await getMission(id, fresh);
+      setMission(m);
+      setApplyMessage(`Bonjour, je suis disponible pour cette mission « ${m.title} ».`);
+      setProposedPrice((prev) => {
+        if (prev.trim()) return prev;
+        const budget = Number(m.final_price ?? m.budget);
+        return Number.isFinite(budget) && budget > 0 ? String(Math.round(budget)) : '';
+      });
     } catch {
       Alert.alert('Erreur', 'Mission introuvable');
     } finally {
@@ -198,6 +209,64 @@ export default function MissionDetailScreen() {
       Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Action impossible');
     } finally {
       setActing(false);
+    }
+  };
+
+  const submitApplication = async () => {
+    if (!mission) return;
+    const price = Number(proposedPrice);
+    if (!Number.isFinite(price) || price <= 0) {
+      Alert.alert('Prix requis', 'Indiquez un prix proposé valide.');
+      return;
+    }
+    const message = applyMessage.trim();
+    setActing(true);
+    try {
+      if (activeRole === 'provider') {
+        try {
+          await submitOffer({
+            mission_id: mission.id,
+            price,
+            solution_description: message,
+          });
+        } catch {
+          await applyToMission(mission.id, message, price);
+        }
+      } else {
+        await applyToMission(mission.id, message, price);
+      }
+      const budget = Number(mission.budget) || 0;
+      Alert.alert(
+        'Succès',
+        budget && price !== budget
+          ? `Candidature envoyée avec proposition à ${formatXOF(price)}`
+          : 'Candidature envoyée',
+      );
+      await load(true);
+    } catch (e) {
+      Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Candidature impossible');
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const openMissionMaps = () => {
+    if (!mission) return;
+    const pLat = mission.pickup_latitude;
+    const pLng = mission.pickup_longitude;
+    const dLat = mission.delivery_latitude;
+    const dLng = mission.delivery_longitude;
+    if (pLat && pLng && dLat && dLng && (pLat !== dLat || pLng !== dLng)) {
+      openNavigationTo(dLat, dLng, mission.delivery_address || mission.title, {
+        lat: pLat,
+        lng: pLng,
+      });
+      return;
+    }
+    const lat = pLat || dLat;
+    const lng = pLng || dLng;
+    if (lat && lng) {
+      openMapsAt(lat, lng, mission.delivery_address || mission.pickup_address || mission.title);
     }
   };
 
@@ -661,7 +730,7 @@ export default function MissionDetailScreen() {
             <Text style={styles.applyHint}>
               {showEnterpriseApply
                 ? 'Proposez votre entreprise pour réaliser cette mission.'
-                : 'Envoyez votre candidature. Plusieurs prestataires peuvent postuler tant que la mission n\'est pas assignée.'}
+                : 'Envoyez votre candidature. Le client pourra accepter, refuser ou négocier votre prix.'}
             </Text>
             {isOpenForApplications && pendingApplications > 0 && !mission.is_applied ? (
               <Text style={styles.applyMultiHint}>
@@ -673,16 +742,41 @@ export default function MissionDetailScreen() {
               <Text style={styles.applyBlocked}>
                 {applyBlockMessage(mission.apply_block_reason)}
               </Text>
-            ) : null}
+            ) : (
+              <>
+                <Text style={styles.applyMsgLabel}>Message de candidature</Text>
+                <View style={styles.applyMsgBox}>
+                  <Text style={styles.applyMsgText}>{applyMessage}</Text>
+                </View>
+                <Text style={styles.applyMsgLabel}>Proposition de prix</Text>
+                <Text style={styles.applyBudgetHint}>
+                  Budget client : {formatXOF(Number(mission.budget) || 0)}
+                </Text>
+                <Input
+                  placeholder="Votre prix (FCFA)"
+                  keyboardType="numeric"
+                  value={proposedPrice}
+                  onChangeText={setProposedPrice}
+                />
+                {(() => {
+                  const budget = Number(mission.budget) || 0;
+                  const price = Number(proposedPrice) || 0;
+                  if (!budget || !price || price === budget) return null;
+                  const delta = Math.abs(price - budget);
+                  return (
+                    <Text style={styles.priceDiff}>
+                      {price > budget ? '+' : '−'}
+                      {formatXOF(delta)} {price > budget ? 'au-dessus' : 'en dessous'} du budget
+                    </Text>
+                  );
+                })()}
+              </>
+            )}
             <PrimaryButton
               label={showEnterpriseApply ? "Postuler pour l'entreprise" : 'Postuler'}
               loading={acting}
-              disabled={mission.can_apply === false}
-              onPress={() =>
-                runAction('Candidature envoyée', () =>
-                  applyToMission(mission.id, 'Via app mobile'),
-                )
-              }
+              disabled={mission.can_apply === false || !(Number(proposedPrice) > 0)}
+              onPress={submitApplication}
             />
           </Card>
         ) : null}
@@ -728,6 +822,10 @@ export default function MissionDetailScreen() {
               />
             ) : null}
             <View style={styles.waitActions}>
+              <SecondaryButton
+                label="Voir les offres / négocier"
+                onPress={() => router.push({ pathname: '/mission-offers', params: { missionId: mission.id } })}
+              />
               <PrimaryButton
                 label="Attribuer la mission"
                 onPress={() => router.push({ pathname: '/providers', params: { missionId: mission.id } })}
@@ -736,14 +834,33 @@ export default function MissionDetailScreen() {
           </View>
         ) : null}
 
-        {/* Itinéraire */}
-        {(mission.pickup_address || mission.delivery_address) && (
+        {/* Localisation */}
+        {(mission.pickup_address || mission.delivery_address) ? (
           <Card>
-            <Text style={styles.section}>Itinéraire & contacts</Text>
+            <Text style={styles.section}>Localisation</Text>
+            <Text style={styles.locSubtitle}>
+              {mission.pickup_address && mission.delivery_address
+                ? 'Itinéraire retrait → livraison'
+                : "Lieu d'intervention"}
+            </Text>
+            {(mission.pickup_latitude && mission.pickup_longitude) ||
+            (mission.delivery_latitude && mission.delivery_longitude) ? (
+              <Pressable style={styles.locMapBtn} onPress={openMissionMaps}>
+                <View style={styles.locMapVisual}>
+                  <Ionicons name="map" size={22} color={colors.primary} />
+                  <Text style={styles.locMapLabel}>Voir sur la carte</Text>
+                </View>
+                <View style={styles.locMapCta}>
+                  <Text style={styles.locMapCtaText}>Ouvrir Maps</Text>
+                  <Ionicons name="open-outline" size={14} color="#fff" />
+                </View>
+              </Pressable>
+            ) : null}
             {mission.pickup_address ? (
               <View style={styles.routeRow}>
                 <View style={[styles.dot, { backgroundColor: colors.accent }]} />
                 <View style={{ flex: 1 }}>
+                  <Text style={styles.routeTag}>Retrait</Text>
                   <Text style={styles.routeLabel}>Point de retrait</Text>
                   <Text style={styles.routeAddr}>{mission.pickup_address}</Text>
                   {pickupContact ? <Text style={styles.routeContact}>Contact : {pickupContact}</Text> : null}
@@ -754,6 +871,9 @@ export default function MissionDetailScreen() {
               <View style={[styles.routeRow, { marginTop: mission.pickup_address ? spacing.sm : 0 }]}>
                 <View style={[styles.dot, { backgroundColor: colors.primary }]} />
                 <View style={{ flex: 1 }}>
+                  <Text style={styles.routeTag}>
+                    {mission.pickup_address ? 'Livraison' : 'Intervention'}
+                  </Text>
                   <Text style={styles.routeLabel}>
                     {mission.pickup_address ? 'Point de livraison' : "Lieu d'intervention"}
                   </Text>
@@ -762,6 +882,11 @@ export default function MissionDetailScreen() {
                 </View>
               </View>
             ) : null}
+          </Card>
+        ) : (
+          <Card>
+            <Text style={styles.section}>Localisation</Text>
+            <Text style={styles.locSubtitle}>Mission à distance — aucun lieu physique renseigné.</Text>
           </Card>
         )}
 
@@ -1079,22 +1204,12 @@ export default function MissionDetailScreen() {
           />
         )}
 
-        {/* Provider / entreprise — postuler aussi en bas si la page est longue */}
-        {showProviderApply && (
+        {(showProviderApply || (showEnterpriseApply && !isEnterpriseReceived)) && (
           <PrimaryButton
-            label="Postuler"
+            label={showEnterpriseApply ? "Postuler pour l'entreprise" : 'Postuler'}
             loading={acting}
-            disabled={mission.can_apply === false}
-            onPress={() => runAction('Candidature envoyée', () => applyToMission(mission.id, 'Via app mobile'))}
-          />
-        )}
-
-        {showEnterpriseApply && !isEnterpriseReceived && (
-          <PrimaryButton
-            label="Postuler pour l'entreprise"
-            loading={acting}
-            disabled={mission.can_apply === false}
-            onPress={() => runAction('Candidature envoyée', () => applyToMission(mission.id, 'Via app mobile'))}
+            disabled={mission.can_apply === false || !(Number(proposedPrice) > 0)}
+            onPress={submitApplication}
           />
         )}
 
@@ -1357,6 +1472,66 @@ const styles = StyleSheet.create({
   applyHint: { fontSize: 13, color: colors.textMuted, lineHeight: 19, marginBottom: spacing.md },
   applyMultiHint: { fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: spacing.sm },
   applyBlocked: { fontSize: 12, color: colors.danger, fontWeight: '600', marginBottom: spacing.sm },
+  applyMsgLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+    marginBottom: 6,
+    marginTop: 4,
+  },
+  applyMsgBox: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: spacing.sm,
+  },
+  applyMsgText: { fontSize: 14, color: colors.text, lineHeight: 20 },
+  applyBudgetHint: { fontSize: 12, color: colors.textMuted, marginBottom: 6 },
+  priceDiff: { fontSize: 12, fontWeight: '700', color: colors.primary, marginBottom: spacing.sm },
+  locSubtitle: { fontSize: 13, color: colors.textMuted, marginBottom: spacing.sm },
+  locMapBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
+    overflow: 'hidden',
+    marginBottom: spacing.md,
+    backgroundColor: colors.primarySoft,
+  },
+  locMapVisual: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+  },
+  locMapLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
+  locMapCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    margin: 8,
+    borderRadius: radius.md,
+  },
+  locMapCtaText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  routeTag: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
   appliedBox: {
     backgroundColor: colors.primaryLight,
     borderRadius: radius.lg,

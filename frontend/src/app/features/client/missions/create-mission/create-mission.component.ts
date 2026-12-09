@@ -10,12 +10,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatStepperModule, MatStepper } from '@angular/material/stepper';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Overlay, ScrollStrategy } from '@angular/cdk/overlay';
 import { environment } from '../../../../../environments/environment';
 import { PaymentService, PaymentMethod, MobileMoneyOperator } from '../../../../core/services/payment.service';
@@ -31,6 +32,10 @@ import {
   PlacesAutocompleteDirective,
   PlaceSelectedEvent,
 } from '../../../../shared/directives/places-autocomplete.directive';
+import {
+  MapLocationPickerComponent,
+  MapLocationPicked,
+} from '../../../../shared/components/map-location-picker/map-location-picker.component';
 
 interface CategoryRules {
   slug: string;
@@ -96,19 +101,24 @@ interface CategoryConfig {
     MatNativeDateModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
+    MatTooltipModule,
     EnterpriseMissionsNavComponent,
     PlacesAutocompleteDirective,
+    MapLocationPickerComponent,
   ],
   template: `
     <app-enterprise-missions-nav *ngIf="isEnterprise" />
     <div class="create-mission-container">
       <header class="cm-head">
         <a class="cm-back" [routerLink]="backLink"><mat-icon>arrow_back</mat-icon> Mes missions</a>
-        <h1>Publier une mission</h1>
-        <p>Décrivez votre besoin en 4 étapes. Le paiement reste bloqué en escrow jusqu'à votre validation.</p>
+        <div class="cm-head__copy">
+          <span class="cm-head__eyebrow">Nouvelle mission</span>
+          <h1>Publier une mission</h1>
+          <p>Choisissez d’abord le type de service, puis complétez le parcours. Le paiement reste bloqué en escrow jusqu’à validation.</p>
+        </div>
       </header>
 
-      <div class="cm-layout">
+      <div class="cm-layout" [class.cm-layout--full]="stepper?.selectedIndex === 3">
       <mat-card class="form-card">
         <mat-card-content>
           <div class="listing-mode-box" *ngIf="isEnterprise">
@@ -135,27 +145,9 @@ interface CategoryConfig {
               <form [formGroup]="missionDetailsForm" class="step-form">
                 <div class="step-panel">
                   <div class="step-panel__head">
-                    <h2>Détails de la mission</h2>
-                    <p>Titre, description, catégorie et budget</p>
+                    <h2>Quel service vous faut-il ?</h2>
+                    <p>Sélectionnez d’abord la catégorie — le formulaire s’adapte ensuite.</p>
                   </div>
-
-                <mat-form-field appearance="outline" class="full-width">
-                  <mat-label>Titre de la mission</mat-label>
-                  <input matInput formControlName="title" placeholder="Ex: Livraison colis urgent">
-                  <mat-error *ngIf="missionDetailsForm.get('title')?.hasError('required')">
-                    Le titre est requis
-                  </mat-error>
-                </mat-form-field>
-
-                <mat-form-field appearance="outline" class="full-width desc-field">
-                  <mat-label>Description</mat-label>
-                  <textarea 
-                    matInput 
-                    formControlName="description" 
-                    rows="4"
-                    placeholder="Décrivez en détail ce que vous attendez..."
-                  ></textarea>
-                </mat-form-field>
 
                 <div class="cat-picker" role="radiogroup" aria-label="Catégorie de la mission">
                   <div class="cat-picker__head">
@@ -176,8 +168,9 @@ interface CategoryConfig {
                       [class.is-selected]="missionDetailsForm.value.category === cat.id"
                       (click)="selectCategory(cat)"
                     >
-                      <span class="cat-tile__icon" [style.background]="catVisual(cat).bg" [style.color]="catVisual(cat).tint">
-                        <mat-icon>{{ catVisual(cat).icon }}</mat-icon>
+                      <span class="cat-tile__visual" [style.background]="catVisual(cat).bg">
+                        <img *ngIf="catVisual(cat).image as cimg" [src]="cimg" [alt]="" />
+                        <mat-icon *ngIf="!catVisual(cat).image" [style.color]="catVisual(cat).tint">{{ catVisual(cat).icon }}</mat-icon>
                       </span>
                       <span class="cat-tile__name">{{ cat.name }}</span>
                       <mat-icon class="cat-tile__check" *ngIf="missionDetailsForm.value.category === cat.id">check_circle</mat-icon>
@@ -186,7 +179,7 @@ interface CategoryConfig {
                   </div>
                   <ng-template #catLoading>
                     <div class="cat-grid">
-                      <div class="bt-skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6]" style="height: 52px; border-radius: 10px"></div>
+                      <div class="bt-skeleton" *ngFor="let i of [1, 2, 3, 4, 5, 6]" style="height: 88px; border-radius: 14px"></div>
                     </div>
                   </ng-template>
                   <div class="error-msg" *ngIf="missionDetailsForm.get('category')?.hasError('required') && missionDetailsForm.get('category')?.touched">
@@ -201,6 +194,40 @@ interface CategoryConfig {
                   </div>
                 </div>
 
+                <div class="cm-reveal" *ngIf="selectedCategory">
+                <div class="cm-reveal__banner">
+                  <mat-icon>{{ catVisual(selectedCategory).icon }}</mat-icon>
+                  <div>
+                    <strong>{{ selectedCategory.name }}</strong>
+                    <span>Complétez maintenant les détails de votre mission</span>
+                  </div>
+                </div>
+
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Titre de la mission</mat-label>
+                  <input matInput formControlName="title" placeholder="Prérempli avec la catégorie — vous pouvez préciser">
+                  <mat-hint>Modifiez-le pour préciser le besoin (lieu, urgence…)</mat-hint>
+                  <mat-error *ngIf="missionDetailsForm.get('title')?.hasError('required')">
+                    Le titre est requis
+                  </mat-error>
+                  <mat-error *ngIf="missionDetailsForm.get('title')?.hasError('minlength')">
+                    Au moins 5 caractères
+                  </mat-error>
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width desc-field">
+                  <mat-label>Description</mat-label>
+                  <textarea
+                    matInput
+                    formControlName="description"
+                    rows="4"
+                    placeholder="Décrivez en détail ce que vous attendez…"
+                  ></textarea>
+                  <mat-error *ngIf="missionDetailsForm.get('description')?.hasError('required')">
+                    La description est requise
+                  </mat-error>
+                </mat-form-field>
+
                 <div class="form-row">
                   <mat-form-field appearance="outline">
                     <mat-label>Budget (FCFA)</mat-label>
@@ -210,7 +237,7 @@ interface CategoryConfig {
                       Le budget est requis
                     </mat-error>
                     <mat-error *ngIf="missionDetailsForm.get('budget')?.hasError('min')">
-                      Min 5 000 FCFA
+                      Min 2 500 FCFA
                     </mat-error>
                   </mat-form-field>
                 </div>
@@ -259,11 +286,14 @@ interface CategoryConfig {
                     Durée estimée : {{ computedDurationMinutes }} minutes (calculée depuis les heures)
                   </p>
                 </div>
+                </div><!-- /.cm-reveal -->
                 </div>
               </form>
 
               <div class="step-actions">
-                <button mat-flat-button color="primary" matStepperNext [disabled]="missionDetailsForm.invalid">
+                <button mat-flat-button color="primary" type="button"
+                        [disabled]="missionDetailsForm.invalid"
+                        (click)="goNextFromDetails(stepper)">
                   Suivant
                   <mat-icon>arrow_forward</mat-icon>
                 </button>
@@ -272,13 +302,21 @@ interface CategoryConfig {
 
             <!-- Step 2: Locations - Dynamic based on category -->
             <mat-step [stepControl]="locationsForm">
-              <ng-template matStepLabel>{{ locationStepLabel }}</ng-template>
+              <ng-template matStepLabel>{{ isRemoteMission ? 'Lieu' : locationStepLabel }}</ng-template>
               <form [formGroup]="locationsForm" class="step-form">
                 <div class="step-panel">
                   <div class="step-panel__head">
-                    <h2>{{ locationStepLabel }}</h2>
-                    <p>Indiquez où la mission doit être réalisée</p>
+                    <h2>{{ isRemoteMission ? 'Mission à distance' : locationStepLabel }}</h2>
+                    <p>{{ isRemoteMission ? 'Aucun déplacement terrain requis pour cette catégorie.' : 'Indiquez où la mission doit être réalisée' }}</p>
                   </div>
+
+                <div class="remote-banner" *ngIf="isRemoteMission">
+                  <mat-icon>laptop_mac</mat-icon>
+                  <div>
+                    <strong>Pas d’adresse physique</strong>
+                    <span>Cette mission se déroule à distance. Vous pouvez passer à l’étape suivante.</span>
+                  </div>
+                </div>
 
                 <!-- DELIVERY / TRANSPORT: Pickup + Delivery -->
                 <ng-container *ngIf="showsRouteLocations">
@@ -287,6 +325,13 @@ interface CategoryConfig {
                       <mat-icon>location_on</mat-icon>
                       {{ pickupSectionTitle }}
                     </h3>
+                    <div class="geo-row">
+                      <button type="button" class="geo-btn" (click)="useMyLocation('pickup')" [disabled]="geoLoading === 'pickup'">
+                        <mat-spinner diameter="16" *ngIf="geoLoading === 'pickup'"></mat-spinner>
+                        <mat-icon *ngIf="geoLoading !== 'pickup'">my_location</mat-icon>
+                        Ma position
+                      </button>
+                    </div>
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>{{ pickupAddressLabel }}</mat-label>
                       <input matInput formControlName="pickup_address" [placeholder]="pickupAddressPlaceholder"
@@ -295,6 +340,12 @@ interface CategoryConfig {
                         L'adresse est requise
                       </mat-error>
                     </mat-form-field>
+                    <app-map-location-picker
+                      [latitude]="locationsForm.value.pickup_latitude"
+                      [longitude]="locationsForm.value.pickup_longitude"
+                      (locationPicked)="onMapLocationPicked('pickup', $event)"
+                      (locationCleared)="onMapLocationCleared('pickup')">
+                    </app-map-location-picker>
 
                     <div class="form-row" *ngIf="categoryConfig.showContacts">
                       <mat-form-field appearance="outline">
@@ -313,6 +364,13 @@ interface CategoryConfig {
                       <mat-icon>flag</mat-icon>
                       {{ deliverySectionTitle }}
                     </h3>
+                    <div class="geo-row">
+                      <button type="button" class="geo-btn" (click)="useMyLocation('delivery')" [disabled]="geoLoading === 'delivery'">
+                        <mat-spinner diameter="16" *ngIf="geoLoading === 'delivery'"></mat-spinner>
+                        <mat-icon *ngIf="geoLoading !== 'delivery'">my_location</mat-icon>
+                        Ma position
+                      </button>
+                    </div>
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>{{ deliveryAddressLabel }}</mat-label>
                       <input matInput formControlName="delivery_address" [placeholder]="deliveryAddressPlaceholder"
@@ -321,6 +379,12 @@ interface CategoryConfig {
                         L'adresse est requise
                       </mat-error>
                     </mat-form-field>
+                    <app-map-location-picker
+                      [latitude]="locationsForm.value.delivery_latitude"
+                      [longitude]="locationsForm.value.delivery_longitude"
+                      (locationPicked)="onMapLocationPicked('delivery', $event)"
+                      (locationCleared)="onMapLocationCleared('delivery')">
+                    </app-map-location-picker>
 
                     <div class="form-row" *ngIf="categoryConfig.showContacts">
                       <mat-form-field appearance="outline">
@@ -342,6 +406,13 @@ interface CategoryConfig {
                       <mat-icon>home</mat-icon>
                       {{ locationStepLabel }}
                     </h3>
+                    <div class="geo-row">
+                      <button type="button" class="geo-btn" (click)="useMyLocation('service')" [disabled]="geoLoading === 'service'">
+                        <mat-spinner diameter="16" *ngIf="geoLoading === 'service'"></mat-spinner>
+                        <mat-icon *ngIf="geoLoading !== 'service'">my_location</mat-icon>
+                        Ma position
+                      </button>
+                    </div>
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>Adresse complète</mat-label>
                       <input matInput formControlName="service_location" placeholder="Ex: Bamako, quartier, rue, immeuble, apt"
@@ -350,6 +421,12 @@ interface CategoryConfig {
                         L'adresse est requise
                       </mat-error>
                     </mat-form-field>
+                    <app-map-location-picker
+                      [latitude]="locationsForm.value.delivery_latitude"
+                      [longitude]="locationsForm.value.delivery_longitude"
+                      (locationPicked)="onMapLocationPicked('service', $event)"
+                      (locationCleared)="onMapLocationCleared('service')">
+                    </app-map-location-picker>
                     <p class="hint-text">
                       <mat-icon>info</mat-icon>
                       Le prestataire ne verra votre adresse qu'après acceptation de la mission.
@@ -370,7 +447,7 @@ interface CategoryConfig {
             </mat-step>
 
             <!-- Step 3: Requirements -->
-            <mat-step>
+            <mat-step [completed]="optionsStepValid">
               <ng-template matStepLabel>Options</ng-template>
               <div class="step-form">
                 <div class="step-panel">
@@ -390,12 +467,20 @@ interface CategoryConfig {
                   </div>
                 </div>
 
+                <div class="schema-loading" *ngIf="schemaLoading">
+                  <mat-spinner diameter="28"></mat-spinner>
+                  <span>Chargement des champs spécifiques…</span>
+                </div>
+
                 <mat-form-field appearance="outline" class="full-width" *ngIf="requiresMerchandiseValue">
                   <mat-label>Valeur de la marchandise (XOF)</mat-label>
                   <input matInput type="number" min="1000" [(ngModel)]="merchandiseValue"
                     [ngModelOptions]="{standalone: true}" (ngModelChange)="refreshDepositPreview()" />
                   <mat-hint>Caution prestataire basée sur cette valeur (colis, médicaments…)</mat-hint>
                 </mat-form-field>
+                <div class="error-msg" *ngIf="optionsAttempted && requiresMerchandiseValue && (!merchandiseValue || merchandiseValue < 1000)">
+                  Indiquez une valeur d’au moins 1 000 XOF
+                </div>
 
                 <div class="deposit-preview" *ngIf="showDepositPreview()">
                   <mat-icon>security</mat-icon>
@@ -458,6 +543,7 @@ interface CategoryConfig {
                     <div class="custom-file" *ngIf="field.type === 'file'">
                       <label>{{ field.label }}{{ field.required ? ' *' : '' }}</label>
                       <p class="hint" *ngIf="field.help_text">{{ field.help_text }}</p>
+                      <p class="hint">Images ou PDF · 8 Mo max par fichier</p>
                       <input
                         type="file"
                         accept="image/*,application/pdf"
@@ -466,37 +552,46 @@ interface CategoryConfig {
                       >
                       <div class="file-list" *ngIf="getCustomFiles(field.name).length">
                         <span class="file-chip" *ngFor="let f of getCustomFiles(field.name); let i = index">
-                          {{ f.name }}
-                          <button type="button" mat-icon-button (click)="removeCustomFile(field.name, i)">
+                          <img *ngIf="isImageFile(f)" class="file-preview" [src]="filePreviewUrl(f)" [alt]="f.name" />
+                          <span class="file-chip__meta">{{ f.name }} · {{ formatFileSize(f.size) }}</span>
+                          <button type="button" mat-icon-button (click)="removeCustomFile(field.name, i)" aria-label="Retirer le fichier">
                             <mat-icon>close</mat-icon>
                           </button>
                         </span>
                       </div>
+                      <div class="error-msg" *ngIf="optionsAttempted && field.required && !getCustomFiles(field.name).length">
+                        Fichier obligatoire
+                      </div>
                     </div>
                   </div>
                 </div>
+                <div class="error-msg" *ngIf="optionsAttempted && optionsError">{{ optionsError }}</div>
 
                 <div class="checkbox-group">
                   <mat-checkbox [(ngModel)]="requirements.requires_vehicle" [ngModelOptions]="{standalone: true}"
-                    [disabled]="!!apiRules?.requires_vehicle">
+                    [disabled]="!!apiRules?.requires_vehicle"
+                    [matTooltip]="apiRules?.requires_vehicle ? 'Imposé par ce type de service' : ''">
                     <mat-icon>local_shipping</mat-icon>
                     Véhicule requis
                   </mat-checkbox>
-                  
+
                   <mat-checkbox [(ngModel)]="requirements.requires_photo" [ngModelOptions]="{standalone: true}"
-                    [disabled]="!!apiRules?.requires_photo">
+                    [disabled]="!!apiRules?.requires_photo"
+                    [matTooltip]="apiRules?.requires_photo ? 'Imposé par ce type de service' : ''">
                     <mat-icon>photo_camera</mat-icon>
                     Photo obligatoire
                   </mat-checkbox>
-                  
+
                   <mat-checkbox [(ngModel)]="requirements.requires_signature" [ngModelOptions]="{standalone: true}"
-                    [disabled]="!!apiRules?.requires_signature">
+                    [disabled]="!!apiRules?.requires_signature"
+                    [matTooltip]="apiRules?.requires_signature ? 'Imposé par ce type de service' : ''">
                     <mat-icon>draw</mat-icon>
                     Signature requise
                   </mat-checkbox>
-                  
+
                   <mat-checkbox [(ngModel)]="requires_id_verification" [ngModelOptions]="{standalone: true}"
-                    [disabled]="!!apiRules?.requires_id_verification">
+                    [disabled]="!!apiRules?.requires_id_verification"
+                    [matTooltip]="apiRules?.requires_id_verification ? 'Imposé par ce type de service' : ''">
                     <mat-icon>badge</mat-icon>
                     Vérification ID
                   </mat-checkbox>
@@ -556,12 +651,15 @@ interface CategoryConfig {
 
               <div class="step-actions">
                 <button mat-button matStepperPrevious>Retour</button>
-                <button mat-flat-button color="primary" matStepperNext>Suivant</button>
+                <button mat-flat-button color="primary" type="button" (click)="goNextFromOptions(stepper)">
+                  Suivant
+                  <mat-icon>arrow_forward</mat-icon>
+                </button>
               </div>
             </mat-step>
 
             <!-- Step 4: Payment -->
-            <mat-step [stepControl]="paymentForm" label="Paiement">
+            <mat-step [stepControl]="paymentForm" label="Payer">
               <div class="step-content checkout-step" [formGroup]="paymentForm">
                 <div class="step-panel checkout-panel">
                   <div class="step-panel__head">
@@ -624,7 +722,8 @@ interface CategoryConfig {
                       <mat-icon>lock</mat-icon>
                       <div>
                         <strong>Paiement Mobile Money — Mali</strong>
-                        <p>Débit sécurisé via Orange Money ou Moov Money (sandbox : OTP <code>1234</code>)</p>
+                        <p>Débit sécurisé via Orange Money ou Moov Money</p>
+                        <p class="sandbox-hint" *ngIf="!isProd">Sandbox : utilisez l’OTP <code>1234</code></p>
                       </div>
                     </div>
 
@@ -672,9 +771,9 @@ interface CategoryConfig {
                     <div class="otp-box">
                       <mat-form-field appearance="outline" class="otp-field">
                         <mat-label>Code reçu sur votre téléphone</mat-label>
-                        <input matInput formControlName="otp" type="text" maxlength="6" placeholder="1234" autocomplete="one-time-code">
+                        <input matInput formControlName="otp" type="text" maxlength="6" [placeholder]="isProd ? '••••' : '1234'" autocomplete="one-time-code">
                         <mat-icon matPrefix>pin</mat-icon>
-                        <mat-hint>Une notification Mobile Money simulée vous sera envoyée</mat-hint>
+                        <mat-hint>{{ isProd ? 'Saisissez le code reçu par SMS / notification' : 'Sandbox : le code est 1234' }}</mat-hint>
                       </mat-form-field>
                     </div>
 
@@ -709,7 +808,7 @@ interface CategoryConfig {
         </mat-card-content>
       </mat-card>
 
-      <aside class="cm-summary" aria-label="Récapitulatif de la mission">
+      <aside class="cm-summary" *ngIf="stepper.selectedIndex < 3" aria-label="Récapitulatif de la mission">
         <div class="cm-summary__card">
           <div class="cm-summary__mission">
             <span class="cm-summary__icon" [style.background]="selectedCategory ? catVisual(selectedCategory).bg : '#F2F4F7'"
@@ -1637,27 +1736,29 @@ interface CategoryConfig {
     }
 
     /* Payment / Checkout */
-    .checkout-step { padding: 0; max-width: 100%; min-width: 0; }
+    .checkout-step { padding: 0; max-width: 100%; min-width: 0; overflow: hidden; }
     .checkout-layout {
       display: grid;
-      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-      gap: 24px;
+      grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+      gap: 20px;
       align-items: start;
       width: 100%;
       max-width: 100%;
       min-width: 0;
+      box-sizing: border-box;
     }
     .checkout-summary {
-      background: var(--bt-surface-strong);
+      background: var(--bt-surface-strong, #0B1B3F);
       color: #f8fafc;
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       position: sticky;
       top: 80px;
       box-shadow: 0 12px 40px rgba(15, 23, 42, 0.25);
       min-width: 0;
       max-width: 100%;
       box-sizing: border-box;
+      overflow-wrap: anywhere;
     }
     .summary-header {
       display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px;
@@ -1694,35 +1795,45 @@ interface CategoryConfig {
       background: #fff;
       border: 1px solid #E6E8EE;
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 4px 24px rgba(0,0,0,0.04);
       min-width: 0;
       max-width: 100%;
+      width: 100%;
       box-sizing: border-box;
+      overflow: hidden;
     }
     .secure-banner {
       display: flex; gap: 14px; align-items: flex-start;
       background: linear-gradient(135deg, #ecfdf5, #d1fae5);
       border: 1px solid #a7f3d0;
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 24px;
-      mat-icon { color: #059669; }
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 20px;
+      mat-icon { color: #059669; flex-shrink: 0; }
       strong { display: block; color: #065f46; margin-bottom: 4px; }
       p { margin: 0; font-size: 13px; color: #047857; line-height: 1.4; }
       code { background: rgba(255,255,255,0.7); padding: 1px 6px; border-radius: 4px; }
     }
     .section-label { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #374151; }
-    .operator-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+    .operator-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 8px;
+      width: 100%;
+      min-width: 0;
+    }
     .operator-tile {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
-      padding: 20px 12px; border-radius: 14px; border: 2px solid #E6E8EE;
-      background: #fff; cursor: pointer; transition: all 0.2s;
+      width: 100%; min-width: 0; box-sizing: border-box;
+      padding: 16px 10px; border-radius: 14px; border: 2px solid #E6E8EE;
+      background: #fff; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s;
       .op-logo {
-        width: 48px; height: 48px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
-        font-weight: 800; font-size: 16px; color: #fff;
+        width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 15px; color: #fff; flex-shrink: 0;
       }
-      .op-name { font-size: 13px; font-weight: 600; color: #1f2937; }
+      .op-name { font-size: 12.5px; font-weight: 600; color: #1f2937; text-align: center; }
       &.orange .op-logo { background: linear-gradient(135deg, #ff7900, #e65100); }
       &.moov .op-logo { background: linear-gradient(135deg, #0066cc, #004499); }
       &.selected { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.15); }
@@ -1731,21 +1842,29 @@ interface CategoryConfig {
     }
     .field-error { color: #dc2626; font-size: 12px; margin: 0 0 16px; }
     .phone-checkout {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
       gap: 12px;
-      align-items: flex-start;
+      align-items: start;
       margin-bottom: 20px;
       min-width: 0;
       max-width: 100%;
+      width: 100%;
     }
     .country-chip {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      min-width: 72px; padding: 12px 10px; background: #f3f4f6; border-radius: 18px; border: 1px solid #E6E8EE;
-      span { font-size: 20px; }
-      strong { font-size: 13px; color: #374151; margin-top: 4px; }
+      width: 72px; flex-shrink: 0; padding: 10px 8px; background: #f3f4f6; border-radius: 14px; border: 1px solid #E6E8EE;
+      box-sizing: border-box;
+      span { font-size: 18px; line-height: 1; }
+      strong { font-size: 12.5px; color: #374151; margin-top: 4px; }
     }
-    .phone-field { flex: 1 1 180px; width: 100%; min-width: 0; }
+    .phone-field {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100%;
+    }
+    .phone-field ::ng-deep .mat-mdc-form-field-subscript-wrapper { width: 100%; }
+    .phone-field ::ng-deep .mat-mdc-text-field-wrapper { width: 100%; }
     .otp-box { margin-bottom: 16px; }
     .otp-field { width: 100%; }
     .trust-badges {
@@ -2075,15 +2194,15 @@ interface CategoryConfig {
       }
 
       .checkout-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .checkout-summary {
         position: static;
       }
 
-      .operator-grid {
-        grid-template-columns: 1fr;
+      .phone-checkout {
+        grid-template-columns: auto minmax(0, 1fr);
       }
 
       .pay-submit-btn {
@@ -2126,11 +2245,19 @@ interface CategoryConfig {
         }
 
         .mat-step-label {
-          display: none;
+          display: inline;
+        }
+
+        .mat-step-text-label {
+          font-size: 11px;
+          max-width: 52px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
 
         .mat-step-header .mat-step-icon {
-          margin-right: 0;
+          margin-right: 4px;
         }
       }
     }
@@ -2172,22 +2299,91 @@ interface CategoryConfig {
     /* ================= Design system BlockTask ================= */
     .create-mission-container { padding: 0 0 48px; max-width: 1180px; }
 
-    .cm-head { margin-bottom: 20px; }
-    .cm-back {
-      display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px;
-      font-size: 13px; font-weight: 500; color: var(--bt-muted); text-decoration: none;
-      mat-icon { font-size: 16px; width: 16px; height: 16px; }
-      &:hover { color: var(--bt-ink); }
+    .cm-head {
+      margin-bottom: 24px;
+      padding: 22px 24px;
+      border-radius: 18px;
+      background:
+        radial-gradient(520px 180px at 100% 0%, rgba(47, 107, 255, 0.14), transparent 55%),
+        linear-gradient(135deg, #0B1B3F 0%, #1D3466 100%);
+      color: #fff;
     }
-    .cm-head h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.025em; color: var(--bt-ink); }
-    .cm-head p { margin: 4px 0 0; font-size: 14px; color: var(--bt-muted); }
+    .cm-back {
+      display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px;
+      font-size: 13px; font-weight: 550; color: rgba(255,255,255,0.72); text-decoration: none;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; }
+      &:hover { color: #fff; }
+    }
+    .cm-head__eyebrow {
+      display: inline-block; margin-bottom: 6px;
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: #8FB0FF;
+    }
+    .cm-head h1 {
+      margin: 0; font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: clamp(1.45rem, 2.4vw, 1.85rem); font-weight: 750; letter-spacing: -0.03em; color: #fff;
+    }
+    .cm-head p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.5; color: rgba(255,255,255,0.78); max-width: 54ch; }
 
     .cm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+    .cm-layout--full { grid-template-columns: minmax(0, 1fr); }
 
     .form-card {
-      border-radius: 14px; border: 1px solid var(--bt-border); box-shadow: var(--bt-shadow-xs) !important;
+      border-radius: 18px; border: 1px solid rgba(11, 27, 63, 0.08);
+      box-shadow: 0 16px 36px -24px rgba(11, 27, 63, 0.35) !important;
       mat-card-content { padding: 8px 24px 24px; }
     }
+
+    .cm-reveal {
+      margin-top: 8px;
+      animation: cmRise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .cm-reveal__banner {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+      padding: 12px 14px; border-radius: 14px;
+      background: linear-gradient(135deg, #EEF3FF 0%, #F7F8FA 100%);
+      border: 1px solid rgba(47, 107, 255, 0.18);
+      mat-icon { color: #2F6BFF; }
+      strong { display: block; font-size: 14px; color: #0B1B3F; }
+      span { font-size: 12.5px; color: #64748b; }
+    }
+    @keyframes cmRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .remote-banner, .schema-loading {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+      padding: 14px 16px; border-radius: 14px;
+      background: #EEF3FF; border: 1px solid rgba(47, 107, 255, 0.18);
+      mat-icon { color: #2F6BFF; }
+      strong { display: block; color: #0B1B3F; }
+      span { font-size: 13px; color: #64748b; }
+    }
+    .schema-loading span { font-size: 13.5px; color: #475569; }
+
+    .geo-row { margin-bottom: 8px; }
+    .geo-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+      border-radius: 9px; border: 1px solid rgba(11, 27, 63, 0.12); background: #fff;
+      font: inherit; font-size: 12.5px; font-weight: 600; color: #0B1B3F; cursor: pointer;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #2F6BFF; }
+      &:hover:not(:disabled) { border-color: #2F6BFF; background: #EEF3FF; }
+      &:disabled { opacity: 0.7; cursor: wait; }
+    }
+    .map-pin {
+      display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px;
+      font-size: 12.5px; color: #067647; background: #ECFDF3; border-radius: 8px; padding: 6px 10px;
+      mat-icon { font-size: 15px; width: 15px; height: 15px; }
+    }
+    .file-preview {
+      width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+    }
+    .file-chip {
+      display: inline-flex; align-items: center; gap: 8px; max-width: 100%;
+    }
+    .file-chip__meta { font-size: 12.5px; color: #475569; overflow: hidden; text-overflow: ellipsis; }
+    .sandbox-hint { margin: 4px 0 0; font-size: 12.5px; color: rgba(255,255,255,0.75); }
+    .sandbox-hint code { background: rgba(255,255,255,0.15); padding: 1px 5px; border-radius: 4px; }
 
     .step-panel { background: #fff; border: none; padding: 4px 0 0; border-radius: 0; }
     .step-panel__head {
@@ -2224,26 +2420,35 @@ interface CategoryConfig {
     }
 
     .cat-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px;
-      max-height: 300px; overflow-y: auto; padding: 2px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px;
+      max-height: 340px; overflow-y: auto; padding: 2px;
     }
 
     .cat-tile {
-      position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px;
-      border-radius: 10px; border: 1px solid var(--bt-border); background: #fff; cursor: pointer;
+      position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+      min-height: 0; padding: 0 0 10px; overflow: hidden;
+      border-radius: 14px; border: 1px solid rgba(11, 27, 63, 0.1); background: #fff; cursor: pointer;
       font: inherit; text-align: left; color: var(--bt-ink);
-      transition: border-color var(--bt-fast) var(--bt-ease), box-shadow var(--bt-fast) var(--bt-ease), background var(--bt-fast) var(--bt-ease);
-      &:hover { border-color: var(--bt-border-strong); background: #FAFBFC; }
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+      &:hover { border-color: rgba(47, 107, 255, 0.35); transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgba(11,27,63,0.35); }
       &:focus-visible { outline: none; box-shadow: var(--bt-ring); }
-      &.is-selected { border-color: var(--bt-blue); background: var(--bt-blue-soft); box-shadow: 0 0 0 1px var(--bt-blue); }
+      &.is-selected { border-color: #2F6BFF; box-shadow: 0 0 0 1px #2F6BFF, 0 14px 28px -18px rgba(47,107,255,0.45); }
     }
-    .cat-tile__icon {
-      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+    .cat-tile__visual {
+      width: 100%; height: 72px; flex-shrink: 0; overflow: hidden;
       display: inline-flex; align-items: center; justify-content: center;
-      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      img { width: 100%; height: 100%; object-fit: cover; }
+      mat-icon { font-size: 28px; width: 28px; height: 28px; }
     }
-    .cat-tile__name { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.25; }
-    .cat-tile__check { font-size: 18px; width: 18px; height: 18px; color: var(--bt-blue); }
+    .cat-tile__name {
+      flex: 1; min-width: 0; padding: 0 10px;
+      font-size: 13px; font-weight: 600; line-height: 1.25; color: #0B1B3F;
+    }
+    .cat-tile__check {
+      position: absolute; top: 8px; right: 8px;
+      font-size: 20px; width: 20px; height: 20px; color: #2F6BFF;
+      background: #fff; border-radius: 50%;
+    }
     .cat-empty { grid-column: 1 / -1; margin: 8px 0; font-size: 13px; color: var(--bt-muted); }
 
     .cat-rules {
@@ -2306,14 +2511,21 @@ interface CategoryConfig {
     @media (max-width: 1100px) {
       .cm-layout { grid-template-columns: minmax(0, 1fr); }
       .cm-summary { position: static; order: -1; }
-      .cm-summary__facts, .cm-summary__escrow { display: none; }
+      .cm-summary__escrow { display: none; }
+      .cm-summary__facts li:not(:first-child) { display: none; }
       .cm-summary__money { grid-template-columns: 1fr auto; }
       .cm-summary__money dt.muted, .cm-summary__money dd.muted { display: none; }
+      ::ng-deep .mission-stepper .mat-step-label { display: inline !important; }
+      ::ng-deep .mission-stepper .mat-step-text-label {
+        font-size: 11px !important; max-width: 56px; overflow: hidden; text-overflow: ellipsis;
+      }
     }
 
     @media (max-width: 640px) {
+      .cm-head { padding: 18px 16px; border-radius: 14px; }
       .form-card mat-card-content { padding: 4px 14px 16px; }
-      .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 260px; }
+      .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 320px; }
+      .cat-tile__visual { height: 64px; }
     }
   `]
 })
@@ -2417,7 +2629,7 @@ export class CreateMissionComponent implements OnInit {
       title: ['', [Validators.required, Validators.minLength(5)]],
       description: ['', Validators.required],
       category: ['', Validators.required],
-      budget: ['', [Validators.required, Validators.min(5000)]],
+      budget: ['', [Validators.required, Validators.min(2500)]],
       deadline: [null as Date | null, Validators.required],
       start_time: ['09:00', Validators.required],
       end_time: [''],
@@ -2442,15 +2654,20 @@ export class CreateMissionComponent implements OnInit {
       country_code: [DEFAULT_PHONE_PREFIX, Validators.required],
       phone_number: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
       operator: ['orange', Validators.required],
-      otp: ['1234', [Validators.required, Validators.minLength(4)]],
+      otp: ['', [Validators.required, Validators.minLength(4)]],
     });
   }
+
+  readonly isProd = environment.production;
+  categoryQuery = '';
+  geoLoading: 'pickup' | 'delivery' | 'service' | null = null;
+  optionsAttempted = false;
+  optionsError: string | null = null;
+  private filePreviewCache = new Map<File, string>();
 
   get isEnterprise(): boolean {
     return this.authService.getActiveRole() === 'enterprise';
   }
-
-  categoryQuery = '';
 
   get backLink(): string {
     return this.missionsBasePath();
@@ -2464,14 +2681,32 @@ export class CreateMissionComponent implements OnInit {
     );
   }
 
+  get optionsStepValid(): boolean {
+    return !this.validateOptionsStep();
+  }
+
   catVisual(cat: Category) {
     return categoryVisual(cat.name, cat.slug);
   }
+
+  /** Dernier titre auto-généré depuis la catégorie (pour ne pas écraser une saisie utilisateur). */
+  private lastAutoTitle = '';
 
   selectCategory(cat: Category): void {
     const control = this.missionDetailsForm.get('category');
     control?.setValue(cat.id);
     control?.markAsTouched();
+  }
+
+  private maybePrefillTitle(categoryName: string): void {
+    const titleCtrl = this.missionDetailsForm.get('title');
+    if (!titleCtrl || !categoryName) return;
+    const current = (titleCtrl.value || '').trim();
+    const canOverwrite = !current || current === this.lastAutoTitle;
+    if (!canOverwrite) return;
+    this.lastAutoTitle = categoryName;
+    titleCtrl.setValue(categoryName);
+    titleCtrl.markAsDirty();
   }
 
   get paymentBudget(): number {
@@ -2516,7 +2751,7 @@ export class CreateMissionComponent implements OnInit {
   get pickupAddressPlaceholder(): string {
     return this.isCoursesCategory
       ? 'Ex: Super U ACI 2000, Bamako'
-      : 'Ex: Cocody, Rue des Jardins';
+      : 'Ex: Hamdallaye ACI 2000, Bamako';
   }
 
   onAddressPlaceSelected(
@@ -2546,6 +2781,25 @@ export class CreateMissionComponent implements OnInit {
     });
   }
 
+  onMapLocationPicked(
+    kind: 'pickup' | 'delivery' | 'service',
+    place: MapLocationPicked,
+  ): void {
+    this.onAddressPlaceSelected(kind, place);
+  }
+
+  onMapLocationCleared(kind: 'pickup' | 'delivery' | 'service'): void {
+    if (kind === 'pickup') {
+      this.locationsForm.patchValue({ pickup_latitude: null, pickup_longitude: null });
+      return;
+    }
+    if (kind === 'delivery') {
+      this.locationsForm.patchValue({ delivery_latitude: null, delivery_longitude: null });
+      return;
+    }
+    this.locationsForm.patchValue({ delivery_latitude: null, delivery_longitude: null });
+  }
+
   get deliverySectionTitle(): string {
     return this.isCoursesCategory ? 'Livraison chez vous' : "Point d'arrivée";
   }
@@ -2557,7 +2811,7 @@ export class CreateMissionComponent implements OnInit {
   get deliveryAddressPlaceholder(): string {
     return this.isCoursesCategory
       ? 'Ex: Badalabougou, Bamako'
-      : 'Ex: Plateau, Avenue Champs de Mars';
+      : 'Ex: Hippodrome, Bamako';
   }
 
   private missionsBasePath(): string {
@@ -2585,10 +2839,50 @@ export class CreateMissionComponent implements OnInit {
     this.missionDetailsForm.get('category')?.valueChanges.subscribe((categoryId) => {
       this.onCategoryChange(categoryId);
     });
+    this.missionDetailsForm.get('budget')?.valueChanges.subscribe(() => {
+      this.refreshDepositPreview();
+    });
+  }
+
+  goNextFromDetails(stepper: MatStepper): void {
+    this.missionDetailsForm.markAllAsTouched();
+    if (this.missionDetailsForm.invalid) {
+      this.snackBar.open(
+        this.selectedCategory
+          ? 'Complétez titre, description, budget et date.'
+          : 'Choisissez d’abord un type de service.',
+        'Fermer',
+        { duration: 3500 },
+      );
+      return;
+    }
+    stepper.next();
+  }
+
+  goNextFromOptions(stepper: MatStepper): void {
+    this.optionsAttempted = true;
+    const err = this.validateOptionsStep();
+    this.optionsError = err;
+    if (err) {
+      this.snackBar.open(err, 'Fermer', { duration: 4500 });
+      return;
+    }
+    stepper.next();
+  }
+
+  /** Retourne un message d’erreur ou null si l’étape Options est OK. */
+  private validateOptionsStep(): string | null {
+    if (this.requiresMerchandiseValue && (!this.merchandiseValue || this.merchandiseValue < 1000)) {
+      return 'Indiquez la valeur de la marchandise (min. 1 000 XOF)';
+    }
+    return this.validateCustomFields();
   }
 
   onCategoryChange(categoryId: string): void {
     this.selectedCategory = this.categories.find(c => c.id === categoryId) || null;
+    if (this.selectedCategory?.name) {
+      this.maybePrefillTitle(this.selectedCategory.name);
+    }
     this.applyApiRules();
     this.updateFormForCategory();
     this.refreshDepositPreview();
@@ -2630,16 +2924,93 @@ export class CreateMissionComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const picked = Array.from(input.files || []);
     if (!picked.length) return;
+    const maxBytes = 8 * 1024 * 1024;
+    const accepted: File[] = [];
+    for (const file of picked) {
+      if (file.size > maxBytes) {
+        this.snackBar.open(`« ${file.name} » dépasse 8 Mo`, 'Fermer', { duration: 4000 });
+        continue;
+      }
+      accepted.push(file);
+    }
+    if (!accepted.length) {
+      input.value = '';
+      return;
+    }
     const max = field.validation?.max_files || 8;
     const existing = this.getCustomFiles(field.name);
-    this.customData[field.name] = [...existing, ...picked].slice(0, max);
+    this.customData[field.name] = [...existing, ...accepted].slice(0, max);
     input.value = '';
   }
 
   removeCustomFile(fieldName: string, index: number): void {
     const files = this.getCustomFiles(fieldName);
-    files.splice(index, 1);
+    const [removed] = files.splice(index, 1);
+    if (removed && this.filePreviewCache.has(removed)) {
+      URL.revokeObjectURL(this.filePreviewCache.get(removed)!);
+      this.filePreviewCache.delete(removed);
+    }
     this.customData[fieldName] = [...files];
+  }
+
+  isImageFile(file: File): boolean {
+    return file.type.startsWith('image/');
+  }
+
+  filePreviewUrl(file: File): string {
+    let url = this.filePreviewCache.get(file);
+    if (!url) {
+      url = URL.createObjectURL(file);
+      this.filePreviewCache.set(file, url);
+    }
+    return url;
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} o`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+  }
+
+  useMyLocation(kind: 'pickup' | 'delivery' | 'service'): void {
+    if (!navigator.geolocation) {
+      this.snackBar.open('La géolocalisation n’est pas disponible sur cet appareil.', 'Fermer', { duration: 4000 });
+      return;
+    }
+    this.geoLoading = kind;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const label = `Ma position (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+        if (kind === 'pickup') {
+          this.locationsForm.patchValue({
+            pickup_address: this.locationsForm.value.pickup_address || label,
+            pickup_latitude: lat,
+            pickup_longitude: lng,
+          });
+        } else if (kind === 'delivery') {
+          this.locationsForm.patchValue({
+            delivery_address: this.locationsForm.value.delivery_address || label,
+            delivery_latitude: lat,
+            delivery_longitude: lng,
+          });
+        } else {
+          this.locationsForm.patchValue({
+            service_location: this.locationsForm.value.service_location || label,
+            delivery_latitude: lat,
+            delivery_longitude: lng,
+          });
+        }
+        this.geoLoading = null;
+        this.snackBar.open('Position enregistrée', 'Fermer', { duration: 2500 });
+      },
+      () => {
+        this.geoLoading = null;
+        this.snackBar.open('Impossible d’obtenir votre position. Autorisez la localisation.', 'Fermer', { duration: 4500 });
+      },
+      { enableHighAccuracy: true, timeout: 12000 },
+    );
   }
 
   private buildSerializableCustomData(): Record<string, unknown> {
@@ -2763,14 +3134,21 @@ export class CreateMissionComponent implements OnInit {
     return t === 'delivery' || t === 'transport';
   }
 
+  /** Mission 100 % à distance — pas d’adresse physique. */
+  get isRemoteMission(): boolean {
+    return (this.categoryConfig.type as string) === 'remote';
+  }
+
   /** Lieu unique (ménage, pro, sécurité…) — pas un trajet A→B. */
   get showsServiceLocation(): boolean {
+    if (this.isRemoteMission) return false;
     const t = this.categoryConfig.type as string;
     if (t === 'home_service' || t === 'professional' || t === 'security') return true;
     return !this.categoryConfig.requiresPickup && !this.categoryConfig.requiresDelivery;
   }
 
   get showsRouteLocations(): boolean {
+    if (this.isRemoteMission) return false;
     return !this.showsServiceLocation && (
       this.isDeliveryType
       || this.categoryConfig.requiresPickup
@@ -2874,7 +3252,7 @@ export class CreateMissionComponent implements OnInit {
     }
     deliveryControl?.updateValueAndValidity();
 
-    // For single-location services, service location is required
+    // For single-location services, service location is required (sauf remote)
     if (this.showsServiceLocation) {
       serviceLocationControl?.setValidators(Validators.required);
     } else {
@@ -2882,6 +3260,15 @@ export class CreateMissionComponent implements OnInit {
       serviceLocationControl?.setValue('');
     }
     serviceLocationControl?.updateValueAndValidity();
+
+    if (this.isRemoteMission) {
+      pickupControl?.clearValidators();
+      pickupControl?.setValue('');
+      pickupControl?.updateValueAndValidity();
+      deliveryControl?.clearValidators();
+      deliveryControl?.setValue('');
+      deliveryControl?.updateValueAndValidity();
+    }
 
     const startCtrl = this.missionDetailsForm.get('start_time');
     startCtrl?.setValidators(Validators.required);
@@ -2896,14 +3283,13 @@ export class CreateMissionComponent implements OnInit {
     this.loadingCategories = true;
     this.http.get<any>(`${this.apiUrl}/categories/`, { headers: this.h() }).subscribe({
       next: (response) => {
-        console.log('Categories response:', response);
-        // Handle paginated response (results array) or direct array
-        this.categories = Array.isArray(response) ? response : (response.results || response);
-        console.log('Categories loaded:', this.categories);
+        const raw: Category[] = Array.isArray(response) ? response : (response.results || response);
+        this.categories = this.isEnterprise
+          ? raw
+          : raw.filter((c) => !c.rules?.enterprise_only);
         this.loadingCategories = false;
       },
-      error: (err) => {
-        console.error('Error loading categories:', err);
+      error: () => {
         this.snackBar.open('Erreur chargement catégories', 'Fermer', { duration: 3000 });
         this.loadingCategories = false;
       }
@@ -2929,34 +3315,25 @@ export class CreateMissionComponent implements OnInit {
   }
   
   createMission(): void {
-    console.log('Creating mission...');
-    console.log('missionDetailsForm valid:', this.missionDetailsForm.valid);
-    console.log('missionDetailsForm errors:', this.missionDetailsForm.errors);
-    console.log('missionDetailsForm value:', this.missionDetailsForm.value);
-    console.log('locationsForm valid:', this.locationsForm.valid);
-    console.log('locationsForm errors:', this.locationsForm.errors);
-    console.log('locationsForm value:', this.locationsForm.value);
-
-    if (this.missionDetailsForm.invalid) {
-      console.log('missionDetailsForm invalid fields:', this.getInvalidFields(this.missionDetailsForm));
-    }
-    if (this.locationsForm.invalid) {
-      console.log('locationsForm invalid fields:', this.getInvalidFields(this.locationsForm));
-    }
+    this.missionDetailsForm.markAllAsTouched();
+    this.locationsForm.markAllAsTouched();
+    this.paymentForm.markAllAsTouched();
 
     if (this.missionDetailsForm.invalid || this.locationsForm.invalid) {
       this.snackBar.open('Veuillez remplir tous les champs requis', 'Fermer', { duration: 3000 });
       return;
     }
 
-    if (this.requiresMerchandiseValue && (!this.merchandiseValue || this.merchandiseValue < 1000)) {
-      this.snackBar.open('Indiquez la valeur de la marchandise (min. 1 000 XOF)', 'Fermer', { duration: 4000 });
+    const optionsErr = this.validateOptionsStep();
+    if (optionsErr) {
+      this.optionsAttempted = true;
+      this.optionsError = optionsErr;
+      this.snackBar.open(optionsErr, 'Fermer', { duration: 4500 });
       return;
     }
 
-    const customError = this.validateCustomFields();
-    if (customError) {
-      this.snackBar.open(customError, 'Fermer', { duration: 4500 });
+    if (this.paymentForm.invalid) {
+      this.snackBar.open('Complétez opérateur, numéro et code OTP', 'Fermer', { duration: 3500 });
       return;
     }
 
@@ -2973,7 +3350,18 @@ export class CreateMissionComponent implements OnInit {
     // Build location data based on category type
     let locationData: any = {};
 
-    if (this.isHomeServiceType) {
+    if (this.isRemoteMission) {
+      locationData = {
+        pickup_address: '',
+        pickup_contact_name: '',
+        pickup_contact_phone: '',
+        delivery_address: 'À distance',
+        delivery_latitude: null,
+        delivery_longitude: null,
+        delivery_contact_name: '',
+        delivery_contact_phone: '',
+      };
+    } else if (this.isHomeServiceType) {
       // Home service: use service_location as delivery_address (prestataire vient chez client)
       locationData = {
         pickup_address: '',

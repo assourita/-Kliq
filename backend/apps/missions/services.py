@@ -390,6 +390,7 @@ def _finalize_cancel_with_refunds(
 
 
 DEFAULT_AUTO_VALIDATION_HOURS = 48
+MAX_REVISION_REQUESTS = 3
 
 
 def schedule_auto_validation(mission) -> None:
@@ -400,6 +401,65 @@ def schedule_auto_validation(mission) -> None:
     mission.auto_validation_delay = delay_h
     mission.auto_validation_scheduled_at = timezone.now() + timedelta(hours=delay_h)
     mission.save(update_fields=['auto_validation_delay', 'auto_validation_scheduled_at', 'updated_at'])
+
+
+def request_mission_revision(mission, *, requested_by, reason: str = '') -> dict:
+    """
+    Client demande une correction après soumission des preuves (avant litige).
+    Remet la mission en cours et annule la validation auto.
+    """
+    if mission.client_id != requested_by.id:
+        return {'ok': False, 'error': 'Seul le client peut demander une correction'}
+    if mission.status != Mission.Status.SUBMITTED:
+        return {'ok': False, 'error': 'La mission doit être en attente de validation'}
+    reason = (reason or '').strip()
+    if len(reason) < 5:
+        return {'ok': False, 'error': 'Précisez la correction attendue'}
+    if mission.revision_count >= MAX_REVISION_REQUESTS:
+        return {
+            'ok': False,
+            'error': f'Limite de {MAX_REVISION_REQUESTS} demandes de correction atteinte — ouvrez un litige si nécessaire',
+        }
+
+    old_status = mission.status
+    mission.status = Mission.Status.IN_PROGRESS
+    mission.revision_requested = True
+    mission.revision_reason = reason
+    mission.revision_requested_at = timezone.now()
+    mission.revision_count = (mission.revision_count or 0) + 1
+    mission.auto_validation_scheduled_at = None
+    mission.save(update_fields=[
+        'status', 'revision_requested', 'revision_reason', 'revision_requested_at',
+        'revision_count', 'auto_validation_scheduled_at', 'updated_at',
+    ])
+    MissionStatusHistory.objects.create(
+        mission=mission,
+        old_status=old_status,
+        new_status=mission.status,
+        changed_by=requested_by,
+        reason=f'Demande de correction #{mission.revision_count}: {reason}',
+    )
+
+    from apps.notifications.services import create_notification, notify_mission_event
+    if mission.provider_id:
+        create_notification(
+            mission.provider,
+            'revision_requested',
+            'Correction demandée',
+            f'Le client demande une correction sur « {mission.title} » : {reason}',
+            mission=mission,
+            priority='high',
+        )
+    notify_mission_event(
+        mission, 'revision_requested', mission.client,
+        'Correction demandée',
+        'Votre demande de correction a été transmise au prestataire.',
+    )
+    return {
+        'ok': True,
+        'revision_count': mission.revision_count,
+        'status': mission.status,
+    }
 
 
 def complete_mission_and_payout(mission, *, changed_by=None, reason: str = '') -> dict:
@@ -413,15 +473,19 @@ def complete_mission_and_payout(mission, *, changed_by=None, reason: str = '') -
     # Litige ouvert → pas d'auto-paiement
     if mission.disputes.filter(status__in=['open', 'under_review', 'pending_evidence', 'arbitration']).exists():
         return {'ok': False, 'error': 'Litige ouvert — validation bloquée', 'dispute_open': True}
+    if mission.revision_requested:
+        return {'ok': False, 'error': 'Correction en cours — validation bloquée'}
 
     old_status = mission.status
     mission.status = Mission.Status.COMPLETED
     mission.completed_at = timezone.now()
     mission.auto_validation_scheduled_at = None
+    mission.revision_requested = False
     if mission.final_price is None:
         mission.final_price = mission.budget
     mission.save(update_fields=[
-        'status', 'completed_at', 'final_price', 'auto_validation_scheduled_at', 'updated_at',
+        'status', 'completed_at', 'final_price', 'auto_validation_scheduled_at',
+        'revision_requested', 'updated_at',
     ])
 
     if mission.provider_id and hasattr(mission.provider, 'provider_profile'):
@@ -469,6 +533,11 @@ def complete_mission_and_payout(mission, *, changed_by=None, reason: str = '') -
         escrow_service.release_provider_deposit(mission)
         mission.deposit_paid = False
         mission.save(update_fields=['deposit_paid', 'updated_at'])
+        try:
+            from apps.finance.services import mark_guarantee_released
+            mark_guarantee_released(mission)
+        except Exception:
+            pass
 
     from apps.notifications.services import notify_mission_event, create_notification
     if mission.provider:

@@ -38,6 +38,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent)
   },
   {
+    path: 'security',
+    loadComponent: () => import('./features/help/security.component').then(m => m.SecurityComponent)
+  },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/help/legal-page.component').then(m => m.LegalPageComponent),
+    data: { legal: 'privacy' },
+  },
+  {
+    path: 'terms',
+    loadComponent: () => import('./features/help/legal-page.component').then(m => m.LegalPageComponent),
+    data: { legal: 'terms' },
+  },
+  {
     path: 'providers/:id',
     loadComponent: () => import('./features/providers/provider-public-profile/provider-public-profile.component').then(m => m.ProviderPublicProfileComponent)
   },
@@ -52,6 +66,18 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./features/client/dashboard/dashboard.component').then(m => m.ClientDashboardComponent)
+      },
+      {
+        path: 'explore',
+        loadComponent: () => import('./features/client/explore/explore.component').then(m => m.ClientExploreComponent)
+      },
+      {
+        path: 'negotiations',
+        loadComponent: () => import('./features/shared-negotiations/negotiations.component').then(m => m.NegotiationsComponent)
+      },
+      {
+        path: 'missions/:id/offers',
+        loadComponent: () => import('./features/client/offers/mission-offers.component').then(m => m.MissionOffersComponent)
       },
       {
         path: 'missions',
@@ -103,6 +129,18 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./features/provider/dashboard/dashboard.component').then(m => m.ProviderDashboardComponent)
+      },
+      {
+        path: 'catalog',
+        loadComponent: () => import('./features/provider/catalog/catalog.component').then(m => m.ProviderCatalogComponent)
+      },
+      {
+        path: 'negotiations',
+        loadComponent: () => import('./features/shared-negotiations/negotiations.component').then(m => m.NegotiationsComponent)
+      },
+      {
+        path: 'missions/:id/offer',
+        loadComponent: () => import('./features/provider/offers/submit-offer.component').then(m => m.SubmitOfferComponent)
       },
       {
         path: 'enterprises',
@@ -268,6 +306,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/enterprise/analytics/analytics.component').then(m => m.EnterpriseAnalyticsComponent)
       },
       {
+        path: 'catalog',
+        loadComponent: () => import('./features/provider/catalog/catalog.component').then(m => m.ProviderCatalogComponent),
+        data: { enterpriseContext: true },
+      },
+      {
         path: 'finances',
         loadComponent: () => import('./features/enterprise/finances/finances.component').then(m => m.EnterpriseFinancesComponent)
       },
@@ -336,6 +379,10 @@ export const routes: Routes = [
       {
         path: 'analytics',
         loadComponent: () => import('./features/admin/analytics/analytics.component').then(m => m.AdminAnalyticsComponent)
+      },
+      {
+        path: 'finance',
+        loadComponent: () => import('./features/admin/finance/finance.component').then(m => m.AdminFinanceComponent)
       },
       {
         path: 'blockchain',

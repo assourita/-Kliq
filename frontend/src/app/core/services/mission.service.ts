@@ -58,12 +58,27 @@ export interface Mission {
   listing_mode?: 'open' | 'invite_only' | string;
   is_enterprise_call?: boolean;
   client_display_name?: string;
-  executing_employee?: { id: string; first_name: string; last_name: string; position?: string; is_lead?: boolean };
+  executing_employee?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    email?: string;
+    phone?: string;
+    position?: string;
+    role?: string;
+    skills?: string[];
+    is_available?: boolean;
+    is_lead?: boolean;
+  };
   executing_employees?: Array<{
     id: string;
     first_name: string;
     last_name: string;
     email?: string;
+    phone?: string;
+    position?: string;
+    role?: string;
+    skills?: string[];
     is_lead?: boolean;
     status?: string;
   }>;
@@ -312,8 +327,12 @@ export class MissionService {
     }>(`${this.apiUrl}/${missionId}/pay_deposit/`, payload, { headers: this.headers() });
   }
 
-  applyToMission(id: string, message = ''): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/${id}/apply/`, { message }, { headers: this.headers() });
+  applyToMission(id: string, message = '', proposedPrice?: number | string): Observable<unknown> {
+    const body: { message: string; proposed_price?: number | string } = { message };
+    if (proposedPrice != null && proposedPrice !== '') {
+      body.proposed_price = proposedPrice;
+    }
+    return this.http.post(`${this.apiUrl}/${id}/apply/`, body, { headers: this.headers() });
   }
 
   getMyApplications(scope?: 'provider' | 'client'): Observable<Array<{

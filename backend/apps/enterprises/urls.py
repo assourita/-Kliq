@@ -7,6 +7,8 @@ from .views import (
     payroll_settings_view, payroll_preview_view, payroll_earnings_list,
     payroll_periods_view, payroll_period_approve, payroll_period_pay,
     payroll_dashboard_view, payroll_employee_detail_view, payroll_period_detail,
+    enterprise_roles_catalog, enterprise_my_permissions,
+    enterprise_collective_catalog, enterprise_performance_report,
 )
 from .validation_views import (
     validate_employee, validate_employee_for_mission, enterprise_employee_health,
@@ -22,6 +24,11 @@ router.register(r'availability', EmployeeAvailabilityViewSet, basename='employee
 
 urlpatterns = [
     path('finances/summary/', enterprise_finances_summary, name='enterprise-finances-summary'),
+    # BlockTask 2.0 — rôles, catalogue collectif, performance
+    path('roles/', enterprise_roles_catalog, name='enterprise-roles'),
+    path('me/permissions/', enterprise_my_permissions, name='enterprise-my-permissions'),
+    path('catalog/', enterprise_collective_catalog, name='enterprise-collective-catalog'),
+    path('performance/', enterprise_performance_report, name='enterprise-performance'),
     # Paie employés
     path('payroll/settings/', payroll_settings_view, name='payroll-settings'),
     path('payroll/preview/', payroll_preview_view, name='payroll-preview'),

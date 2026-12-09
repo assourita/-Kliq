@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import ValidationError
 from django.utils import timezone
-from django.db.models import Sum, Count, Prefetch
+from django.db.models import Sum, Count, Prefetch, Q
 
 from apps.users.models import EnterpriseProfile, Employee
 from apps.missions.models import Mission
@@ -600,3 +600,138 @@ def payroll_period_detail(request, period_id):
 
     period = PayrollPeriod.objects.prefetch_related('lines', 'lines__employee').get(pk=period.pk)
     return Response(PayrollPeriodSerializer(period).data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def enterprise_roles_catalog(request):
+    """Catalogue des roles collaborateurs BlockTask 2.0."""
+    from .permissions import role_catalog
+    return Response({'roles': role_catalog()})
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def enterprise_my_permissions(request):
+    """Capacites de l'acteur courant sur son entreprise."""
+    from .permissions import ROLE_PERMISSIONS, resolve_enterprise_actor, user_can
+
+    profile = get_enterprise_profile(request.user)
+    if not profile:
+        emp = Employee.objects.filter(user=request.user, is_active=True).select_related('enterprise').first()
+        if not emp:
+            return Response({'error': 'Profil entreprise introuvable'}, status=404)
+        profile = emp.enterprise
+
+    role, emp = resolve_enterprise_actor(request.user, profile)
+    if role is None:
+        return Response({'error': 'Acces refuse'}, status=403)
+
+    perms = sorted(ROLE_PERMISSIONS['owner']) if role == 'owner' else sorted(
+        ROLE_PERMISSIONS.get(role, ROLE_PERMISSIONS['agent'])
+    )
+    return Response({
+        'enterprise_id': profile.id,
+        'role': role,
+        'employee_id': str(emp.id) if emp else None,
+        'permissions': perms,
+        'can_manage_catalog': user_can(request.user, profile, 'manage_catalog'),
+        'can_view_reports': user_can(request.user, profile, 'view_reports'),
+        'can_assign_missions': user_can(request.user, profile, 'assign_missions'),
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def enterprise_collective_catalog(request):
+    """Catalogue collectif des services publies par l'entreprise."""
+    from apps.catalog.models import Service
+    from apps.catalog.serializers import ServiceListSerializer
+    from .permissions import MANAGE_CATALOG, VIEW_REPORTS, user_can
+
+    profile = get_enterprise_profile(request.user)
+    if not profile:
+        return Response({'error': 'Profil entreprise introuvable'}, status=404)
+
+    if not (
+        user_can(request.user, profile, MANAGE_CATALOG)
+        or user_can(request.user, profile, VIEW_REPORTS)
+    ):
+        return Response({'error': 'Permission insuffisante'}, status=403)
+
+    qs = Service.objects.filter(
+        Q(enterprise=profile) | Q(provider=request.user)
+    ).select_related('provider', 'category', 'enterprise').distinct().order_by('-created_at')
+
+    status_filter = request.query_params.get('status')
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+
+    return Response({
+        'count': qs.count(),
+        'results': ServiceListSerializer(qs, many=True, context={'request': request}).data,
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def enterprise_performance_report(request):
+    """Rapport de performance collaborateurs (missions assignees / terminees)."""
+    from .permissions import VIEW_REPORTS, user_can
+    from .models import EmployeeAssignment
+
+    profile = get_enterprise_profile(request.user)
+    if not profile:
+        return Response({'error': 'Profil entreprise introuvable'}, status=404)
+
+    if not user_can(request.user, profile, VIEW_REPORTS):
+        return Response({'error': 'Permission insuffisante'}, status=403)
+
+    employees = Employee.objects.filter(enterprise=profile).order_by('last_name', 'first_name')
+    rows = []
+    for emp in employees:
+        lead_qs = Mission.objects.filter(executing_employee=emp)
+        asg_qs = EmployeeAssignment.objects.filter(
+            employee=emp, rejected_at__isnull=True,
+        )
+        assigned = asg_qs.count()
+        if assigned == 0:
+            assigned = lead_qs.count()
+
+        completed_as_lead = lead_qs.filter(status='completed').count()
+        completed_as_member = asg_qs.filter(
+            mission__status='completed', completed_at__isnull=False,
+        ).count()
+        completed = completed_as_member if asg_qs.exists() else completed_as_lead
+        failed = emp.missions_failed or 0
+        in_progress = lead_qs.filter(status__in=['accepted', 'in_progress', 'submitted']).count()
+        success_rate = round((completed / assigned) * 100, 1) if assigned else 0.0
+
+        rows.append({
+            'employee_id': str(emp.id),
+            'first_name': emp.first_name,
+            'last_name': emp.last_name,
+            'role': emp.role,
+            'position': emp.position,
+            'is_active': emp.is_active,
+            'is_available': emp.is_available,
+            'skills': emp.skills or [],
+            'missions_assigned': assigned,
+            'missions_completed': completed,
+            'missions_in_progress': in_progress,
+            'missions_failed': failed,
+            'success_rate': success_rate,
+            'profile_completed': emp.missions_completed,
+        })
+
+    active = [r for r in rows if r['is_active']]
+    return Response({
+        'enterprise_id': profile.id,
+        'employees_count': len(rows),
+        'active_employees': len(active),
+        'available_employees': sum(1 for r in active if r['is_available']),
+        'avg_success_rate': round(
+            sum(r['success_rate'] for r in active) / len(active), 1
+        ) if active else 0.0,
+        'employees': rows,
+    })

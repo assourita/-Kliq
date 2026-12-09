@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     borderColor: '#D9D4F7',
     backgroundColor: colors.primarySoft,
   },
-  slotDone: { borderStyle: 'solid', borderColor: '#ECEAF5', backgroundColor: colors.surface },
+  slotDone: { borderStyle: 'solid', borderColor: '#E2E8F0', backgroundColor: colors.surface },
   slotImg: { width: 72, height: 72, borderRadius: 14, backgroundColor: colors.surfaceAlt },
   slotEmpty: {
     width: 72,

@@ -104,7 +104,11 @@ interface SidebarVm {
       <div class="sb-foot">
         <a class="sb-item" routerLink="/help" (click)="onNavClick()" [class.active]="currentUrl.startsWith('/help')">
           <mat-icon>help_outline</mat-icon>
-          <span>Aide & support</span>
+          <span>Aide & Support</span>
+        </a>
+        <a class="sb-item" routerLink="/security" (click)="onNavClick()" [class.active]="currentUrl.startsWith('/security') || currentUrl.startsWith('/privacy') || currentUrl.startsWith('/terms')">
+          <mat-icon>verified_user</mat-icon>
+          <span>Sécurité</span>
         </a>
         <a class="sb-item" routerLink="/" (click)="onNavClick()">
           <mat-icon>open_in_new</mat-icon>

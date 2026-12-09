@@ -31,11 +31,46 @@ export interface EnterpriseEmployee {
   phone: string;
   position: string;
   role: string;
+  skills?: string[];
+  is_available?: boolean;
   missions_completed: number;
   is_active: boolean;
   hired_at: string;
   pay_weight?: number | string;
   pay_phone?: string;
+  permissions?: string[];
+}
+
+export interface EnterprisePerformanceEmployee {
+  employee_id: string;
+  first_name: string;
+  last_name: string;
+  role: string;
+  position: string;
+  is_active: boolean;
+  is_available: boolean;
+  skills: string[];
+  missions_assigned: number;
+  missions_completed: number;
+  missions_in_progress: number;
+  missions_failed: number;
+  success_rate: number;
+  profile_completed: number;
+}
+
+export interface EnterprisePerformanceReport {
+  enterprise_id: number;
+  employees_count: number;
+  active_employees: number;
+  available_employees: number;
+  avg_success_rate: number;
+  employees: EnterprisePerformanceEmployee[];
+}
+
+export interface EnterpriseRoleOption {
+  value: string;
+  label: string;
+  permissions: string[];
 }
 
 export interface EnterprisePayrollSettings {
@@ -569,6 +604,18 @@ export class EnterpriseService {
 
   getMissionTrends(): Observable<EnterpriseMissionTrends> {
     return this.http.get<EnterpriseMissionTrends>(`${this.apiUrl}/analytics/enterprise-trends/`);
+  }
+
+  getPerformanceReport(): Observable<EnterprisePerformanceReport> {
+    return this.http.get<EnterprisePerformanceReport>(`${this.apiUrl}/enterprises/performance/`);
+  }
+
+  getRoleCatalog(): Observable<{ roles: EnterpriseRoleOption[] }> {
+    return this.http.get<{ roles: EnterpriseRoleOption[] }>(`${this.apiUrl}/enterprises/roles/`);
+  }
+
+  getCollectiveCatalog(): Observable<{ count: number; results: unknown[] }> {
+    return this.http.get<{ count: number; results: unknown[] }>(`${this.apiUrl}/enterprises/catalog/`);
   }
 
   getDisputes(params?: { status?: string; mission?: string; search?: string }): Observable<EnterpriseDispute[]> {

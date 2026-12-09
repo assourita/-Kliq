@@ -34,7 +34,7 @@ const RULES: Array<{ match: RegExp; visual: CategoryVisual }> = [
     match: /r[ée]par|maintenance|plomb|[ée]lectri|clim|bricol|menuis|m[ée]tall|peinture|ma[çc]onn|carrel|techno/i,
     visual: { image: IMAGES.reparation, icon: 'construct', tint: '#2563EB', bg: '#EFF6FF' },
   },
-  { match: /transport|covoiturage|personne/i, visual: { icon: 'car-sport', tint: '#6C4CF1', bg: '#F4F1FF' } },
+  { match: /transport|covoiturage|personne/i, visual: { icon: 'car-sport', tint: '#2F6BFF', bg: '#EEF3FF' } },
   { match: /cuisine|traiteur/i, visual: { icon: 'restaurant', tint: '#EA580C', bg: '#FFF7ED' } },
   { match: /coiff|esth[ée]t|massage/i, visual: { icon: 'cut', tint: '#DB2777', bg: '#FDF2F8' } },
   { match: /cours|formation|traduc|r[ée]dac/i, visual: { icon: 'school', tint: '#2563EB', bg: '#EFF6FF' } },
@@ -42,7 +42,7 @@ const RULES: Array<{ match: RegExp; visual: CategoryVisual }> = [
   { match: /compta|juridi|admin|immobil/i, visual: { icon: 'briefcase', tint: '#334155', bg: '#F1F5F9' } },
 ];
 
-const FALLBACK: CategoryVisual = { icon: 'flash', tint: '#6C4CF1', bg: '#F4F1FF' };
+const FALLBACK: CategoryVisual = { icon: 'flash', tint: '#2F6BFF', bg: '#EEF3FF' };
 
 /** Les libellés sont testés dans l'ordre : la catégorie prime sur le titre. */
 export function categoryVisual(...labels: Array<string | null | undefined>): CategoryVisual {

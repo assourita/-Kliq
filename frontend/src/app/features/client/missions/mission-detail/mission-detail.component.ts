@@ -39,64 +39,66 @@ import { environment } from '../../../../../environments/environment';
     MissionApplicationsComponent, ChatComponent, GpsTrackingComponent,
   ],
   template: `
-    <div class="page" *ngIf="!loading; else loadingTpl">
+    <div class="md" *ngIf="!loading; else loadingTpl">
       <ng-container *ngIf="mission">
-        <div class="page-header">
-          <button mat-button class="back-btn" (click)="goBack()">
-            <mat-icon>arrow_back</mat-icon> Retour
+        <header class="md-top">
+          <button type="button" class="md-back" (click)="goBack()">
+            <mat-icon>arrow_back</mat-icon> Mes missions
           </button>
           <span class="status-badge" [class]="'status-' + mission.status">
             <mat-icon>{{ getStatusIcon(mission.status) }}</mat-icon>
             {{ getStatusLabel(mission.status) }}
           </span>
-        </div>
+        </header>
 
-        <div class="hero" [class]="'hero-' + mission.status">
-          <div class="hero-top">
-            <span class="hero-thumb">
-              <bt-mission-thumb [category]="mission.category?.name" [title]="mission.title" [size]="64"></bt-mission-thumb>
+        <section class="md-hero" [class]="'hero-' + mission.status">
+          <div class="md-hero__main">
+            <span class="md-hero__thumb">
+              <bt-mission-thumb [category]="mission.category?.name" [title]="mission.title" [size]="72"></bt-mission-thumb>
             </span>
-            <div style="min-width: 0">
-              <div class="hero-badges">
+            <div class="md-hero__copy">
+              <div class="md-hero__meta">
                 <span class="category-badge" *ngIf="mission.category">
                   <mat-icon>{{ mission.category.icon || 'category' }}</mat-icon>
                   {{ mission.category.name }}
                 </span>
+                <span class="md-hero__eyebrow">Détail de la mission</span>
               </div>
               <h1>{{ mission.title }}</h1>
+              <p class="md-hero__desc" *ngIf="mission.description">{{ mission.description }}</p>
             </div>
           </div>
-          <p class="hero-desc">{{ mission.description }}</p>
-          <div class="hero-stats">
-            <div class="stat-card highlight">
-              <span class="stat-label">Budget</span>
-              <span class="stat-value">{{ mission.budget | number:'1.0-0' }} {{ mission.currency }}</span>
-            </div>
-            <div class="stat-card" *ngIf="mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit">
-              <span class="stat-label">Caution prestataire</span>
-              <span class="stat-value">{{ (mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit) | number:'1.0-0' }} {{ mission.currency }}</span>
-            </div>
-            <div class="stat-card" *ngIf="merchandiseValue != null">
-              <span class="stat-label">Valeur marchandise</span>
-              <span class="stat-value">{{ merchandiseValue | number:'1.0-0' }} {{ mission.currency }}</span>
-            </div>
-            <div class="stat-card" *ngIf="mission.deadline" [class.overdue]="isDeadlineOverdue()">
-              <span class="stat-label">Échéance</span>
-              <span class="stat-value">{{ mission.deadline | date:'dd MMM yyyy HH:mm' }}</span>
-              <span class="stat-overdue" *ngIf="isDeadlineOverdue()">Échéance dépassée</span>
-            </div>
-            <div class="stat-card" *ngIf="scheduleLabel">
-              <span class="stat-label">Créneau</span>
-              <span class="stat-value schedule">{{ scheduleLabel }}</span>
-            </div>
-            <div class="stat-card" *ngIf="estimatedDuration">
-              <span class="stat-label">Durée estimée</span>
-              <span class="stat-value">{{ estimatedDuration }} min</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="timeline-card">
+          <div class="md-kpis">
+            <div class="md-kpi highlight">
+              <span class="md-kpi__label">Budget</span>
+              <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+            </div>
+            <div class="md-kpi" *ngIf="mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit">
+              <span class="md-kpi__label">Caution</span>
+              <strong>{{ (mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit) | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+            </div>
+            <div class="md-kpi" *ngIf="merchandiseValue != null">
+              <span class="md-kpi__label">Marchandise</span>
+              <strong>{{ merchandiseValue | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+            </div>
+            <div class="md-kpi" *ngIf="mission.deadline" [class.is-overdue]="isDeadlineOverdue()">
+              <span class="md-kpi__label">Échéance</span>
+              <strong>{{ mission.deadline | date:'dd MMM yyyy HH:mm' }}</strong>
+              <em *ngIf="isDeadlineOverdue()">Dépassée</em>
+            </div>
+            <div class="md-kpi" *ngIf="scheduleLabel">
+              <span class="md-kpi__label">Créneau</span>
+              <strong class="is-soft">{{ scheduleLabel }}</strong>
+            </div>
+            <div class="md-kpi" *ngIf="estimatedDuration">
+              <span class="md-kpi__label">Durée</span>
+              <strong>{{ estimatedDuration }} min</strong>
+            </div>
+          </div>
+        </section>
+
+        <div class="md-progress">
           <div class="timeline">
             <div class="step" *ngFor="let step of timelineSteps; let i = index" [class.done]="step.done" [class.active]="step.active">
               <div class="step-dot">
@@ -139,7 +141,16 @@ import { environment } from '../../../../../environments/environment';
                 <mat-icon>{{ mission.executing_employee ? 'check_circle' : 'hourglass_empty' }}</mat-icon>
                 <span>
                   <ng-container *ngIf="mission.executing_employee; else noEmployee">
-                    Employé assigné : {{ mission.executing_employee.first_name }} {{ mission.executing_employee.last_name }}
+                    Intervenant : {{ mission.executing_employee.first_name }} {{ mission.executing_employee.last_name }}
+                    <ng-container *ngIf="mission.executing_employee.position">
+                      · {{ mission.executing_employee.position }}
+                    </ng-container>
+                    <ng-container *ngIf="mission.executing_employee.role">
+                      · {{ mission.executing_employee.role }}
+                    </ng-container>
+                    <ng-container *ngIf="mission.executing_employee.phone">
+                      · {{ mission.executing_employee.phone }}
+                    </ng-container>
                     <ng-container *ngIf="mission.assigned_team_name">
                       · équipe {{ mission.assigned_team_name }}
                     </ng-container>
@@ -151,7 +162,9 @@ import { environment } from '../../../../../environments/environment';
                 <span class="ep-team-label">Équipe terrain</span>
                 <ul>
                   <li *ngFor="let e of mission.executing_employees">
-                    {{ e.first_name }} {{ e.last_name }}<span *ngIf="e.is_lead"> (chef)</span>
+                    {{ e.first_name }} {{ e.last_name }}
+                    <span *ngIf="e.position"> · {{ e.position }}</span>
+                    <span *ngIf="e.is_lead"> (chef)</span>
                   </li>
                 </ul>
               </div>
@@ -257,8 +270,8 @@ import { environment } from '../../../../../environments/environment';
           </mat-card-content>
         </mat-card>
 
-        <div class="layout">
-          <div class="main-col">
+        <div class="md-layout">
+          <div class="md-main">
             <mat-card class="section-card" *ngIf="mission.pickup_address || mission.delivery_address">
               <mat-card-header>
                 <mat-card-title><mat-icon>route</mat-icon> Itinéraire &amp; contacts</mat-card-title>
@@ -457,9 +470,12 @@ import { environment } from '../../../../../environments/environment';
             </mat-card>
           </div>
 
-          <aside class="side-col">
+          <aside class="md-side">
             <mat-card class="action-card">
-              <mat-card-header><mat-card-title>Actions</mat-card-title></mat-card-header>
+              <mat-card-header>
+                <mat-card-title>Actions</mat-card-title>
+                <mat-card-subtitle>Gérez cette mission</mat-card-subtitle>
+              </mat-card-header>
               <mat-card-content class="action-list">
                 <mat-card class="payment-inline" *ngIf="mission.status === 'pending' && mission.payment_id">
                   <p><mat-icon>payments</mat-icon> Paiement Mobile Money requis</p>
@@ -556,71 +572,121 @@ import { environment } from '../../../../../environments/environment';
     </ng-template>
   `,
   styles: [`
-    .page {
-      padding: 0;
-      max-width: 1200px;
+    :host { display: block; }
+
+    .md {
+      --md-ink: #0B1B3F;
+      --md-accent: #2F6BFF;
+      font-family: 'DM Sans', 'Segoe UI', sans-serif;
+      padding: 0 0 48px;
+      max-width: 1180px;
       margin: 0 auto;
       width: 100%;
       min-width: 0;
       box-sizing: border-box;
       overflow-x: hidden;
     }
-    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .back-btn { color: #4b5563; }
     .loading-page { padding: 80px 24px; text-align: center; color: #6b7280; }
+
+    .md-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .md-back {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(11,27,63,0.1);
+      background: #fff; color: #475569; font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+      &:hover { color: var(--md-ink); border-color: rgba(47,107,255,0.35); }
+    }
 
     .status-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 3px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
-      background: var(--bt-surface-sunken); color: var(--bt-muted); border: 1px solid var(--bt-border);
+      padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
+      background: #F1F5F9; color: #64748b; border: 1px solid #E2E8F0;
     }
     .status-badge mat-icon { font-size: 15px; width: 15px; height: 15px; }
     .status-funded, .status-accepted, .status-in_progress, .status-published {
-      background: var(--bt-blue-soft); color: var(--bt-blue-strong); border-color: var(--bt-blue-border);
+      background: #EEF3FF; color: #1849D6; border-color: #C7D7FE;
     }
     .status-pending, .status-submitted {
-      background: var(--bt-warning-soft); color: var(--bt-warning-strong); border-color: var(--bt-warning-border);
+      background: #FFFAEB; color: #B54708; border-color: #FEDF89;
     }
-    .status-completed { background: var(--bt-success-soft); color: var(--bt-success-strong); border-color: var(--bt-success-border); }
-    .status-cancelled, .status-disputed { background: var(--bt-danger-soft); color: var(--bt-danger-strong); border-color: var(--bt-danger-border); }
+    .status-completed { background: #ECFDF3; color: #067647; border-color: #A6F4C5; }
+    .status-cancelled, .status-disputed { background: #FEF3F2; color: #B42318; border-color: #FECDCA; }
+    .status-expired { background: #F1F5F9; color: #475569; border-color: #E2E8F0; }
 
-    .hero {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
+    .md-hero {
+      position: relative; overflow: hidden; color: #fff;
+      border-radius: 20px; padding: 26px 28px 22px; margin-bottom: 14px;
       background:
-        radial-gradient(520px 220px at 100% 0%, rgba(47, 107, 255, 0.34), transparent 62%),
-        var(--bt-surface-strong);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 16px;
-      color: #fff;
-      box-shadow: var(--bt-shadow-hero);
+        radial-gradient(640px 260px at 100% 0%, rgba(47, 107, 255, 0.38), transparent 58%),
+        linear-gradient(145deg, #0B1B3F 0%, #13254D 55%, #1D3466 100%);
+      box-shadow: 0 22px 48px -28px rgba(11, 27, 63, 0.55);
     }
-    .hero-top { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
-    .hero-thumb { display: inline-flex; padding: 2px; border-radius: 18px; background: rgba(255, 255, 255, 0.16); flex-shrink: 0; }
-    .hero-badges { margin-bottom: 6px; }
+    .md-hero__main { display: flex; align-items: flex-start; gap: 18px; }
+    .md-hero__thumb {
+      display: inline-flex; padding: 3px; border-radius: 20px;
+      background: rgba(255,255,255,0.14); flex-shrink: 0;
+    }
+    .md-hero__copy { min-width: 0; flex: 1; }
+    .md-hero__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .md-hero__eyebrow {
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: #8FB0FF;
+    }
     .category-badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
-      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.9);
+      padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 650;
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.92);
     }
     .category-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .hero h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; margin: 0; color: #fff; }
-    .hero-desc { color: rgba(255, 255, 255, 0.74); line-height: 1.55; margin: 0; font-size: 14px; }
-    .hero-stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0;
-      margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+    .md-hero h1 {
+      margin: 0; font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.95rem); font-weight: 750; letter-spacing: -0.035em;
+      line-height: 1.15; color: #fff; text-wrap: balance;
     }
-    .stat-card { padding: 0 16px; border-left: 1px solid rgba(255, 255, 255, 0.1); }
-    .stat-card:first-child { padding-left: 0; border-left: none; }
-    .stat-label { display: block; font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, 0.62); margin-bottom: 4px; }
-    .stat-value { font-size: 18px; font-weight: 650; color: #fff; font-variant-numeric: tabular-nums; }
-    .stat-card.overdue .stat-value { color: #FEC84B; }
-    .stat-overdue { display: block; font-size: 11.5px; font-weight: 600; color: #FEC84B; margin-top: 2px; }
+    .md-hero__desc {
+      margin: 12px 0 0; max-width: 62ch;
+      color: rgba(255, 255, 255, 0.76); line-height: 1.55; font-size: 14.5px;
+    }
 
-    .timeline-card { background: white; border: 1px solid var(--bt-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; overflow-x: auto; box-shadow: var(--bt-shadow-xs); }
-    .escrow-main { margin-bottom: 16px; }
+    .md-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .md-kpi {
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .md-kpi.highlight {
+      background: rgba(47, 107, 255, 0.22); border-color: rgba(143, 176, 255, 0.35);
+    }
+    .md-kpi__label {
+      display: block; margin-bottom: 4px;
+      font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
+      color: rgba(255,255,255,0.58);
+    }
+    .md-kpi strong {
+      display: block; font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+    .md-kpi strong small { font-size: 0.72em; font-weight: 600; opacity: 0.8; }
+    .md-kpi strong.is-soft { font-size: 0.95rem; font-weight: 650; }
+    .md-kpi.is-overdue strong { color: #FEC84B; }
+    .md-kpi em {
+      display: block; margin-top: 2px; font-style: normal;
+      font-size: 11.5px; font-weight: 650; color: #FEC84B;
+    }
+
+    .md-progress {
+      background: #fff; border: 1px solid rgba(11,27,63,0.08); border-radius: 16px;
+      padding: 16px 18px; margin-bottom: 16px; overflow-x: auto;
+      box-shadow: 0 10px 28px -22px rgba(11,27,63,0.3);
+    }
+    .escrow-main { display: block; margin-bottom: 16px; }
 
     .refund-banner { margin-bottom: 16px; }
     .expiry-alert {
@@ -658,22 +724,32 @@ import { environment } from '../../../../../environments/environment';
     .step.done .step-label { color: var(--bt-muted); }
     .step.active .step-label { color: var(--bt-ink); font-weight: 600; }
 
-    .layout {
+    .md-layout {
       display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 300px);
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, 320px);
       gap: 18px;
       min-width: 0;
       align-items: start;
     }
     .section-card {
       margin-bottom: 14px;
-      border-radius: 18px;
+      border-radius: 16px !important;
       max-width: 100%;
       min-width: 0;
       overflow: hidden;
+      border: 1px solid rgba(11, 27, 63, 0.08) !important;
+      box-shadow: 0 12px 28px -22px rgba(11, 27, 63, 0.28) !important;
+      background: #fff;
     }
-    .section-card mat-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
-    .section-card mat-card-title mat-icon { color: #2F6BFF; }
+    .section-card mat-card-header { padding: 16px 18px 0; }
+    .section-card mat-card-content { padding: 12px 18px 18px !important; }
+    .section-card mat-card-title {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; color: var(--md-ink);
+    }
+    .section-card mat-card-title mat-icon { color: var(--md-accent); }
+    .section-card mat-card-subtitle { color: #64748b; }
     .route { background: #F7F8FA; border-radius: 18px; padding: 12px 14px; }
     .route-point { display: flex; gap: 12px; }
     .route-icon {
@@ -721,8 +797,8 @@ import { environment } from '../../../../../environments/environment';
     .proof-meta span { font-size: 12px; color: #6b7280; }
 
     .decision-card {
-      border: 1px solid #a7f3d0;
-      background: linear-gradient(180deg, #F7F5FF 0%, #fff 48%);
+      border: 1px solid #A6F4C5 !important;
+      background: linear-gradient(180deg, #ECFDF3 0%, #fff 55%) !important;
     }
     .decision-card mat-card-subtitle { color: #163FB0; margin-top: 4px; line-height: 1.4; }
     .decision-actions {
@@ -790,9 +866,13 @@ import { environment } from '../../../../../environments/environment';
     .route-connector { width: 2px; height: 24px; background: #e5e7eb; margin: 4px 0 4px 17px; }
 
     .instructions { background: #fef3c7; padding: 12px 16px; border-radius: 12px; color: #92400e; margin: 0; }
-    .waiting-card mat-card-content { display: flex; gap: 16px; align-items: center; background: #fffbeb; }
+    .waiting-card mat-card-content {
+      display: flex; gap: 16px; align-items: center;
+      background: linear-gradient(135deg, #FFFAEB, #fff) !important;
+      border-radius: 12px;
+    }
     .waiting-card mat-icon { font-size: 40px; width: 40px; height: 40px; color: #f59e0b; }
-    .waiting-card h4 { margin: 0 0 4px; }
+    .waiting-card h4 { margin: 0 0 4px; font-family: 'Syne', 'Segoe UI', sans-serif; color: var(--md-ink); }
     .waiting-card p { margin: 0 0 12px; font-size: 14px; color: #6b7280; }
     .assign-btn { margin-top: 4px; }
 
@@ -802,13 +882,35 @@ import { environment } from '../../../../../environments/environment';
     .history-item p { margin: 2px 0; font-size: 13px; color: #6b7280; }
     .history-item small { font-size: 12px; color: #9ca3af; }
 
-    .action-card { border-radius: 14px; position: sticky; top: calc(var(--bt-topbar-h) + 16px); }
-    .action-list { display: flex; flex-direction: column; gap: 12px; }
+    .action-card {
+      border-radius: 16px !important; position: sticky; top: calc(var(--bt-topbar-h, 64px) + 16px);
+      border: 1px solid rgba(11, 27, 63, 0.08) !important;
+      box-shadow: 0 16px 36px -24px rgba(11, 27, 63, 0.35) !important;
+      overflow: hidden;
+    }
+    .action-card mat-card-header {
+      padding: 16px 16px 0;
+      background: linear-gradient(180deg, #F7F8FA 0%, #fff 100%);
+    }
+    .action-card mat-card-title {
+      font-family: 'Syne', 'Segoe UI', sans-serif;
+      font-size: 1.05rem; font-weight: 750; letter-spacing: -0.02em; color: var(--md-ink);
+    }
+    .action-card mat-card-subtitle { margin-top: 2px !important; color: #64748b; }
+    .action-list { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
     .full-width { width: 100%; }
-    .payment-inline { padding: 12px; background: #F7F8FA; box-shadow: none; border: 1px solid #E6E8EE; }
-    .payment-inline p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 600; }
+    .payment-inline {
+      padding: 14px !important; border-radius: 14px !important;
+      background: linear-gradient(135deg, #EEF3FF, #F7F8FA) !important;
+      box-shadow: none !important; border: 1px solid rgba(47,107,255,0.18) !important;
+    }
+    .payment-inline p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 650; color: var(--md-ink); }
 
-    .side-card { border-radius: 18px; margin-bottom: 16px; }
+    .side-card {
+      border-radius: 16px !important; margin-bottom: 14px;
+      border: 1px solid rgba(11, 27, 63, 0.08) !important;
+      box-shadow: 0 12px 28px -22px rgba(11, 27, 63, 0.28) !important;
+    }
     .contact-row { display: flex; align-items: center; gap: 8px; margin: 0; }
     .contact-lock { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; margin: 0; }
     .escrow-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
@@ -831,19 +933,19 @@ import { environment } from '../../../../../environments/environment';
     }
 
     @media (max-width: 960px) {
-      .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .md-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
       .action-card { position: static; }
-      .page { padding: 0; max-width: 100%; }
-      .page-header { flex-wrap: wrap; gap: 8px; }
-      .hero { padding: 16px; }
-      .hero h1 { font-size: 1.35rem; word-break: break-word; }
-      .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .stat-card { padding: 10px 12px; min-width: 0; }
-      .stat-value { font-size: 16px; word-break: break-word; }
-      .timeline-card { padding: 12px; margin-bottom: 16px; }
+      .md { padding: 0 0 32px; max-width: 100%; }
+      .md-hero { padding: 18px 16px; border-radius: 16px; }
+      .md-hero__main { gap: 12px; }
+      .md-hero h1 { font-size: 1.35rem; word-break: break-word; }
+      .md-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .md-kpi { padding: 10px 12px; min-width: 0; }
+      .md-kpi strong { font-size: 1rem; word-break: break-word; }
+      .md-progress { padding: 12px; margin-bottom: 14px; }
       .timeline { min-width: 320px; }
       .detail-row { grid-template-columns: 1fr; gap: 4px; }
-      .section-card { margin-bottom: 14px; }
+      .section-card { margin-bottom: 12px; }
       .decision-actions { grid-template-columns: 1fr; }
       .proofs-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
       .chat-wrap {
@@ -862,7 +964,8 @@ import { environment } from '../../../../../environments/environment';
     }
 
     @media (max-width: 420px) {
-      .hero-stats { grid-template-columns: 1fr 1fr; }
+      .md-kpis { grid-template-columns: 1fr 1fr; }
+      .md-hero__thumb { display: none; }
     }
   `]
 })

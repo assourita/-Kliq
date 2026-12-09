@@ -54,6 +54,12 @@ class Mission(models.Model):
     class ListingMode(models.TextChoices):
         OPEN = 'open', 'Appel ouvert'
         INVITE_ONLY = 'invite_only', 'Sur invitation'
+
+    class PricingMode(models.TextChoices):
+        CLIENT_BUDGET = 'client_budget', 'Budget client'
+        CATALOG_FIXED = 'catalog_fixed', 'Catalogue prix fixe'
+        CATALOG_NEGOTIABLE = 'catalog_negotiable', 'Catalogue négociable'
+        CATALOG_QUOTE = 'catalog_quote', 'Catalogue sur devis'
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     mission_hash = models.CharField(max_length=64, unique=True, blank=True, null=True)
@@ -209,6 +215,33 @@ class Mission(models.Model):
         default=ListingMode.OPEN,
         help_text='open = visible sur le marché / appels ; invite_only = sollicitation ciblée uniquement',
     )
+
+    # BlockTask 2.0 — origine commerciale
+    pricing_mode = models.CharField(
+        max_length=30,
+        choices=PricingMode.choices,
+        default=PricingMode.CLIENT_BUDGET,
+        help_text='Mode de tarification à l\'origine de la mission',
+    )
+    source_service = models.ForeignKey(
+        'catalog.Service',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='missions',
+        help_text='Service catalogue à l\'origine de la commande (si applicable)',
+    )
+    catalog_options = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text='Options catalogue sélectionnées + détail des montants',
+    )
+    booking_notes = models.TextField(blank=True, default='')
+    provider_booking_confirmed = models.BooleanField(
+        default=False,
+        help_text='Prestataire a confirmé sa disponibilité (commande catalogue)',
+    )
+    provider_booking_confirmed_at = models.DateTimeField(blank=True, null=True)
     
     # Options avancées
     requires_verified_provider = models.BooleanField(default=False)
@@ -228,6 +261,12 @@ class Mission(models.Model):
         default=48
     )
     auto_validation_scheduled_at = models.DateTimeField(blank=True, null=True)
+
+    # Demande de correction (client) avant litige — BlockTask 2.0
+    revision_requested = models.BooleanField(default=False)
+    revision_reason = models.TextField(blank=True, default='')
+    revision_requested_at = models.DateTimeField(blank=True, null=True)
+    revision_count = models.PositiveSmallIntegerField(default=0)
     
     # Blockchain
     escrow_tx_hash = models.CharField(max_length=66, blank=True, null=True)

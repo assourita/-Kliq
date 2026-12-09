@@ -1,35 +1,36 @@
-/** Identité visuelle BlockTask — Linear / Airbnb / fintech moderne. */
+/** Identité visuelle BlockTask — alignée sur l’app web (#2F6BFF / navy). */
 export const colors = {
-  /** Violet électrique (marque) */
-  primary: '#6C63FF',
-  primaryDark: '#5A52E0',
-  primaryLight: '#EEEDFF',
-  primarySoft: '#F5F4FF',
-  /** Accent secondaire */
-  accent: '#6C63FF',
-  accentLight: '#EEEDFF',
+  /** Bleu marque (web --bt-blue) */
+  primary: '#2F6BFF',
+  primaryDark: '#1849D6',
+  primaryLight: '#EEF3FF',
+  primarySoft: '#F5F8FF',
+  /** Accent / navy */
+  accent: '#163FB0',
+  accentLight: '#E8EFFF',
+  ink: '#0B1B3F',
   /** Fonds */
-  background: '#F6F6FB',
-  backgroundDark: '#0B0D12',
+  background: '#F7F8FA',
+  backgroundDark: '#0B1B3F',
   surface: '#FFFFFF',
-  surfaceAlt: '#F5F4FA',
-  surfaceDark: '#151821',
+  surfaceAlt: '#F1F5F9',
+  surfaceDark: '#13254D',
   /** Texte */
-  text: '#0F1117',
-  textMuted: '#6B7280',
+  text: '#0B1B3F',
+  textMuted: '#64748B',
   textOnDark: '#F9FAFB',
-  textMutedOnDark: '#9CA3AF',
-  border: '#ECEAF5',
-  borderDark: '#2A2F3A',
-  /** Statuts / pastels (cartes métriques) */
+  textMutedOnDark: '#94A3B8',
+  border: '#E2E8F0',
+  borderDark: '#1E3A5F',
+  /** Statuts */
   danger: '#EF4444',
   dangerLight: '#FEE2E2',
   warning: '#F59E0B',
   warningLight: '#FEF3C7',
-  info: '#3B82F6',
+  info: '#2F6BFF',
   infoLight: '#DBEAFE',
-  success: '#10B981',
-  successLight: '#D1FAE5',
+  success: '#12B76A',
+  successLight: '#ECFDF3',
   pink: '#EC4899',
   pinkLight: '#FCE7F3',
   mint: '#34D399',
@@ -52,42 +53,41 @@ export const radius = {
 };
 
 export const shadow = {
-  shadowColor: '#4C3BCF',
+  shadowColor: '#0B1B3F',
   shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.07,
+  shadowOpacity: 0.08,
   shadowRadius: 16,
   elevation: 3,
 } as const;
 
 export const shadowStrong = {
-  shadowColor: '#6C63FF',
+  shadowColor: '#2F6BFF',
   shadowOffset: { width: 0, height: 8 },
   shadowOpacity: 0.28,
   shadowRadius: 16,
   elevation: 10,
 } as const;
 
-/** Dégradés premium (cartes héros, boutons, onglet actif). */
+/** Dégradés navy / bleu (hero web). */
 export const gradients = {
-  hero: ['#8E7BFF', '#6C4CF1', '#5536DA'] as const,
-  heroSoft: ['#A89BFF', '#7C63F5'] as const,
-  success: ['#34D399', '#10B981'] as const,
-  lavender: ['#F4F1FF', '#ECE8FF'] as const,
+  hero: ['#1D3466', '#13254D', '#0B1B3F'] as const,
+  heroSoft: ['#4B7CFF', '#2F6BFF'] as const,
+  success: ['#34D399', '#12B76A'] as const,
+  lavender: ['#EEF3FF', '#E8EFFF'] as const,
 };
 
-/** Ombre carte premium : douce et diffuse, légèrement teintée violet. */
 export const shadowSoft = {
-  shadowColor: '#4C3BCF',
+  shadowColor: '#0B1B3F',
   shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.07,
+  shadowOpacity: 0.08,
   shadowRadius: 16,
   elevation: 3,
 } as const;
 
 export const shadowHero = {
-  shadowColor: '#5536DA',
+  shadowColor: '#0B1B3F',
   shadowOffset: { width: 0, height: 14 },
-  shadowOpacity: 0.32,
+  shadowOpacity: 0.35,
   shadowRadius: 22,
   elevation: 12,
 } as const;
@@ -102,22 +102,21 @@ export const typography = {
 };
 
 export const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
-  draft: { label: 'Brouillon', bg: '#F3F4F6', fg: '#6B7280' },
-  pending: { label: 'En attente', bg: '#FFEDD5', fg: '#C2410C' },
-  funded: { label: 'Financée', bg: colors.infoLight, fg: '#1E40AF' },
-  published: { label: 'Publiée', bg: colors.infoLight, fg: '#1E40AF' },
-  accepted: { label: 'Acceptée', bg: colors.primaryLight, fg: '#4338CA' },
-  in_progress: { label: 'En cours', bg: '#DCFCE7', fg: '#15803D' },
-  submitted: { label: 'Preuves soumises', bg: colors.infoLight, fg: '#1E40AF' },
-  completed: { label: 'Terminée', bg: '#EDE9FE', fg: '#6D28D9' },
+  draft: { label: 'Brouillon', bg: '#F1F5F9', fg: '#64748B' },
+  pending: { label: 'En attente', bg: '#FFFAEB', fg: '#B54708' },
+  funded: { label: 'Financée', bg: colors.primaryLight, fg: '#1849D6' },
+  published: { label: 'Publiée', bg: colors.primaryLight, fg: '#1849D6' },
+  accepted: { label: 'Acceptée', bg: colors.primaryLight, fg: '#163FB0' },
+  in_progress: { label: 'En cours', bg: '#ECFDF3', fg: '#067647' },
+  submitted: { label: 'Preuves soumises', bg: colors.infoLight, fg: '#1849D6' },
+  completed: { label: 'Terminée', bg: '#ECFDF3', fg: '#067647' },
   cancelled: { label: 'Annulée', bg: colors.dangerLight, fg: '#991B1B' },
   disputed: { label: 'Litige', bg: colors.dangerLight, fg: '#991B1B' },
-  expired: { label: 'Expirée', bg: '#F3F4F6', fg: '#6B7280' },
+  expired: { label: 'Expirée', bg: '#F1F5F9', fg: '#64748B' },
 };
 
-/** Pastels pour grilles de stats (style maquette). */
 export const STAT_TINTs = {
-  blue: { bg: '#EFF6FF', fg: '#2563EB' },
+  blue: { bg: '#EEF3FF', fg: '#2F6BFF' },
   orange: { bg: '#FFF7ED', fg: '#EA580C' },
   pink: { bg: '#FDF2F8', fg: '#DB2777' },
   green: { bg: '#ECFDF5', fg: '#059669' },

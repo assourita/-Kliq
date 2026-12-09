@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { AuthService, User } from '../../../core/services/auth.service';
-import { AdminService, AdminStats, AdminActivity, AdminFinances } from '../../../core/services/admin.service';
+import { AdminService, AdminStats, AdminActivity, AdminFinances, MarketplaceStats } from '../../../core/services/admin.service';
 import { formatXOF } from '../../../core/constants/africa.constants';
 import { DonutChartComponent, DonutSlice } from '../../../shared/components/premium/premium.components';
 
@@ -138,6 +138,34 @@ interface QueueItem {
         </section>
       </div>
 
+      <section class="bt-panel" *ngIf="marketplace" aria-labelledby="mkt-title">
+        <div class="bt-section-head">
+          <h2 id="mkt-title">Marketplace 2.0</h2>
+        </div>
+        <div class="bt-kpis" style="margin:0">
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>storefront</mat-icon> Catalogue</div>
+            <div class="bt-kpi__value">{{ marketplace.catalog_services_active }}</div>
+            <div class="bt-kpi__hint">{{ marketplace.catalog_services_total }} services au total</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>local_offer</mat-icon> Offres ouvertes</div>
+            <div class="bt-kpi__value">{{ marketplace.offers_open }}</div>
+            <div class="bt-kpi__hint">{{ marketplace.offers_accepted }} acceptées</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>handshake</mat-icon> Négociations</div>
+            <div class="bt-kpi__value">{{ marketplace.negotiations_open }}</div>
+            <div class="bt-kpi__hint">{{ marketplace.agreements_total }} accords formalisés</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi__label"><mat-icon>shield</mat-icon> Cautions</div>
+            <div class="bt-kpi__value">{{ marketplace.guarantees_held }}</div>
+            <div class="bt-kpi__hint">{{ marketplace.guarantees_contested }} contestée(s)</div>
+          </div>
+        </div>
+      </section>
+
       <div class="grid grid--even">
         <section class="bt-panel">
           <h3 class="bt-panel__title">Répartition des comptes</h3>
@@ -264,6 +292,7 @@ export class AdminDashboardComponent implements OnInit {
     completed_missions: 0,
   };
   finances: AdminFinances | null = null;
+  marketplace: MarketplaceStats | null = null;
   queue: QueueItem[] = [];
   userSlices: DonutSlice[] = [];
   missionSlices: DonutSlice[] = [];
@@ -293,6 +322,10 @@ export class AdminDashboardComponent implements OnInit {
         this.buildQueue();
       },
       error: () => { this.finances = null; },
+    });
+    this.adminService.getMarketplaceStats().subscribe({
+      next: (m) => { this.marketplace = m; },
+      error: () => { this.marketplace = null; },
     });
     this.adminService.getRecentActivity().subscribe({
       next: (activity) => { this.recentActivity = activity; },

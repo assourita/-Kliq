@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
 
   track: { flexDirection: 'row', gap: 4, marginTop: 14 },
   trackStep: { flex: 1, gap: 5 },
-  trackBar: { height: 4, borderRadius: 2, backgroundColor: '#ECEAF5' },
+  trackBar: { height: 4, borderRadius: 2, backgroundColor: '#E2E8F0' },
   trackBarDone: { backgroundColor: colors.primary },
   trackBarCurrent: { backgroundColor: '#B9B3FF' },
   trackLabel: { fontSize: 10, fontWeight: '700', color: '#A3A3B8' },

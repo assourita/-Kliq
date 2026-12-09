@@ -102,7 +102,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
         </div>
       </main>
 
-      <bt-auth-aside></bt-auth-aside>
+      <bt-auth-aside
+        eyebrow="Connexion"
+        title="Le paiement reste bloqué jusqu’à votre validation."
+        lead="Retrouvez vos missions, suivis GPS et paiements protégés dans un seul espace.">
+      </bt-auth-aside>
     </div>
   `,
   styles: [`:host { display: block; }`]

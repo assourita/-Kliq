@@ -17,11 +17,14 @@ import {
 } from './employee-detail-panel.component';
 
 const ROLE_LABELS: Record<string, string> = {
-  agent: 'Agent terrain',
-  manager: 'Manager',
   admin: 'Administrateur',
-  hr: 'Ressources humaines',
+  operations: 'Responsable opérationnel',
+  commercial: 'Gestionnaire commercial',
+  technician: 'Technicien',
+  agent: 'Intervenant',
+  manager: 'Manager',
   accountant: 'Comptable',
+  hr: 'Ressources humaines',
 };
 
 type EmployeeFilter = 'all' | 'active' | 'inactive';

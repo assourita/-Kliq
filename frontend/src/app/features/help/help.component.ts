@@ -6,6 +6,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { AuthService } from '../../core/services/auth.service';
+import {
+  DEMO_FAQ,
+  FAQ_CATEGORIES,
+  HELP_GUIDES,
+  SUPPORT_CONTACT,
+} from '../../core/constants/help-content';
 
 @Component({
   selector: 'app-help',
@@ -19,35 +25,50 @@ import { AuthService } from '../../core/services/auth.service';
       <header class="help-hero">
         <mat-icon>support_agent</mat-icon>
         <h1>Aide & Support</h1>
-        <p>Trouvez des réponses rapides ou contactez l'équipe BlockTask Mali.</p>
+        <p>Guides, questions fréquentes et contact — pour tous les âges et tous les rôles.</p>
       </header>
 
       <div class="quick-links">
         <a class="quick-card" [routerLink]="createMissionLink">
           <mat-icon>add_task</mat-icon>
-          <span>Publier une mission</span>
+          <span>{{ isProvider ? 'Missions disponibles' : 'Publier une mission' }}</span>
         </a>
-        <a class="quick-card" [routerLink]="availableMissionsLink">
+        <a class="quick-card" [routerLink]="availableMissionsLink" *ngIf="isProvider || isClient">
           <mat-icon>search</mat-icon>
-          <span>Missions disponibles</span>
+          <span>{{ isProvider ? 'Explorer missions' : 'Catalogue' }}</span>
         </a>
         <a class="quick-card" [routerLink]="disputesLink">
           <mat-icon>gavel</mat-icon>
           <span>Litiges</span>
         </a>
-        <a class="quick-card" href="mailto:support&#64;blocktask.ml">
-          <mat-icon>email</mat-icon>
-          <span>support&#64;blocktask.ml</span>
+        <a class="quick-card" [routerLink]="profileLink">
+          <mat-icon>person</mat-icon>
+          <span>Mon profil</span>
         </a>
       </div>
 
-      <mat-card class="faq-card">
+      <mat-card class="guides-card">
         <mat-card-header>
-          <mat-card-title>Questions fréquentes</mat-card-title>
+          <mat-card-title>Guides rapides</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="guides-grid">
+            <div class="guide" *ngFor="let g of guides">
+              <mat-icon>{{ g.icon }}</mat-icon>
+              <strong>{{ g.title }}</strong>
+              <p>{{ g.body }}</p>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="faq-card" *ngFor="let cat of faqCategories">
+        <mat-card-header>
+          <mat-card-title>{{ cat.title }}</mat-card-title>
         </mat-card-header>
         <mat-card-content>
           <mat-accordion>
-            <mat-expansion-panel *ngFor="let faq of faqs">
+            <mat-expansion-panel *ngFor="let faq of cat.items">
               <mat-expansion-panel-header>
                 <mat-panel-title>{{ faq.q }}</mat-panel-title>
               </mat-expansion-panel-header>
@@ -57,49 +78,61 @@ import { AuthService } from '../../core/services/auth.service';
         </mat-card-content>
       </mat-card>
 
+      <mat-card class="faq-card demo-card">
+        <mat-card-header>
+          <mat-card-title>Mode démo</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <mat-accordion>
+            <mat-expansion-panel>
+              <mat-expansion-panel-header>
+                <mat-panel-title>{{ demoFaq.q }}</mat-panel-title>
+              </mat-expansion-panel-header>
+              <p>{{ demoFaq.a }}</p>
+            </mat-expansion-panel>
+          </mat-accordion>
+        </mat-card-content>
+      </mat-card>
+
       <div class="contact-grid">
+        <mat-card>
+          <mat-icon>email</mat-icon>
+          <h3>Email</h3>
+          <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+          <small>{{ contact.hours }}</small>
+        </mat-card>
         <mat-card>
           <mat-icon>phone</mat-icon>
           <h3>Téléphone</h3>
-          <p>+223 70 00 00 00</p>
-          <small>Lun–Sam, 8h–18h (Bamako)</small>
+          <a [href]="'tel:' + contact.phoneTel">{{ contact.phoneDisplay }}</a>
+          <small>{{ contact.hours }}</small>
         </mat-card>
         <mat-card>
           <mat-icon>chat</mat-icon>
-          <h3>Messagerie</h3>
-          <p>Utilisez le chat intégré depuis une mission active pour contacter l'autre partie.</p>
-        </mat-card>
-        <mat-card>
-          <mat-icon>verified_user</mat-icon>
-          <h3>Vérification KYC</h3>
-          <p>Complétez votre NINA et vérifiez votre téléphone depuis Mon profil pour débloquer toutes les fonctionnalités.</p>
-          <button mat-stroked-button [routerLink]="profileLink">Mon profil</button>
+          <h3>WhatsApp</h3>
+          <a [href]="contact.whatsappUrl" target="_blank" rel="noopener">Écrire au support</a>
+          <small>Réponse sous horaires ouvrés</small>
         </mat-card>
       </div>
 
-      <mat-card class="tips-card">
-        <mat-card-header>
-          <mat-card-title><mat-icon>lightbulb</mat-icon> Conseils de sécurité</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <ul>
-            <li>Ne payez jamais en dehors de la plateforme — l'escrow protège client et prestataire.</li>
-            <li>Vérifiez les preuves photo et le suivi GPS avant de valider une mission.</li>
-            <li>En cas de problème, ouvrez un litige depuis la mission dans les 48 h.</li>
-            <li>Mode test Mobile Money : code OTP <strong>1234</strong>.</li>
-          </ul>
-        </mat-card-content>
+      <mat-card class="cross-card">
+        <mat-icon>verified_user</mat-icon>
+        <div>
+          <strong>Sécurité & confidentialité</strong>
+          <p>Conseils, KYC, 2FA, politique de confidentialité et CGU.</p>
+        </div>
+        <a mat-stroked-button color="primary" routerLink="/security">Ouvrir</a>
       </mat-card>
     </div>
   `,
   styles: [`
-    .help-page { max-width: 900px; margin: 0 auto; }
+    .help-page { max-width: 900px; margin: 0 auto; padding: 0 12px 40px; }
 
     .help-hero {
       text-align: center;
       padding: 32px 24px;
-      background: linear-gradient(135deg, #F5F8FF 0%, #F3F6FF 100%);
-      border: 1px solid #bbf7d0;
+      background: #F5F8FF;
+      border: 1px solid rgba(47, 107, 255, 0.22);
       border-radius: 16px;
       margin-bottom: 24px;
     }
@@ -107,8 +140,8 @@ import { AuthService } from '../../core/services/auth.service';
       font-size: 48px; width: 48px; height: 48px;
       color: #2F6BFF; margin-bottom: 8px;
     }
-    .help-hero h1 { margin: 0 0 8px; font-size: 28px; color: #111827; }
-    .help-hero p { margin: 0; color: #6b7280; }
+    .help-hero h1 { margin: 0 0 8px; font-size: 28px; color: #0B1B3F; }
+    .help-hero p { margin: 0; color: #64748b; }
 
     .quick-links {
       display: grid;
@@ -119,60 +152,100 @@ import { AuthService } from '../../core/services/auth.service';
     .quick-card {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
       padding: 16px; background: white; border: 1px solid #E6E8EE;
-      border-radius: 18px; text-decoration: none; color: #374151;
-      font-size: 13px; font-weight: 500; transition: all 0.2s;
+      border-radius: 14px; text-decoration: none; color: #374151;
+      font-size: 13px; font-weight: 600; transition: border-color 0.15s, color 0.15s;
     }
     .quick-card:hover { border-color: #2F6BFF; color: #2F6BFF; }
     .quick-card mat-icon { color: #2F6BFF; }
 
-    .faq-card, .tips-card { border-radius: 18px; margin-bottom: 24px; }
+    .guides-card, .faq-card, .cross-card { border-radius: 14px; margin-bottom: 20px; }
     .faq-card p { color: #4b5563; line-height: 1.6; margin: 0; }
+
+    .guides-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .guide {
+      padding: 12px; border: 1px solid #E6E8EE; border-radius: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .guide mat-icon { color: #2F6BFF; }
+    .guide strong { color: #0B1B3F; font-size: 14px; }
+    .guide p { margin: 0; font-size: 13px; color: #64748b; line-height: 1.45; }
 
     .contact-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 16px;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
     .contact-grid mat-card {
-      padding: 20px; text-align: center; border-radius: 18px;
+      padding: 20px; text-align: center; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
     }
     .contact-grid mat-icon { font-size: 32px; width: 32px; height: 32px; color: #2F6BFF; }
-    .contact-grid h3 { margin: 8px 0; font-size: 16px; }
-    .contact-grid p { font-size: 14px; color: #6b7280; margin: 0 0 8px; }
-    .contact-grid small { color: #9ca3af; font-size: 12px; }
+    .contact-grid h3 { margin: 4px 0; font-size: 16px; }
+    .contact-grid a { color: #2F6BFF; font-weight: 600; text-decoration: none; }
+    .contact-grid small { color: #94a3b8; font-size: 12px; }
 
-    .tips-card mat-card-title { display: flex; align-items: center; gap: 8px; }
-    .tips-card mat-card-title mat-icon { color: #2F6BFF; }
-    .tips-card ul { margin: 0; padding-left: 20px; color: #4b5563; line-height: 1.8; }
+    .cross-card {
+      display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+    }
+    .cross-card mat-icon { color: #2F6BFF; font-size: 28px; width: 28px; height: 28px; }
+    .cross-card div { flex: 1; }
+    .cross-card strong { display: block; color: #0B1B3F; margin-bottom: 4px; }
+    .cross-card p { margin: 0; color: #64748b; font-size: 13.5px; }
 
     @media (max-width: 768px) {
       .quick-links { grid-template-columns: repeat(2, 1fr); }
+      .guides-grid { grid-template-columns: 1fr; }
       .contact-grid { grid-template-columns: 1fr; }
+      .cross-card { flex-wrap: wrap; }
     }
   `]
 })
 export class HelpComponent {
+  contact = SUPPORT_CONTACT;
+  faqCategories = FAQ_CATEGORIES;
+  guides = HELP_GUIDES;
+  demoFaq = DEMO_FAQ;
+
   constructor(private authService: AuthService) {}
+
+  get isProvider(): boolean {
+    const u = this.authService.getCurrentUser();
+    const role = u?.active_role || u?.user_type;
+    return role === 'provider';
+  }
+
+  get isClient(): boolean {
+    const u = this.authService.getCurrentUser();
+    const role = u?.active_role || u?.user_type;
+    return role === 'client' || !u;
+  }
 
   get createMissionLink(): string {
     const user = this.authService.getCurrentUser();
     if (!user) return '/register';
-    if (user.user_type === 'enterprise') return '/enterprise/missions/create';
+    if (user.user_type === 'enterprise' || user.active_role === 'enterprise') return '/enterprise/missions/create';
+    if (this.isProvider) return '/provider/missions/available';
     return '/client/missions/create';
   }
 
   get availableMissionsLink(): string {
     const user = this.authService.getCurrentUser();
     if (!user) return '/register';
-    return '/provider/missions/available';
+    if (this.isProvider) return '/provider/missions/available';
+    return '/client/explore';
   }
 
   get disputesLink(): string {
     const user = this.authService.getCurrentUser();
     if (!user) return '/login';
-    if (user.user_type === 'enterprise') return '/enterprise/disputes';
-    if (user.user_type === 'admin') return '/admin/disputes';
+    if (user.user_type === 'enterprise' || user.active_role === 'enterprise') return '/enterprise/disputes';
+    if (user.user_type === 'admin' || user.active_role === 'admin') return '/admin/disputes';
+    if (this.isProvider) return '/provider/disputes';
     return '/client/disputes';
   }
 
@@ -182,31 +255,4 @@ export class HelpComponent {
     const role = user.active_role || user.user_type;
     return `/${role}/profile`;
   }
-
-  faqs = [
-    {
-      q: 'Comment publier une mission ?',
-      a: 'Connectez-vous en tant que client, cliquez sur « Nouvelle mission », décrivez votre besoin, fixez le budget et payez via Mobile Money (Orange ou Moov). La mission est publiée après confirmation du paiement.',
-    },
-    {
-      q: 'Comment devenir prestataire ?',
-      a: 'Inscrivez-vous, activez le profil prestataire depuis votre espace client, complétez le KYC (NINA + téléphone) et ajoutez une méthode Mobile Money pour recevoir vos gains.',
-    },
-    {
-      q: 'Comment fonctionne l\'escrow ?',
-      a: 'Les fonds du client sont bloqués jusqu\'à validation de la mission. Le prestataire dépose une caution avant de démarrer. Le paiement est libéré automatiquement après votre validation ou après le délai d\'auto-validation.',
-    },
-    {
-      q: 'Que faire en cas de litige ?',
-      a: 'Ouvrez un litige depuis la mission concernée, joignez vos preuves (photos, messages). L\'équipe BlockTask arbitre selon les éléments fournis.',
-    },
-    {
-      q: 'Paiement Mobile Money en test',
-      a: 'En environnement de démonstration, utilisez le code OTP 1234 pour confirmer les paiements et retraits.',
-    },
-    {
-      q: 'La blockchain est-elle obligatoire ?',
-      a: 'Non. BlockTask fonctionne en mode hybride : paiements en FCFA via Mobile Money, avec ancrage blockchain optionnel sur Sepolia pour l\'escrow et les preuves.',
-    },
-  ];
 }

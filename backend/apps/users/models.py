@@ -305,11 +305,16 @@ class Employee(models.Model):
     """Employé rattaché à une entreprise (un prestataire peut lier plusieurs entreprises)."""
 
     class Role(models.TextChoices):
+        # BlockTask 2.0
         ADMIN = 'admin', 'Administrateur'
+        OPERATIONS = 'operations', 'Responsable opérationnel'
+        COMMERCIAL = 'commercial', 'Gestionnaire commercial'
+        TECHNICIAN = 'technician', 'Technicien'
+        AGENT = 'agent', 'Intervenant'
+        # Legacy
         MANAGER = 'manager', 'Manager'
         ACCOUNTANT = 'accountant', 'Comptable'
         HR = 'hr', 'Ressources Humaines'
-        AGENT = 'agent', 'Agent'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     enterprise = models.ForeignKey(
@@ -333,6 +338,8 @@ class Employee(models.Model):
     phone = models.CharField(max_length=17)
     position = models.CharField(max_length=100)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.AGENT)
+    skills = models.JSONField(default=list, blank=True)
+    is_available = models.BooleanField(default=True)
 
     # Documents
     nina = models.CharField(max_length=20, blank=True)

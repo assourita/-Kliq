@@ -1,3 +1,5 @@
+import os
+
 from django.contrib.auth import get_user_model
 from django.db.models import Avg, Count, Q, Case, When, Value, IntegerField
 from rest_framework.decorators import api_view, permission_classes
@@ -25,14 +27,76 @@ def _category_display_name(category) -> str:
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def health_check(request):
-    """Endpoint simple pour les health checks (Render, load balancers)."""
+    """Liveness — DB joignable (Render / load balancers)."""
     from django.db import connection
     try:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-        return Response({'status': 'ok', 'service': 'blocktask-backend'})
+            cursor.execute('SELECT 1')
+        return Response({
+            'status': 'ok',
+            'service': 'blocktask-backend',
+            'version': '2.0.0',
+        })
     except Exception as exc:
-        return Response({'status': 'error', 'detail': str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        return Response(
+            {'status': 'error', 'detail': str(exc)},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def readiness_check(request):
+    """
+    Readiness — DB + Redis (si configuré) + contrat escrow optionnel.
+    Utilisé avant d'envoyer du trafic (K8s / Render).
+    """
+    from django.conf import settings
+    from django.db import connection
+
+    checks = {}
+    ready = True
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1')
+        checks['database'] = 'ok'
+    except Exception as exc:
+        checks['database'] = f'error: {exc}'
+        ready = False
+
+    redis_url = (
+        os.getenv('REDIS_URL')
+        or getattr(settings, 'CELERY_BROKER_URL', '')
+        or ''
+    )
+    if redis_url and 'redis' in redis_url:
+        try:
+            import redis
+            client = redis.from_url(redis_url, socket_connect_timeout=2)
+            client.ping()
+            checks['redis'] = 'ok'
+        except Exception as exc:
+            checks['redis'] = f'error: {exc}'
+            # Redis optionnel en démo : ne bloque que si USE_REDIS_CHANNELS
+            if os.getenv('USE_REDIS_CHANNELS', '').lower() in ('1', 'true', 'yes'):
+                ready = False
+    else:
+        checks['redis'] = 'skipped'
+
+    escrow = getattr(settings, 'BLOCKCHAIN_CONFIG', {}).get('ESCROW_CONTRACT_ADDRESS') or ''
+    checks['blockchain_escrow'] = 'configured' if escrow else 'not_configured'
+
+    payload = {
+        'status': 'ready' if ready else 'not_ready',
+        'service': 'blocktask-backend',
+        'version': '2.0.0',
+        'checks': checks,
+    }
+    return Response(
+        payload,
+        status=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 
 def media_proxy(request, path: str):

@@ -260,24 +260,40 @@ def _normalize_employee_phone(value: str) -> str:
 class EmployeeSerializer(serializers.ModelSerializer):
     """Sérialiseur employé"""
     user_email = serializers.EmailField(source='user.email', read_only=True)
+    permissions = serializers.SerializerMethodField()
     
     class Meta:
         model = Employee
         fields = [
             'id', 'enterprise', 'user', 'user_email', 'first_name', 'last_name',
-            'email', 'phone', 'position', 'role', 'nina', 'photo',
+            'email', 'phone', 'position', 'role', 'skills', 'is_available',
+            'nina', 'photo',
             'missions_completed', 'missions_failed',
             'pay_weight', 'pay_phone',
-            'is_active', 'hired_at', 'created_at'
+            'is_active', 'hired_at', 'created_at', 'permissions',
         ]
         read_only_fields = [
-            'id', 'enterprise', 'user', 'user_email', 'email', 'created_at',
-            'missions_completed', 'missions_failed',
+            'id', 'enterprise', 'user', 'user_email', 'created_at',
+            'missions_completed', 'missions_failed', 'permissions',
         ]
         extra_kwargs = {
             'phone': {'allow_blank': True, 'required': False},
             'position': {'allow_blank': True, 'required': False},
+            'skills': {'required': False},
         }
+
+    def get_permissions(self, obj):
+        from apps.enterprises.permissions import ROLE_PERMISSIONS
+        role = obj.role or 'agent'
+        return sorted(ROLE_PERMISSIONS.get(role, ROLE_PERMISSIONS['agent']))
+
+    def validate_role(self, value):
+        from apps.enterprises.permissions import ROLE_PERMISSIONS
+        if value == 'owner':
+            raise serializers.ValidationError('Le rôle propriétaire n\'est pas assignable.')
+        if value not in ROLE_PERMISSIONS:
+            raise serializers.ValidationError(f'Rôle inconnu : {value}')
+        return value
 
     def validate_phone(self, value):
         phone = _normalize_employee_phone(value)

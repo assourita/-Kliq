@@ -1000,7 +1000,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 12.5, fontWeight: '700', color: colors.textMuted },

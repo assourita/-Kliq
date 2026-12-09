@@ -44,6 +44,22 @@ export interface AdminFinances {
   sandbox_mode: boolean;
 }
 
+export interface MarketplaceStats {
+  catalog_services_total: number;
+  catalog_services_active: number;
+  offers_total: number;
+  offers_open: number;
+  offers_accepted: number;
+  negotiations_open: number;
+  negotiations_agreed: number;
+  agreements_total: number;
+  guarantees_held: number;
+  guarantees_released: number;
+  guarantees_contested: number;
+  platform_commissions_total: number | string;
+  platform_commissions_this_month: number | string;
+}
+
 export interface PlatformSettings {
   maintenance_mode: boolean;
   registration_open: boolean;
@@ -75,6 +91,12 @@ export class AdminService {
     return this.http
       .get<{ finances?: AdminFinances }>(`${this.apiUrl}/analytics/dashboard/`)
       .pipe(map((r) => r?.finances ?? null));
+  }
+
+  getMarketplaceStats(): Observable<MarketplaceStats | null> {
+    return this.http
+      .get<{ marketplace?: MarketplaceStats }>(`${this.apiUrl}/analytics/marketplace/`)
+      .pipe(map((r) => r?.marketplace ?? null));
   }
 
   getPlatformSettings(): Observable<PlatformSettings> {

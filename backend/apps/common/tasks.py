@@ -49,3 +49,14 @@ def sync_blockchain_events_task(from_block: int = 0):
     except Exception as exc:
         logger.exception('sync_blockchain_events failed: %s', exc)
         raise
+
+
+@shared_task(name='offers.expire_commercials')
+def expire_commercials_task():
+    """Expire offres / négociations / propositions dépassées (BlockTask 2.0)."""
+    try:
+        call_command('expire_commercials')
+        return {'ok': True}
+    except Exception as exc:
+        logger.exception('expire_commercials failed: %s', exc)
+        raise

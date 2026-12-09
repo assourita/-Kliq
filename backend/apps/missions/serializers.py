@@ -165,7 +165,8 @@ class MissionListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'description', 'mission_hash', 'category', 'category_name', 'category_icon', 'category_slug',
             'client', 'provider', 'status', 'status_before_dispute', 'priority', 'listing_mode',
-            'budget', 'deposit_amount', 'required_deposit', 'deposit_paid', 'deposit_deadline', 'currency',
+            'pricing_mode', 'source_service', 'provider_booking_confirmed',
+            'budget', 'final_price', 'deposit_amount', 'required_deposit', 'deposit_paid', 'deposit_deadline', 'currency',
             'deposit_required', 'requirement_labels', 'requirements',
             'expiry_decision_pending', 'expiry_decision_due_at',
             'late_notified_at', 'cancel_request_status', 'cancel_requested_at',
@@ -310,6 +311,8 @@ class MissionDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'mission_hash', 'title', 'description', 'category',
             'client', 'provider', 'status', 'status_before_dispute', 'priority', 'listing_mode',
+            'pricing_mode', 'source_service', 'catalog_options', 'booking_notes',
+            'provider_booking_confirmed', 'provider_booking_confirmed_at',
             'pickup_address', 'pickup_latitude', 'pickup_longitude',
             'delivery_address', 'delivery_latitude', 'delivery_longitude',
             'budget', 'final_price', 'currency',
@@ -322,6 +325,7 @@ class MissionDetailSerializer(serializers.ModelSerializer):
             'requires_verified_provider', 'min_reputation_score', 'enterprise_only',
             'requires_gps_tracking', 'provider_gps_consent_at', 'requires_qr_validation',
             'auto_validation_delay', 'auto_validation_scheduled_at',
+            'revision_requested', 'revision_reason', 'revision_requested_at', 'revision_count',
             'escrow_tx_hash', 'mission_contract_id', 'blockchain_status',
             'views_count', 'applications_count', 'pending_applications_count',
             'requirements', 'custom_details', 'media', 'payment_id', 'payment_status',
@@ -377,47 +381,52 @@ class MissionDetailSerializer(serializers.ModelSerializer):
         payment = getattr(obj, 'payment', None)
         return payment.status if payment else None
 
-    def get_executing_employee(self, obj):
-        emp = getattr(obj, 'executing_employee', None)
-        if not emp:
-            return None
-        return {
+    def _employee_public_payload(self, emp, *, is_lead=False, assignment_id=None, status=None):
+        """Fiche exécutant visible côté client (transparence entreprise)."""
+        payload = {
             'id': str(emp.id),
             'first_name': emp.first_name,
             'last_name': emp.last_name,
             'email': emp.email or '',
-            'is_lead': True,
+            'phone': getattr(emp, 'phone', '') or '',
+            'position': getattr(emp, 'position', '') or '',
+            'role': getattr(emp, 'role', '') or 'agent',
+            'skills': getattr(emp, 'skills', None) or [],
+            'is_available': bool(getattr(emp, 'is_available', True)),
+            'is_lead': bool(is_lead),
         }
+        if assignment_id is not None:
+            payload['assignment_id'] = assignment_id
+        if status is not None:
+            payload['status'] = status
+        return payload
+
+    def get_executing_employee(self, obj):
+        emp = getattr(obj, 'executing_employee', None)
+        if not emp:
+            return None
+        return self._employee_public_payload(emp, is_lead=True)
 
     def get_executing_employees(self, obj):
         from apps.enterprises.models import EmployeeAssignment
         rows = []
         for asg in obj.employee_assignments.filter(rejected_at__isnull=True).select_related('employee'):
             emp = asg.employee
-            rows.append({
-                'id': str(emp.id),
-                'assignment_id': str(asg.id),
-                'first_name': emp.first_name,
-                'last_name': emp.last_name,
-                'email': emp.email or '',
-                'is_lead': bool(asg.is_lead) or (obj.executing_employee_id == emp.id),
-                'status': (
+            rows.append(self._employee_public_payload(
+                emp,
+                is_lead=bool(asg.is_lead) or (obj.executing_employee_id == emp.id),
+                assignment_id=str(asg.id),
+                status=(
                     'completed' if asg.completed_at else
                     'accepted' if asg.accepted_at else
                     'pending'
                 ),
-            })
+            ))
         if not rows and obj.executing_employee_id:
             emp = obj.executing_employee
-            rows.append({
-                'id': str(emp.id),
-                'assignment_id': None,
-                'first_name': emp.first_name,
-                'last_name': emp.last_name,
-                'email': emp.email or '',
-                'is_lead': True,
-                'status': 'accepted',
-            })
+            rows.append(self._employee_public_payload(
+                emp, is_lead=True, assignment_id=None, status='accepted',
+            ))
         return rows
 
     def get_requirements(self, obj):

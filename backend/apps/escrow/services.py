@@ -552,6 +552,12 @@ class EscrowService:
             mission.deposit_tx_hash = f'ent-deposit-{deposit.id}'
             mission.save(update_fields=['deposit_paid', 'deposit_tx_hash'])
 
+            try:
+                from apps.finance.services import mark_guarantee_held
+                mark_guarantee_held(mission, amount=amount)
+            except Exception as finance_exc:
+                logger.warning(f'Sync guarantee entreprise: {finance_exc}')
+
             from apps.notifications.services import create_notification
             create_notification(
                 enterprise.user,
@@ -628,6 +634,12 @@ class EscrowService:
             mission.deposit_paid = True
             mission.deposit_tx_hash = f'deposit-{deposit.id}'
             mission.save(update_fields=['deposit_paid', 'deposit_tx_hash'])
+
+            try:
+                from apps.finance.services import mark_guarantee_held
+                mark_guarantee_held(mission, amount=amount)
+            except Exception as finance_exc:
+                logger.warning(f'Sync guarantee prestataire: {finance_exc}')
 
             from apps.notifications.services import create_notification
             create_notification(

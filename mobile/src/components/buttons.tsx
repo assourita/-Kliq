@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: '#ECEAF5',
+    borderColor: '#E2E8F0',
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
