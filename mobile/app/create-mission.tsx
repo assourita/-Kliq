@@ -37,6 +37,7 @@ import { NetworkBanner } from '../src/components/NetworkBanner';
 import { ApiError } from '../src/api/client';
 import { AddressAutocomplete, type AddressSelection } from '../src/components/AddressAutocomplete';
 import { MapLocationPicker } from '../src/components/MapLocationPicker';
+import { suggestProviders, type LandingProvider } from '../src/api/landing';
 
 const OPERATOR_OPTIONS = MOBILE_MONEY_OPERATORS.map((o) => ({ id: o.id, label: o.name, color: o.color }));
 const STEPS = ['Détails', 'Adresses', 'Options', 'Paiement'];
@@ -144,6 +145,7 @@ export default function CreateMissionScreen() {
   const [estimatedDeposit, setEstimatedDeposit] = useState(0);
   const [categorySchema, setCategorySchema] = useState<CategorySchema | null>(null);
   const [schemaLoading, setSchemaLoading] = useState(false);
+  const [suggestedProviders, setSuggestedProviders] = useState<LandingProvider[]>([]);
   const [requirements, setRequirements] = useState({
     requires_vehicle: false,
     requires_photo: true,
@@ -212,6 +214,34 @@ export default function CreateMissionScreen() {
     () => configFromRules(apiRules, resolveCategoryConfig(selectedCategory)),
     [apiRules, selectedCategory],
   );
+
+  const matchLat = form.pickup_latitude ?? form.delivery_latitude;
+  const matchLng = form.pickup_longitude ?? form.delivery_longitude;
+
+  useEffect(() => {
+    if (step !== 1) return;
+    if (matchLat == null && !selectedCategory?.slug) {
+      setSuggestedProviders([]);
+      return;
+    }
+    let cancelled = false;
+    suggestProviders({
+      category: selectedCategory?.slug,
+      lat: matchLat,
+      lng: matchLng,
+      limit: 5,
+      available_only: true,
+    })
+      .then((list) => {
+        if (!cancelled) setSuggestedProviders(list);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestedProviders([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, matchLat, matchLng, selectedCategory?.slug]);
 
   const applyApiRules = useCallback((rules?: CategoryRules) => {
     if (!rules) return;
@@ -763,6 +793,32 @@ export default function CreateMissionScreen() {
               </>
             )}
 
+            {suggestedProviders.length > 0 ? (
+              <View style={styles.matchBox}>
+                <Text style={styles.matchTitle}>Prestataires suggérés près de vous</Text>
+                <Text style={styles.hint}>Classement automatique : catégorie, distance, note, disponibilité.</Text>
+                {suggestedProviders.map((p) => (
+                  <Pressable
+                    key={p.id}
+                    style={styles.matchRow}
+                    onPress={() => router.push(`/provider/${p.id}`)}
+                  >
+                    <Text style={styles.matchName}>{p.first_name} {p.last_name}</Text>
+                    {p.match_score != null ? <Text style={styles.matchScore}>{p.match_score}/100</Text> : null}
+                    {p.distance_km != null ? <Text style={styles.matchMeta}>{p.distance_km} km</Text> : null}
+                    {(p.match_reasons || []).length > 0 ? (
+                      <Text style={styles.matchMeta} numberOfLines={1}>
+                        {(p.match_reasons || []).slice(0, 2).join(' · ')}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => router.push('/providers')}>
+                  <Text style={styles.matchLink}>Voir tous les prestataires</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
             <FieldLabel>{config.dateLabel} *</FieldLabel>
             <DateField
               value={form.date}
@@ -966,6 +1022,29 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   hint: { color: colors.textMuted, fontSize: 12, marginTop: 4, marginBottom: spacing.sm },
+  matchBox: {
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
+    backgroundColor: colors.primarySoft,
+  },
+  matchTitle: { fontWeight: '800', color: colors.text, fontSize: 14 },
+  matchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  matchName: { fontWeight: '700', color: colors.text, fontSize: 13 },
+  matchScore: { fontWeight: '800', color: colors.primary, fontSize: 12 },
+  matchMeta: { color: colors.textMuted, fontSize: 12 },
+  matchLink: { marginTop: 6, color: colors.primary, fontWeight: '700', fontSize: 13 },
   rulesBox: {
     backgroundColor: colors.primarySoft,
     borderColor: colors.primaryLight,

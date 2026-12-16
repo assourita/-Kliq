@@ -27,6 +27,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { EnterpriseMissionsNavComponent } from '../../../enterprise/enterprise-missions-nav.component';
 import { CategorySchemaService, CategorySchema, FieldDefinition } from '../../../../core/services/category-schema.service';
 import { MissionService } from '../../../../core/services/mission.service';
+import { LandingService, LandingProvider } from '../../../../core/services/landing.service';
 import { categoryVisual } from '../../../../core/utils/category-visual';
 import {
   PlacesAutocompleteDirective,
@@ -433,6 +434,18 @@ interface CategoryConfig {
                     </p>
                   </div>
                 </ng-container>
+
+                <div class="match-box" *ngIf="suggestedProviders.length">
+                  <h3><mat-icon>person_search</mat-icon> Prestataires suggérés près de vous</h3>
+                  <p class="hint-text">Classement automatique : catégorie, distance, note, disponibilité.</p>
+                  <div class="match-row" *ngFor="let p of suggestedProviders">
+                    <strong>{{ p.first_name }} {{ p.last_name }}</strong>
+                    <span>{{ p.match_score }}/100</span>
+                    <span *ngIf="p.distance_km != null">{{ p.distance_km }} km</span>
+                    <span class="muted">{{ (p.match_reasons || []).slice(0, 2).join(' · ') }}</span>
+                  </div>
+                  <a class="match-link" [routerLink]="assignProvidersLink">Voir et attribuer</a>
+                </div>
 
                 </div>
               </form>
@@ -2361,6 +2374,24 @@ interface CategoryConfig {
     }
     .schema-loading span { font-size: 13.5px; color: #475569; }
 
+    .match-box {
+      margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+      border: 1px solid rgba(47, 107, 255, 0.2); background: #F8FAFF;
+    }
+    .match-box h3 {
+      display: flex; align-items: center; gap: 8px; margin: 0 0 6px;
+      font-size: 15px; color: #0B1B3F;
+      mat-icon { color: #2F6BFF; font-size: 20px; width: 20px; height: 20px; }
+    }
+    .match-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline;
+      padding: 8px 0; border-top: 1px solid #E6E8EE; font-size: 13px;
+    }
+    .match-row strong { color: #0B1B3F; }
+    .match-row span { color: #2F6BFF; font-weight: 700; }
+    .match-row .muted { color: #64748b; font-weight: 500; }
+    .match-link { display: inline-block; margin-top: 8px; color: #2F6BFF; font-weight: 700; text-decoration: none; }
+
     .geo-row { margin-bottom: 8px; }
     .geo-btn {
       display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
@@ -2540,6 +2571,7 @@ export class CreateMissionComponent implements OnInit {
   categories: Category[] = [];
   loadingCategories = false;
   selectedCategory: Category | null = null;
+  suggestedProviders: LandingProvider[] = [];
   categorySchema: CategorySchema | null = null;
   schemaLoading = false;
   customData: Record<string, any> = {};
@@ -2623,6 +2655,7 @@ export class CreateMissionComponent implements OnInit {
     private categorySchemaService: CategorySchemaService,
     private missionService: MissionService,
     private overlay: Overlay,
+    private landingService: LandingService,
   ) {
     this.scrollStrategy = this.overlay.scrollStrategies.reposition();
     this.missionDetailsForm = this.fb.group({
@@ -2664,6 +2697,33 @@ export class CreateMissionComponent implements OnInit {
   optionsAttempted = false;
   optionsError: string | null = null;
   private filePreviewCache = new Map<File, string>();
+
+  get assignProvidersLink(): string {
+    return this.isEnterprise ? '/enterprise/providers' : '/client/providers';
+  }
+
+  refreshSuggestedProviders(): void {
+    const lat = this.locationsForm.value.pickup_latitude
+      ?? this.locationsForm.value.delivery_latitude
+      ?? null;
+    const lng = this.locationsForm.value.pickup_longitude
+      ?? this.locationsForm.value.delivery_longitude
+      ?? null;
+    if (lat == null && !this.selectedCategory?.slug) {
+      this.suggestedProviders = [];
+      return;
+    }
+    this.landingService.suggestProviders({
+      category: this.selectedCategory?.slug,
+      lat,
+      lng,
+      limit: 5,
+      available_only: true,
+    }).subscribe({
+      next: (list) => { this.suggestedProviders = list; },
+      error: () => { this.suggestedProviders = []; },
+    });
+  }
 
   get isEnterprise(): boolean {
     return this.authService.getActiveRole() === 'enterprise';
@@ -2764,21 +2824,20 @@ export class CreateMissionComponent implements OnInit {
         pickup_latitude: place.latitude,
         pickup_longitude: place.longitude,
       });
-      return;
-    }
-    if (kind === 'delivery') {
+    } else if (kind === 'delivery') {
       this.locationsForm.patchValue({
         delivery_address: place.address,
         delivery_latitude: place.latitude,
         delivery_longitude: place.longitude,
       });
-      return;
+    } else {
+      this.locationsForm.patchValue({
+        service_location: place.address,
+        delivery_latitude: place.latitude,
+        delivery_longitude: place.longitude,
+      });
     }
-    this.locationsForm.patchValue({
-      service_location: place.address,
-      delivery_latitude: place.latitude,
-      delivery_longitude: place.longitude,
-    });
+    this.refreshSuggestedProviders();
   }
 
   onMapLocationPicked(
@@ -2791,13 +2850,12 @@ export class CreateMissionComponent implements OnInit {
   onMapLocationCleared(kind: 'pickup' | 'delivery' | 'service'): void {
     if (kind === 'pickup') {
       this.locationsForm.patchValue({ pickup_latitude: null, pickup_longitude: null });
-      return;
-    }
-    if (kind === 'delivery') {
+    } else if (kind === 'delivery') {
       this.locationsForm.patchValue({ delivery_latitude: null, delivery_longitude: null });
-      return;
+    } else {
+      this.locationsForm.patchValue({ delivery_latitude: null, delivery_longitude: null });
     }
-    this.locationsForm.patchValue({ delivery_latitude: null, delivery_longitude: null });
+    this.refreshSuggestedProviders();
   }
 
   get deliverySectionTitle(): string {
@@ -2886,6 +2944,7 @@ export class CreateMissionComponent implements OnInit {
     this.applyApiRules();
     this.updateFormForCategory();
     this.refreshDepositPreview();
+    this.refreshSuggestedProviders();
     // Load category schema for dynamic fields
     if (this.selectedCategory?.slug) {
       this.loadCategorySchema(this.selectedCategory.slug);
@@ -3003,6 +3062,7 @@ export class CreateMissionComponent implements OnInit {
           });
         }
         this.geoLoading = null;
+        this.refreshSuggestedProviders();
         this.snackBar.open('Position enregistrée', 'Fermer', { duration: 2500 });
       },
       () => {

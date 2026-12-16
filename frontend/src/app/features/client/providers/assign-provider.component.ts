@@ -49,8 +49,11 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
 
       <div class="mission-banner" *ngIf="preselectedMissionId">
         <mat-icon>info</mat-icon>
-        <span>Mission sélectionnée depuis le détail — choisissez un prestataire ou une entreprise ci-dessous.</span>
+        <span>Mission sélectionnée — prestataires classés par catégorie, distance, note et disponibilité.</span>
       </div>
+      <p class="rank-hint" *ngIf="!preselectedMissionId && !loadingProviders">
+        Classement automatique selon disponibilité, identité vérifiée, compétences, ville et réputation.
+      </p>
 
       <mat-tab-group
         [(selectedIndex)]="activeTab"
@@ -99,10 +102,21 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
                     <span>{{ p.completed_missions }} missions</span>
                     <span class="dot">·</span>
                     <span>{{ levelLabel(p.level) }}</span>
+                    <ng-container *ngIf="p.match_score != null">
+                      <span class="dot">·</span>
+                      <span class="match">{{ p.match_score }}/100</span>
+                    </ng-container>
+                    <ng-container *ngIf="p.distance_km != null">
+                      <span class="dot">·</span>
+                      <span>{{ p.distance_km }} km</span>
+                    </ng-container>
                     <ng-container *ngIf="p.skills?.length">
                       <span class="dot">·</span>
                       <span class="skills">{{ p.skills.slice(0, 3).join(', ') }}</span>
                     </ng-container>
+                  </div>
+                  <div class="reasons" *ngIf="p.match_reasons?.length">
+                    <span *ngFor="let r of p.match_reasons">{{ r }}</span>
                   </div>
                 </div>
                 <div class="actions">
@@ -394,6 +408,26 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
       text-overflow: ellipsis;
     }
 
+    .match {
+      color: #2F6BFF;
+      font-weight: 700;
+    }
+
+    .reasons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .reasons span {
+      font-size: 11px;
+      font-weight: 600;
+      color: #1e3a8a;
+      background: #EEF3FF;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
     .actions {
       display: flex;
       align-items: center;
@@ -457,6 +491,11 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
       font-size: 13px;
       border: 1px solid #bbf7d0;
     }
+    .rank-hint {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #64748b;
+    }
 
     @media (max-width: 640px) {
       .row {
@@ -511,8 +550,9 @@ export class ClientAssignProviderComponent implements OnInit {
   ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       this.preselectedMissionId = params['missionId'] || '';
+      this.loadingProviders = true;
+      this.loadProviders();
     });
-    this.loadProviders();
   }
 
   onTabChange(): void {
@@ -522,14 +562,24 @@ export class ClientAssignProviderComponent implements OnInit {
   }
 
   private loadProviders(): void {
-    this.landingService.getAllProviders().subscribe({
+    this.landingService.suggestProviders({
+      mission_id: this.preselectedMissionId || undefined,
+      limit: 40,
+    }).subscribe({
       next: (list) => {
         this.providers = list;
         this.filteredProviders = list;
         this.loadingProviders = false;
       },
       error: () => {
-        this.loadingProviders = false;
+        this.landingService.getAllProviders().subscribe({
+          next: (list) => {
+            this.providers = list;
+            this.filteredProviders = list;
+            this.loadingProviders = false;
+          },
+          error: () => { this.loadingProviders = false; },
+        });
       },
     });
   }

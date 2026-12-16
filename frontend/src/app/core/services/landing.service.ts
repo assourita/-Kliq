@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface LandingStats {
@@ -35,6 +35,9 @@ export interface LandingProvider {
   avg_rating: number | null;
   identity_verified: boolean;
   is_available?: boolean;
+  match_score?: number;
+  match_reasons?: string[];
+  distance_km?: number | null;
 }
 
 export interface LandingEnterprise {
@@ -106,6 +109,29 @@ export class LandingService {
         error: (err) => observer.error(err),
       });
     });
+  }
+
+  suggestProviders(params: {
+    category?: string;
+    city?: string;
+    lat?: number | null;
+    lng?: number | null;
+    mission_id?: string;
+    q?: string;
+    limit?: number;
+    available_only?: boolean;
+  } = {}): Observable<LandingProvider[]> {
+    let httpParams = new HttpParams().set('limit', String(params.limit ?? 20));
+    if (params.category) httpParams = httpParams.set('category', params.category);
+    if (params.city) httpParams = httpParams.set('city', params.city);
+    if (params.lat != null) httpParams = httpParams.set('lat', String(params.lat));
+    if (params.lng != null) httpParams = httpParams.set('lng', String(params.lng));
+    if (params.mission_id) httpParams = httpParams.set('mission_id', params.mission_id);
+    if (params.q) httpParams = httpParams.set('q', params.q);
+    if (params.available_only) httpParams = httpParams.set('available_only', 'true');
+    return this.http
+      .get<{ results: LandingProvider[] }>(`${environment.apiUrl}/users/providers/suggest/`, { params: httpParams })
+      .pipe(map((res) => res.results || []));
   }
 
   getAllEnterprises(): Observable<LandingEnterprise[]> {

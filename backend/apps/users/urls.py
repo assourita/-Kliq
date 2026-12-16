@@ -7,8 +7,11 @@ from . import views
 from . import admin_kyc_views
 from . import invite_views
 from . import recruitment_views
+from . import matching_views
 
 urlpatterns = [
+    path('providers/suggest/', matching_views.suggest_providers_view, name='providers-suggest'),
+
     # Auth
     path('register/', views.RegisterView.as_view(), name='register'),
     path('email/verify/', views.EmailVerifyView.as_view(), name='email-verify'),

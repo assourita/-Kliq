@@ -5,6 +5,7 @@ import { useAuth } from '../src/context/AuthContext';
 import {
   getAllEnterprises,
   getAllProviders,
+  suggestProviders,
   type LandingEnterprise,
   type LandingProvider,
 } from '../src/api/landing';
@@ -51,14 +52,17 @@ export default function ProvidersScreen() {
 
   const loadData = useCallback(async () => {
     const [p, m, e] = await Promise.all([
-      getAllProviders(),
+      suggestProviders({
+        mission_id: preselectedMissionId || undefined,
+        limit: 40,
+      }).catch(() => getAllProviders()),
       getMyMissions(missionRole),
       getAllEnterprises().catch(() => [] as LandingEnterprise[]),
     ]);
     setProviders(p);
     setMissions(m);
     setEnterprises(e);
-  }, [missionRole]);
+  }, [missionRole, preselectedMissionId]);
 
   const { loading, refreshing, refresh } = useScreenLoad(loadData, [loadData]);
 
@@ -201,7 +205,24 @@ export default function ProvidersScreen() {
                         <Text style={styles.meta} numberOfLines={1}>{p.city}</Text>
                       </>
                     ) : null}
+                    {p.match_score != null ? (
+                      <>
+                        <Text style={styles.dot}>·</Text>
+                        <Text style={styles.metaStrong}>{p.match_score}/100</Text>
+                      </>
+                    ) : null}
+                    {p.distance_km != null ? (
+                      <>
+                        <Text style={styles.dot}>·</Text>
+                        <Text style={styles.meta}>{p.distance_km} km</Text>
+                      </>
+                    ) : null}
                   </View>
+                  {(p.match_reasons || []).length > 0 ? (
+                    <Text style={styles.meta} numberOfLines={2}>
+                      {(p.match_reasons || []).slice(0, 3).join(' · ')}
+                    </Text>
+                  ) : null}
                   {(p.skills || []).length > 0 ? (
                     <View style={styles.skills}>
                       {p.skills.slice(0, 3).map((s) => (
