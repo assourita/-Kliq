@@ -1,7 +1,6 @@
 import os
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
-from apps.users.models import UserProfile
 
 User = get_user_model()
 
@@ -24,11 +23,10 @@ class Command(BaseCommand):
             password=password
         )
         
-        UserProfile.objects.create(
-            user=admin,
-            phone='+223123456789',
-            role='admin',
-            is_kyc_verified=True
-        )
+        # Set user type to admin
+        admin.user_type = User.UserType.ADMIN
+        admin.kyc_status = User.KYCStatus.VERIFIED
+        admin.phone_number = '+223123456789'
+        admin.save()
         
         self.stdout.write(self.style.SUCCESS(f'Admin user {username} created successfully'))
