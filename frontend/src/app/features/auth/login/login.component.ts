@@ -117,7 +117,7 @@ export class LoginComponent implements OnInit {
   isLoading = false;
   needs2fa = false;
   sessionExpired = false;
-  returnUrl: string = '/client/dashboard';
+  returnUrl: string | null = null;
 
   constructor(
     private fb: FormBuilder,
