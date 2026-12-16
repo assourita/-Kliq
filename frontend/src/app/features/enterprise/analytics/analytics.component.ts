@@ -49,16 +49,18 @@ const STATUS_COLORS: Record<string, string> = {
     CommonModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <p class="eyebrow">Pilotage</p>
+          <span class="bt-eyebrow">Pilotage</span>
           <h1>Rapports</h1>
-          <p class="sub">Indicateurs et tendances de vos missions sur les 30 derniers jours</p>
+          <p>Indicateurs et tendances de vos missions sur les 30 derniers jours</p>
         </div>
-        <button mat-stroked-button (click)="exportPdf()" [disabled]="loading || !stats">
-          <mat-icon>picture_as_pdf</mat-icon> Exporter PDF
-        </button>
+        <div class="bt-page-head__actions">
+          <button mat-stroked-button (click)="exportPdf()" [disabled]="loading || !stats">
+            <mat-icon>picture_as_pdf</mat-icon> Exporter PDF
+          </button>
+        </div>
       </header>
 
       <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
@@ -156,18 +158,7 @@ const STATUS_COLORS: Record<string, string> = {
     </div>
   `,
   styles: [`
-    .page {
-      max-width: 1100px; margin: 0 auto; padding: 0 0 56px; color: #101828;
-    }
-    .page-header {
-      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
-      flex-wrap: wrap; margin-bottom: 20px;
-    }
-    .eyebrow {
-      margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #5B6475;
-    }
-    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .bt-page { gap: 16px; padding-bottom: 56px; color: #101828; }
     .sub { margin: 0; color: #5B6475; font-size: 14px; }
     .loading { display: flex; justify-content: center; padding: 48px; }
 
@@ -208,8 +199,7 @@ const STATUS_COLORS: Record<string, string> = {
       .charts, .extra { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
-      .page { padding: 0 0 40px; }
-      h1 { font-size: 22px; }
+      .bt-page { padding-bottom: 40px; }
     }
   `],
 })

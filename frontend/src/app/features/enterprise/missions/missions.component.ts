@@ -30,9 +30,10 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     EnterpriseMissionsNavComponent,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
+          <span class="bt-eyebrow">Opérations</span>
           <h1>Missions</h1>
           <p>{{ missionTab === 'ordered' ? 'Missions que vous avez commandées' : 'Missions confiées à votre entreprise' }}</p>
         </div>
@@ -276,13 +277,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     </div>
   `,
   styles: [`
-    .page { padding: 24px; max-width: 1100px; margin: 0 auto; }
-
-    .page-header {
-      margin-bottom: 8px;
-      h1 { margin: 0; font-size: 28px; font-weight: 700; color: #111827; }
-      p { margin: 6px 0 0; color: #6b7280; font-size: 14px; }
-    }
+    .bt-page { gap: 16px; }
 
     .stats-grid {
       display: grid;
@@ -596,7 +591,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     }
     .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
     @media (max-width: 480px) {
-      .page { padding: 16px; }
+      .bt-page { gap: 12px; }
       .stats-grid { grid-template-columns: 1fr 1fr; }
       .card-footer { flex-direction: column; align-items: stretch; }
     }

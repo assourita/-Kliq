@@ -50,6 +50,20 @@ class PaymentViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        from apps.missions.category_rules import missing_required_media
+        missing_media = missing_required_media(payment.mission)
+        if missing_media:
+            return Response(
+                {
+                    'detail': (
+                        'Ajoutez les fichiers obligatoires avant de payer : '
+                        + ', '.join(missing_media)
+                    ),
+                    'missing_media': missing_media,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         otp = request.data.get('otp') or request.data.get('pin')
 
         try:

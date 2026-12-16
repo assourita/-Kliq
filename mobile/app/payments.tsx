@@ -12,11 +12,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Input, PrimaryButton } from '../src/components/buttons';
 import { ChipGroup, FieldLabel, Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader } from '../src/components/widgets';
 import {
   EmptyState as PremiumEmpty,
   HeroCard,
   Panel,
+  ScreenIntro,
   SectionHeader,
   SoftButton,
   StatusPill,
@@ -140,7 +140,11 @@ export default function PaymentsScreen() {
 
   return (
     <AppLayout refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }}>
-      <PageHeader title="Paiements" subtitle="Vos paiements Mobile Money, sécurisés en escrow jusqu'à la validation." />
+      <ScreenIntro
+        eyebrow="Finance"
+        title="Paiements"
+        subtitle="Vos paiements Mobile Money, sécurisés en escrow jusqu'à la validation."
+      />
 
       {loading ? (
         <Loader />

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import * as Location from 'expo-location';
 import { FieldDefinition } from '../api/categorySchema';
 import { Input } from './buttons';
@@ -22,6 +23,18 @@ interface DynamicFormFieldProps {
   value: any;
   onChange: (value: any) => void;
   error?: string;
+}
+
+function fieldAllowsDocuments(field: FieldDefinition): boolean {
+  const mimes = field.validation?.mime_types || [];
+  if (!mimes.length) return true;
+  return mimes.some((m) => !m.startsWith('image/'));
+}
+
+function documentTypes(field: FieldDefinition): string[] {
+  const mimes = field.validation?.mime_types || [];
+  if (!mimes.length) return ['*/*'];
+  return mimes.map((m) => (m.endsWith('/*') ? `${m.slice(0, -1)}*` : m));
 }
 
 function parseGpsValue(value: unknown): { lat: number | null; lng: number | null } {
@@ -172,11 +185,16 @@ export function DynamicFormField({ field, value, onChange, error }: DynamicFormF
                 ? `${value.length} fichier(s) sélectionné(s)`
                 : value
                   ? 'Fichier sélectionné'
-                  : 'Choisir une ou plusieurs photos'}
+                  : fieldAllowsDocuments(field)
+                    ? 'Choisir un fichier (photo, PDF, document)'
+                    : 'Choisir une ou plusieurs photos'}
             </Text>
           </Pressable>
           {Array.isArray(value) && value.length > 0 ? (
-            <Text style={styles.fileSelected}>✓ {value.length} photo(s)</Text>
+            <Text style={styles.fileSelected}>
+              ✓ {value.length} fichier(s)
+              {value[0]?.name ? ` · ${value[0].name}` : ''}
+            </Text>
           ) : value ? (
             <Text style={styles.fileSelected}>✓ Fichier sélectionné</Text>
           ) : null}
@@ -225,6 +243,23 @@ export function DynamicFormField({ field, value, onChange, error }: DynamicFormF
   async function handleFilePick() {
     try {
       const maxFiles = field.validation?.max_files || 8;
+      if (fieldAllowsDocuments(field)) {
+        const result = await DocumentPicker.getDocumentAsync({
+          type: documentTypes(field),
+          multiple: maxFiles > 1,
+          copyToCacheDirectory: true,
+        });
+        if (result.canceled) return;
+        const assets = (result.assets || []).map((asset, index) => ({
+          uri: asset.uri,
+          name: asset.name || `document_${Date.now()}_${index}`,
+          type: asset.mimeType || 'application/octet-stream',
+        }));
+        const existing = Array.isArray(value) ? value : value ? [value] : [];
+        onChange([...existing, ...assets].slice(0, maxFiles));
+        return;
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsMultipleSelection: maxFiles > 1,

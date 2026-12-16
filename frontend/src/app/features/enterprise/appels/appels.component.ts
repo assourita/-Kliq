@@ -32,16 +32,17 @@ type CallFilter = 'open' | 'closed' | 'cancelled' | 'all';
     MatProgressSpinnerModule, MatSnackBarModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>campaign</mat-icon> Appels à candidature</h1>
+          <span class="bt-eyebrow">Recrutement</span>
+          <h1>Appels à candidature</h1>
           <p>
             Publiez un appel ouvert : tous les prestataires peuvent postuler pour rejoindre votre entreprise.
             Distinct des invitations ciblées par email.
           </p>
         </div>
-        <div class="header-actions">
+        <div class="bt-page-head__actions header-actions">
           <a mat-stroked-button routerLink="/enterprise/invitations">
             <mat-icon>mail_outline</mat-icon> Invitations
           </a>
@@ -154,12 +155,7 @@ type CallFilter = 'open' | 'closed' | 'cancelled' | 'all';
     </div>
   `,
   styles: [`
-    .page { max-width: 960px; margin: 0 auto; padding-bottom: 40px; }
-    .page-header {
-      display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;
-      h1 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 22px; }
-      p { margin: 0; color: #64748b; font-size: 14px; max-width: 520px; }
-    }
+    .bt-page { gap: 16px; padding-bottom: 40px; }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
     .form-card { padding: 18px; margin-bottom: 16px; border: 1px solid #E6E8EE; border-radius: 18px;
       h3 { margin: 0 0 12px; font-size: 16px; }

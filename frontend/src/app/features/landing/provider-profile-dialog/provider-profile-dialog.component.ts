@@ -6,7 +6,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ProviderProfileService, PublicProviderProfile } from '../../../core/services/provider-profile.service';
+import {
+  ProviderProfileService,
+  PublicProviderProfile,
+  PublicProviderReview,
+} from '../../../core/services/provider-profile.service';
+
+const DAY_LABELS: Record<string, string> = {
+  '1': 'Lun', '2': 'Mar', '3': 'Mer', '4': 'Jeu', '5': 'Ven', '6': 'Sam', '7': 'Dim',
+  lundi: 'Lun', mardi: 'Mar', mercredi: 'Mer', jeudi: 'Jeu', vendredi: 'Ven', samedi: 'Sam', dimanche: 'Dim',
+};
 import { AuthService } from '../../../core/services/auth.service';
 import type { LandingProvider } from '../../../core/services/landing.service';
 import { AssignMissionDialogComponent } from '../assign-mission-dialog/assign-mission-dialog.component';
@@ -64,7 +73,7 @@ export interface ProviderProfileDialogData {
           </div>
           <div class="stat">
             <span class="stat-value">{{ reputationScore | number:'1.0-0' }}</span>
-            <span class="stat-label">Réputation</span>
+            <span class="stat-label">Réputation du prestataire</span>
           </div>
         </div>
 
@@ -92,10 +101,42 @@ export interface ProviderProfileDialogData {
           </mat-chip-set>
         </section>
 
+        <section class="block" *ngIf="!loading && availabilityLabel">
+          <h3><mat-icon>schedule</mat-icon> Disponibilités</h3>
+          <p>{{ availabilityLabel }}</p>
+          <div class="day-row" *ngIf="workingDayLabels.length">
+            <span class="day-chip" *ngFor="let day of workingDayLabels">{{ day }}</span>
+          </div>
+        </section>
+
         <section class="block" *ngIf="!loading && vehicleType">
           <h3><mat-icon>local_shipping</mat-icon> Véhicule</h3>
           <p>{{ vehicleType }}</p>
         </section>
+
+        <section class="block" *ngIf="!loading && certificationLabels.length">
+          <h3><mat-icon>workspace_premium</mat-icon> Certifications</h3>
+          <mat-chip-set>
+            <mat-chip *ngFor="let cert of certificationLabels">{{ cert }}</mat-chip>
+          </mat-chip-set>
+        </section>
+
+        <section class="block" *ngIf="!loading">
+          <h3><mat-icon>reviews</mat-icon> Avis clients</h3>
+          <p *ngIf="!reviews.length">Aucun avis public pour le moment.</p>
+          <article class="review" *ngFor="let review of reviews">
+            <div class="review__head">
+              <strong>{{ review.reviewer_first_name }}</strong>
+              <span>{{ review.rating }}/5</span>
+            </div>
+            <p class="review__mission">{{ review.mission_title }}</p>
+            <p *ngIf="review.comment">{{ review.comment }}</p>
+          </article>
+        </section>
+
+        <a class="full-profile" [routerLink]="['/providers', data.provider.id]" (click)="close()">
+          Voir la fiche complète
+        </a>
 
         <div class="cta">
           <p>Confiez une mission à {{ data.provider.first_name }} en quelques clics.</p>
@@ -217,8 +258,26 @@ export interface ProviderProfileDialogData {
 
     .dialog-body {
       padding: 20px 24px 24px;
-      max-height: min(55vh, 480px);
+      max-height: min(68vh, 620px);
       overflow-y: auto;
+    }
+
+    .day-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .day-chip {
+      background: #EEF2FF; color: #1D4ED8; border-radius: 999px;
+      padding: 3px 9px; font-size: 11px; font-weight: 600;
+    }
+    .review { padding: 10px 0; border-top: 1px solid #F2F4F7; }
+    .review:first-of-type { border-top: 0; padding-top: 0; }
+    .review__head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+    .review__mission { margin: 4px 0 !important; font-weight: 600; color: #374151 !important; }
+    .full-profile {
+      display: inline-block;
+      margin: 0 0 16px;
+      color: #2F6BFF;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
     }
 
     .stats-row {
@@ -427,6 +486,33 @@ export class ProviderProfileDialogComponent implements OnInit {
 
   get vehicleType(): string {
     return this.profile?.vehicle_type || '';
+  }
+
+  get availabilityLabel(): string {
+    const start = this.profile?.working_hours_start;
+    const end = this.profile?.working_hours_end;
+    if (start && end) return `Horaires habituels : ${start} – ${end}`;
+    if (this.workingDayLabels.length) return 'Jours d\'intervention';
+    return '';
+  }
+
+  get workingDayLabels(): string[] {
+    return (this.profile?.working_days || [])
+      .map((day) => DAY_LABELS[String(day).toLowerCase()] || String(day))
+      .filter(Boolean);
+  }
+
+  get certificationLabels(): string[] {
+    return (this.profile?.certifications || [])
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        return item?.name || item?.title || '';
+      })
+      .filter(Boolean);
+  }
+
+  get reviews(): PublicProviderReview[] {
+    return this.profile?.recent_reviews || [];
   }
 
   close(): void {

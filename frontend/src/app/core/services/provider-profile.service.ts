@@ -3,6 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+export interface PublicProviderReview {
+  rating: number;
+  comment: string;
+  created_at: string;
+  mission_title: string;
+  reviewer_first_name: string;
+}
+
 export interface PublicProviderProfile {
   id: string;
   first_name: string;
@@ -22,6 +30,11 @@ export interface PublicProviderProfile {
   is_available: boolean;
   member_since: string;
   vehicle_type: string;
+  working_hours_start?: string | null;
+  working_hours_end?: string | null;
+  working_days?: Array<number | string>;
+  certifications?: Array<string | { name?: string; title?: string }>;
+  recent_reviews?: PublicProviderReview[];
 }
 
 @Injectable({ providedIn: 'root' })

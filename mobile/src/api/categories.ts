@@ -24,6 +24,7 @@ export interface CategoryRules {
   date_label: string;
   show_time_range: boolean;
   show_contacts?: boolean;
+  client_funds_purchase?: boolean;
 }
 
 export interface Category {
@@ -46,8 +47,17 @@ export interface DepositPreview {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const data = await apiRequest<Category[] | { results: Category[] }>('/categories/');
-  return Array.isArray(data) ? data : data.results || [];
+  const data = await apiRequest<Category[] | { results: Category[]; next?: string | null }>('/categories/?page_size=100');
+  if (Array.isArray(data)) return data;
+  const all = [...(data.results || [])];
+  let page = 2;
+  while (data.next && all.length < (data as { count?: number }).count!) {
+    const more = await apiRequest<{ results: Category[]; next?: string | null }>(`/categories/?page_size=100&page=${page}`);
+    all.push(...(more.results || []));
+    if (!more.next) break;
+    page += 1;
+  }
+  return all;
 }
 
 export async function getDepositPreview(

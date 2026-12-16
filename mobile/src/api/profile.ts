@@ -138,19 +138,39 @@ export async function changePassword(payload: {
   });
 }
 
+export interface PublicProviderReview {
+  rating: number;
+  comment: string;
+  created_at: string;
+  mission_title: string;
+  reviewer_first_name: string;
+}
+
 export interface PublicProviderProfile {
   id: string;
   first_name: string;
   last_name: string;
   city?: string;
+  country?: string;
   bio?: string;
   profile_picture?: string;
   reputation_score?: number;
   level?: string;
+  completed_missions?: number;
   total_missions_completed?: number;
+  review_count?: number;
+  avg_rating?: number | null;
   skills?: string[];
+  categories?: string[];
   identity_verified?: boolean;
   is_available?: boolean;
+  member_since?: string;
+  vehicle_type?: string;
+  working_hours_start?: string | null;
+  working_hours_end?: string | null;
+  working_days?: Array<number | string>;
+  certifications?: Array<string | { name?: string; title?: string }>;
+  recent_reviews?: PublicProviderReview[];
 }
 
 export async function getProviderPublicProfile(id: string): Promise<PublicProviderProfile> {

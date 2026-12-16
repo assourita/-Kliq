@@ -12,7 +12,7 @@ import { PageHeader, StatGrid, TabBar } from '../../src/components/widgets';
 import { MissionCard } from '../../src/components/MissionCard';
 import { ClientMissionCard } from '../../src/components/ClientMissionCard';
 import { Loader } from '../../src/components/ui';
-import { EmptyState as PremiumEmpty, FilterChips, HeroCard, MissionThumb, Panel } from '../../src/components/premium';
+import { EmptyState as PremiumEmpty, FilterChips, HeroCard, MissionThumb, Panel, ScreenIntro } from '../../src/components/premium';
 import { formatXOF } from '../../src/constants/africa';
 import { colors, shadowSoft, spacing } from '../../src/constants/theme';
 import { ApiError } from '../../src/api/client';
@@ -160,24 +160,33 @@ export default function MissionsScreen() {
 
   return (
     <AppLayout refreshing={refreshing} onRefresh={refresh}>
-      <PageHeader
-        title={pageTitle}
-        subtitle={pageSubtitle}
-        action={isProvider ? (
-          <Pressable onPress={() => router.push('/solicitations')}>
-            <Text style={styles.linkBtn}>Mes sollicitations</Text>
-          </Pressable>
-        ) : isEnterprise && enterpriseTab === 'received' ? (
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Pressable onPress={() => router.push('/(tabs)/available')}>
-              <Text style={styles.linkBtn}>Postuler</Text>
+      {isEnterprise ? (
+        <ScreenIntro
+          eyebrow="Missions"
+          title={pageTitle}
+          subtitle={pageSubtitle}
+          action={enterpriseTab === 'received' ? (
+            <View style={{ gap: 8, alignItems: 'flex-end' }}>
+              <Pressable onPress={() => router.push('/(tabs)/available')}>
+                <Text style={styles.linkBtn}>Postuler</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/assignments')}>
+                <Text style={styles.linkBtn}>Affectations</Text>
+              </Pressable>
+            </View>
+          ) : undefined}
+        />
+      ) : (
+        <PageHeader
+          title={pageTitle}
+          subtitle={pageSubtitle}
+          action={isProvider ? (
+            <Pressable onPress={() => router.push('/solicitations')}>
+              <Text style={styles.linkBtn}>Mes sollicitations</Text>
             </Pressable>
-            <Pressable onPress={() => router.push('/assignments')}>
-              <Text style={styles.linkBtn}>Affectations</Text>
-            </Pressable>
-          </View>
-        ) : undefined}
-      />
+          ) : undefined}
+        />
+      )}
 
       {isProvider ? (
         <HeroCard

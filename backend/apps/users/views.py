@@ -781,13 +781,30 @@ def provider_public_profile(request, id):
         is_active=True,
     )
     profile = user.provider_profile
-    review_stats = MissionReview.objects.filter(
+    reviews_qs = MissionReview.objects.filter(
         mission__provider=user,
         client_rating__isnull=False,
-    ).aggregate(
+    )
+    review_stats = reviews_qs.aggregate(
         count=Count('id'),
         avg=Avg('client_rating'),
     )
+    recent_reviews = []
+    for review in reviews_qs.select_related('mission', 'mission__client').order_by(
+        '-client_reviewed_at', '-created_at'
+    )[:8]:
+        client = review.mission.client
+        first = (client.first_name or '').strip()
+        recent_reviews.append({
+            'rating': review.client_rating,
+            'comment': (review.client_comment or '').strip(),
+            'created_at': (review.client_reviewed_at or review.created_at).isoformat(),
+            'mission_title': review.mission.title,
+            'reviewer_first_name': first or 'Client',
+        })
+
+    def _hhmm(value):
+        return value.strftime('%H:%M') if value else None
 
     return Response({
         'id': str(user.id),
@@ -811,6 +828,11 @@ def provider_public_profile(request, id):
         'is_available': profile.is_available,
         'member_since': user.date_joined.isoformat(),
         'vehicle_type': profile.vehicle_type or '',
+        'working_hours_start': _hhmm(profile.working_hours_start),
+        'working_hours_end': _hhmm(profile.working_hours_end),
+        'working_days': profile.working_days or [],
+        'certifications': profile.certifications or [],
+        'recent_reviews': recent_reviews,
     })
 
 

@@ -52,14 +52,17 @@ interface DisputeDetail extends EnterpriseDispute {
     MatSnackBarModule, MatDividerModule,
   ],
   template: `
-    <div class="page-container">
-      <div class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <h1><mat-icon>gavel</mat-icon> Litiges</h1>
+          <span class="bt-eyebrow">Support</span>
+          <h1>Litiges</h1>
           <p>Consultez les litiges liés aux missions de l'entreprise</p>
         </div>
-        <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
-      </div>
+        <div class="bt-page-head__actions">
+          <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        </div>
+      </header>
 
       <div class="filters">
         <mat-form-field appearance="outline">
@@ -175,11 +178,7 @@ interface DisputeDetail extends EnterpriseDispute {
     </div>
   `,
   styles: [`
-    .page-container { max-width: 1100px; margin: 0 auto; }
-    .page-header { display: flex; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
-      h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 22px; }
-      p { margin: 0; color: #6b7280; font-size: 14px; }
-    }
+    .bt-page { gap: 16px; }
     .filters {
       display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
       mat-form-field { min-width: 220px; flex: 1; }

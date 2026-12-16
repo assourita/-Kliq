@@ -576,6 +576,8 @@ class MissionCreateSerializer(serializers.ModelSerializer):
             build_requirements_payload,
             calculate_category_deposit,
             get_category_rule,
+            is_remote_mission,
+            is_route_mission,
         )
 
         if data.get('budget', 0) <= 0:
@@ -597,16 +599,42 @@ class MissionCreateSerializer(serializers.ModelSerializer):
                     ),
                 })
 
-        if rule.requires_pickup and not data.get('pickup_address'):
-            raise serializers.ValidationError({'pickup_address': 'Adresse de retrait requise pour cette catégorie.'})
-        if rule.requires_delivery and not data.get('delivery_address'):
-            raise serializers.ValidationError({'delivery_address': 'Adresse de livraison requise pour cette catégorie.'})
-
-        # Merge custom_data with requirements payload (fichiers exclus — upload séparé)
         custom_data = dict(data.get('custom_data') or {})
         file_field_names = {f.name for f in rule.custom_fields if f.type == 'file'}
         for name in file_field_names:
             custom_data.pop(name, None)
+
+        remote = is_remote_mission(rule, custom_data)
+        route = is_route_mission(rule, custom_data)
+
+        if remote:
+            data['pickup_address'] = data.get('pickup_address') or ''
+            data['delivery_address'] = data.get('delivery_address') or 'À distance'
+            data['pickup_latitude'] = None
+            data['pickup_longitude'] = None
+            data['delivery_latitude'] = None
+            data['delivery_longitude'] = None
+        elif route:
+            if not data.get('pickup_address'):
+                raise serializers.ValidationError({'pickup_address': 'Adresse de retrait requise pour cette catégorie.'})
+            if not data.get('delivery_address'):
+                raise serializers.ValidationError({'delivery_address': 'Adresse de livraison requise pour cette catégorie.'})
+            contact_errors = {}
+            if not (data.get('pickup_contact_name') or '').strip():
+                contact_errors['pickup_contact_name'] = 'Nom du contact au départ requis.'
+            if not (data.get('pickup_contact_phone') or '').strip():
+                contact_errors['pickup_contact_phone'] = 'Téléphone du contact au départ requis.'
+            if not (data.get('delivery_contact_name') or '').strip():
+                contact_errors['delivery_contact_name'] = 'Nom du contact à l’arrivée requis.'
+            if not (data.get('delivery_contact_phone') or '').strip():
+                contact_errors['delivery_contact_phone'] = 'Téléphone du contact à l’arrivée requis.'
+            if contact_errors:
+                raise serializers.ValidationError(contact_errors)
+        else:
+            if not data.get('delivery_address'):
+                raise serializers.ValidationError({
+                    'delivery_address': 'Lieu d’intervention requis pour cette catégorie.',
+                })
 
         missing_fields = {}
         for field_def in rule.custom_fields:
@@ -617,6 +645,25 @@ class MissionCreateSerializer(serializers.ModelSerializer):
                 missing_fields[field_def.name] = f'« {field_def.label} » est obligatoire.'
         if missing_fields:
             raise serializers.ValidationError({'custom_data': missing_fields})
+
+        if rule.slug == 'demenagement':
+            boxes = custom_data.get('box_count')
+            furniture = custom_data.get('furniture_count')
+            inventory = (custom_data.get('inventory_notes') or '').strip()
+            try:
+                boxes_n = float(boxes) if boxes not in (None, '') else 0
+            except (TypeError, ValueError):
+                boxes_n = 0
+            try:
+                furniture_n = float(furniture) if furniture not in (None, '') else 0
+            except (TypeError, ValueError):
+                furniture_n = 0
+            if not inventory and boxes_n < 1 and furniture_n < 1:
+                raise serializers.ValidationError({
+                    'custom_data': {
+                        'inventory_notes': 'Indiquez l’inventaire, ou au moins un carton / meuble.',
+                    },
+                })
 
         if rule.client_funds_purchase:
             try:
@@ -654,6 +701,24 @@ class MissionCreateSerializer(serializers.ModelSerializer):
 
         from apps.common.geocoding import enrich_mission_coordinates
         data = enrich_mission_coordinates(data)
+
+        if not remote:
+            gps_errors = {}
+            if route:
+                if data.get('pickup_latitude') is None or data.get('pickup_longitude') is None:
+                    gps_errors['pickup_latitude'] = (
+                        'Placez le point de départ sur la carte (coordonnées GPS requises).'
+                    )
+                if data.get('delivery_latitude') is None or data.get('delivery_longitude') is None:
+                    gps_errors['delivery_latitude'] = (
+                        'Placez le point d’arrivée sur la carte (coordonnées GPS requises).'
+                    )
+            elif data.get('delivery_latitude') is None or data.get('delivery_longitude') is None:
+                gps_errors['delivery_latitude'] = (
+                    'Placez le lieu d’intervention sur la carte (coordonnées GPS requises).'
+                )
+            if gps_errors:
+                raise serializers.ValidationError(gps_errors)
 
         return data
 

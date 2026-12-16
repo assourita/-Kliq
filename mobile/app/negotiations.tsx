@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
-import { EmptyState as PremiumEmpty, GradientButton, Panel, SoftButton, StatusPill } from '../src/components/premium';
+import { EmptyState as PremiumEmpty, GradientButton, Panel, ScreenIntro, SoftButton, StatusPill } from '../src/components/premium';
 import { Input } from '../src/components/buttons';
 import {
   acceptProposal,
@@ -112,7 +111,7 @@ export default function NegotiationsScreen() {
 
   return (
     <AppLayout showBack title="Négociations" scroll={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
-      <PageHeader title="Négociations" subtitle="Propositions de prix et contre-offres" />
+      <ScreenIntro eyebrow="Missions" title="Négociations" subtitle="Propositions de prix et contre-offres" />
       <View style={styles.split}>
         <FlatList
           style={styles.list}

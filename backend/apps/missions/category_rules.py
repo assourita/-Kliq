@@ -19,6 +19,7 @@ Blocs de champs :
 """
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -122,6 +123,30 @@ _PRO = dict(
     deposit_floor=2000,
 )
 
+_REMOTE = dict(
+    mission_type='remote',
+    requires_pickup=False,
+    requires_delivery=False,
+    requires_gps_tracking=False,
+    location_label='À distance',
+    show_time_range=False,
+    deposit_mode='percent_budget',
+    deposit_percent=10,
+    deposit_floor=2000,
+)
+
+# Slugs legacy encore en base → règles canoniques
+RULE_SLUG_ALIASES: dict[str, str] = {
+    'menage': 'nettoyage-menage',
+    'reparation': 'maintenance-reparation',
+    'livraison': 'livraison-colis',
+    'courses': 'courses-achats',
+    'transport': 'transport-personne',
+}
+
+# Doublons masqués du catalogue public (création / profil)
+LEGACY_CATALOG_SLUGS = frozenset(RULE_SLUG_ALIASES)
+
 CATEGORY_RULES: dict[str, CategoryRule] = {
     'livraison-colis': _rule(
         'livraison-colis', 'Livraison de colis', _DELIVERY_MERCH,
@@ -220,7 +245,7 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         deposit_mode='merchandise_value', deposit_floor=50000, deposit_cap=2000000,
         requires_merchandise_value=True, enterprise_only=True,
         requires_vehicle=True, requires_photo=True, requires_signature=True,
-        requires_id_verification=True, requires_gps_tracking=True,
+        requires_id_verification=True, requires_gps_tracking=True, show_contacts=True,
         deposit_reason='Caution = valeur déclarée de la marchandise en transit douanier.',
         requirement_labels=['Entreprise', 'Valeur marchandise', 'Photo', 'Signature'],
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
@@ -244,7 +269,7 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         slug='covoiturage', label='Covoiturage',
         deposit_percent=10, deposit_floor=2000, requires_id_verification=True,
         requires_vehicle=True, requires_gps_tracking=True, mission_type='transport',
-        date_label='Trajet', show_time_range=True,
+        date_label='Trajet', show_time_range=True, show_contacts=True,
         deposit_reason='Caution modérée pour trajets partagés.',
         requirement_labels=['Véhicule', 'Identité', 'GPS'],
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
@@ -274,6 +299,10 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
             FieldDefinition('labor_included', 'boolean', 'Main d\'œuvre incluse ?', False, default=True),
             FieldDefinition('truck_included', 'boolean', 'Camion inclus ?', False, default=True),
             FieldDefinition('packing_included', 'boolean', 'Emballage inclus ?', False, default=False),
+            FieldDefinition(
+                'inventory_notes', 'textarea', 'Inventaire des biens', True,
+                help_text='Listez les meubles, cartons et objets fragiles à transporter.',
+            ),
         ],
     ),
     'transport-lourd': _rule(
@@ -281,10 +310,21 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         deposit_percent=30, deposit_floor=25000, enterprise_only=True,
         requires_vehicle=True, requires_photo=True, requires_signature=True,
         requires_gps_tracking=True, mission_type='delivery',
-        date_label='Date transport', show_time_range=True,
+        date_label='Date transport', show_time_range=True, show_contacts=True,
         deposit_reason='Caution élevée pour transport professionnel lourd.',
         requirement_labels=['Entreprise', 'Véhicule', 'Photo', 'Signature'],
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
+        custom_fields=[
+            FieldDefinition('cargo_type', 'text', 'Type de marchandise', True),
+            FieldDefinition('weight_kg', 'number', 'Poids (kg)', True, validation={'min': 1}),
+            FieldDefinition('volume_m3', 'number', 'Volume (m³)', False, validation={'min': 0}),
+            FieldDefinition('needs_handling', 'boolean', 'Manutention requise ?', False, default=False),
+            FieldDefinition(
+                'cargo_photos', 'file', 'Photos du chargement', True,
+                validation={'max_files': 8, 'mime_types': ['image/*']},
+                help_text='Photos du chargement pour dimensionner le véhicule.',
+            ),
+        ],
     ),
     # ── Services à domicile ───────────────────────────────────────────────────
     'nettoyage-menage': _rule(
@@ -463,6 +503,11 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         custom_fields=[
             FieldDefinition('furniture_type', 'text', 'Type de meuble', True),
             FieldDefinition('dimensions', 'text', 'Dimensions', False),
+            FieldDefinition(
+                'context_photos', 'file', 'Photos du meuble / zone', True,
+                validation={'max_files': 8, 'mime_types': ['image/*']},
+                help_text='Photos du meuble ou de la zone à travailler.',
+            ),
         ],
     ),
     'metallerie': _rule(
@@ -471,16 +516,26 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('work_type', 'text', 'Type de travail', True),
+            FieldDefinition(
+                'context_photos', 'file', 'Photos de la zone', True,
+                validation={'max_files': 8, 'mime_types': ['image/*']},
+                help_text='Photos de la pièce métallique ou de la zone à traiter.',
+            ),
         ],
     ),
     'peinture': _rule(
         slug='peinture', label='Peinture', deposit_percent=15, requires_photo=True,
-        date_label='Date travaux', requirement_labels=['Photo'], base=_HOME,
+        date_label='Date travaux', requirement_labels=['Photo', 'Photos du chantier'], base=_HOME,
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation'],
         custom_fields=[
-            FieldDefinition('surface_area', 'number', 'Surface (m²)', False, validation={'min': 0}),
+            FieldDefinition('surface_area', 'number', 'Surface (m²)', True, validation={'min': 1}),
             FieldDefinition('desired_color', 'text', 'Couleur souhaitée', False),
-            FieldDefinition('paint_type', 'select', 'Type de peinture', False, options=['Acrylique', 'Glycéro', 'Satinee', 'Mate']),
+            FieldDefinition('paint_type', 'select', 'Type de peinture', False, options=['Acrylique', 'Glycéro', 'Satinée', 'Mate']),
+            FieldDefinition(
+                'context_photos', 'file', 'Photos des surfaces à peindre', True,
+                validation={'max_files': 8, 'mime_types': ['image/*']},
+                help_text='Photos des murs, plafonds ou façades concernés.',
+            ),
         ],
     ),
     'maconnerie': _rule(
@@ -489,14 +544,24 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('work_type', 'text', 'Type de travaux', True),
+            FieldDefinition(
+                'context_photos', 'file', 'Photos du chantier', True,
+                validation={'max_files': 8, 'mime_types': ['image/*']},
+                help_text='Photos de la zone de maçonnerie à réaliser ou réparer.',
+            ),
         ],
     ),
     'carrelage': _rule(
         slug='carrelage', label='Carrelage', deposit_percent=15, requires_photo=True,
-        date_label='Date travaux', requirement_labels=['Photo'], base=_HOME,
+        date_label='Date travaux', requirement_labels=['Photo', 'Photos du sol'], base=_HOME,
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation'],
         custom_fields=[
-            FieldDefinition('surface_area', 'number', 'Surface (m²)', False, validation={'min': 0}),
+            FieldDefinition('surface_area', 'number', 'Surface (m²)', True, validation={'min': 1}),
+            FieldDefinition(
+                'context_photos', 'file', 'Photos du sol / mur à carreler', True,
+                validation={'max_files': 8, 'mime_types': ['image/*']},
+                help_text='Photos de l’état actuel des surfaces à carreler.',
+            ),
         ],
     ),
     'cuisine': _rule(
@@ -507,6 +572,7 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
             FieldDefinition('person_count', 'number', 'Nombre de personnes', True, validation={'min': 1}),
             FieldDefinition('menu', 'textarea', 'Menu', True),
             FieldDefinition('allergies', 'textarea', 'Allergies', False),
+            FieldDefinition('kitchen_available', 'boolean', 'Cuisine disponible sur place ?', False, default=True),
         ],
     ),
     'coiffure': _rule(
@@ -552,6 +618,11 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         custom_fields=[
             FieldDefinition('subject', 'text', 'Matière', True),
             FieldDefinition('student_level', 'select', 'Niveau', False, options=['Primaire', 'Collège', 'Lycée', 'Universitaire', 'Adulte']),
+            FieldDefinition(
+                'course_mode', 'select', 'Modalité', True,
+                options=['Présentiel', 'En ligne'],
+                help_text='En ligne : aucun lieu physique n’est requis.',
+            ),
         ],
     ),
     'technologie': _rule(
@@ -563,6 +634,11 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
             FieldDefinition('os', 'text', 'Système d\'exploitation', False),
             FieldDefinition('brand', 'text', 'Marque', False),
             FieldDefinition('model', 'text', 'Modèle', False),
+            FieldDefinition(
+                'intervention_mode', 'select', 'Modalité', True,
+                options=['Présentiel', 'À distance'],
+                help_text='À distance : dépannage logiciel sans déplacement.',
+            ),
             FieldDefinition('problem_description', 'textarea', 'Description du problème', True),
             FieldDefinition('error_message', 'text', 'Message d\'erreur', False),
             FieldDefinition('appearance_date', 'date', 'Date d\'apparition', False),
@@ -604,7 +680,7 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         custom_fields=[
             FieldDefinition('organization', 'text', 'Organisme concerné', True),
             FieldDefinition('procedure_type', 'text', 'Type de démarche', True),
-            FieldDefinition('deadline', 'date', 'Date limite', True),
+            FieldDefinition('deadline', 'date', 'Date limite de la démarche', True),
             FieldDefinition('id_document', 'file', 'Pièce d\'identité', True, validation={'mime_types': ['image/*', 'application/pdf']}),
             FieldDefinition('power_of_attorney', 'file', 'Procuration', False, validation={'mime_types': ['application/pdf', 'image/*']}),
             FieldDefinition('admin_documents', 'file', 'Documents administratifs', False, validation={'mime_types': ['application/pdf', 'image/*']}),
@@ -612,33 +688,38 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
     ),
     'traduction': _rule(
         slug='traduction', label='Traduction', deposit_percent=5,
-        date_label='Deadline', requirement_labels=[], base=_PRO,
+        date_label='Deadline', requirement_labels=[], base=_REMOTE,
         enabled_blocks=['planification', 'medias', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('source_language', 'text', 'Langue source', True),
             FieldDefinition('target_language', 'text', 'Langue cible', True),
             FieldDefinition('page_count', 'number', 'Nombre de pages', False, validation={'min': 1}),
-            FieldDefinition('source_file', 'file', 'Fichier à traduire', True, validation={'mime_types': ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain']}),
+            FieldDefinition('source_file', 'file', 'Fichier à traduire', True, validation={'mime_types': ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'image/*']}),
         ],
     ),
     'redaction': _rule(
         slug='redaction', label='Rédaction', deposit_percent=5,
-        date_label='Deadline', requirement_labels=[], base=_PRO,
+        date_label='Deadline', requirement_labels=[], base=_REMOTE,
         enabled_blocks=['planification', 'medias', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('document_type', 'text', 'Type de document', True),
             FieldDefinition('word_count', 'number', 'Nombre de mots', False, validation={'min': 1}),
             FieldDefinition('language', 'text', 'Langue', True),
-            FieldDefinition('source_file', 'file', 'Fichier source', False, validation={'mime_types': ['application/pdf', 'application/msword', 'text/plain']}),
+            FieldDefinition('source_file', 'file', 'Fichier source', False, validation={'mime_types': ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'image/*']}),
             FieldDefinition('instructions', 'textarea', 'Consignes détaillées', False),
         ],
     ),
     'comptabilite': _rule(
         slug='comptabilite', label='Comptabilité',
         deposit_percent=10, requires_id_verification=True,
-        date_label='Deadline', requirement_labels=['Identité'], base=_PRO,
+        date_label='Deadline', requirement_labels=['Identité'], base=_REMOTE,
         enabled_blocks=['planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
         custom_fields=[
+            FieldDefinition(
+                'accounting_need', 'select', 'Besoin comptable', True,
+                options=['Tenue de livres', 'Déclaration fiscale', 'Bilan', 'Paie', 'Autre'],
+            ),
+            FieldDefinition('period', 'text', 'Période concernée', True, placeholder='Ex: T4 2026'),
             FieldDefinition('invoices', 'file', 'Factures', False, validation={'mime_types': ['application/pdf', 'image/*']}),
             FieldDefinition('bank_statements', 'file', 'Relevés bancaires', False, validation={'mime_types': ['application/pdf', 'image/*']}),
             FieldDefinition('financial_statements', 'file', 'États financiers', False, validation={'mime_types': ['application/pdf', 'image/*']}),
@@ -650,6 +731,12 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         date_label='RDV', requirement_labels=['Identité'], base=_PRO,
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
         custom_fields=[
+            FieldDefinition('legal_topic', 'text', 'Sujet juridique', True),
+            FieldDefinition(
+                'consultation_mode', 'select', 'Modalité', True,
+                options=['Présentiel', 'À distance'],
+                help_text='À distance : consultation sans rendez-vous physique.',
+            ),
             FieldDefinition('contracts', 'file', 'Contrats', False, validation={'mime_types': ['application/pdf', 'image/*']}),
             FieldDefinition('correspondence', 'file', 'Courriers', False, validation={'mime_types': ['application/pdf', 'image/*']}),
             FieldDefinition('supporting_documents', 'file', 'Pièces justificatives', False, validation={'mime_types': ['application/pdf', 'image/*']}),
@@ -662,6 +749,8 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         enabled_blocks=['localisation', 'planification', 'medias', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('event_type', 'text', 'Type d\'événement', True),
+            FieldDefinition('duration_hours', 'number', 'Durée (heures)', True, validation={'min': 1}),
+            FieldDefinition('person_count', 'number', 'Nombre de personnes', False, validation={'min': 1}),
         ],
     ),
     'decor-evenementiel': _rule(
@@ -671,6 +760,8 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         enabled_blocks=['localisation', 'planification', 'medias', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('event_type', 'text', 'Type d\'événement', True),
+            FieldDefinition('guest_count', 'number', 'Nombre d\'invités', True, validation={'min': 1}),
+            FieldDefinition('style', 'text', 'Style souhaité', False),
         ],
     ),
     'immobilier': _rule(
@@ -680,7 +771,6 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         base=_PRO,
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
         custom_fields=[
-            FieldDefinition('address', 'text', 'Adresse', True),
             FieldDefinition('property_type', 'select', 'Type de bien', True, options=['Appartement', 'Maison', 'Bureau', 'Terrain', 'Commerce']),
             FieldDefinition('mission_type', 'select', 'Type de mission', True, options=['Visite', 'État des lieux', 'Photos']),
             FieldDefinition('report_pdf', 'file', 'Rapport PDF', False, validation={'mime_types': ['application/pdf']}),
@@ -713,11 +803,34 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         deposit_reason='Caution standard (10 % du budget).',
         requirement_labels=['GPS'],
         mission_type='other',
+        requires_pickup=False,
+        requires_delivery=False,
+        location_label="Lieu d'intervention",
+        show_time_range=True,
         enabled_blocks=['localisation', 'planification', 'securite', 'financier'],
+        custom_fields=[
+            FieldDefinition(
+                'service_shape', 'select', 'Type de besoin', True,
+                options=['Sur place', 'Trajet / livraison', 'À distance'],
+            ),
+        ],
     ),
 }
 
 DEFAULT_RULE = CATEGORY_RULES['autre']
+
+
+def _normalize_label(value: str) -> str:
+    text = (value or '').lower().strip()
+    replacements = str.maketrans({
+        'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+        'à': 'a', 'â': 'a', 'ä': 'a',
+        'ù': 'u', 'û': 'u', 'ü': 'u',
+        'ô': 'o', 'ö': 'o',
+        'î': 'i', 'ï': 'i',
+        'ç': 'c',
+    })
+    return text.translate(replacements)
 
 
 def _match_slug(category) -> str | None:
@@ -726,14 +839,29 @@ def _match_slug(category) -> str | None:
     slug = (getattr(category, 'slug', None) or '').lower().strip()
     if slug in CATEGORY_RULES:
         return slug
-    name = (getattr(category, 'name', None) or '').lower()
+    alias = RULE_SLUG_ALIASES.get(slug)
+    if alias:
+        return alias
+
+    # Préfixe de slug custom : livraison-colis-bamako → livraison-colis (clé la plus longue)
+    prefix_hits = [
+        key for key in CATEGORY_RULES
+        if slug.startswith(f'{key}-')
+    ]
+    if prefix_hits:
+        return max(prefix_hits, key=len)
+
+    name = _normalize_label(getattr(category, 'name', None) or '')
+    best_key = None
+    best_len = 0
     for key, rule in CATEGORY_RULES.items():
-        if key.replace('-', ' ') in name or key.split('-')[0] in name:
-            return key
-    for key in CATEGORY_RULES:
-        if key in slug or slug in key:
-            return key
-    return None
+        label = _normalize_label(rule.label)
+        spaced = key.replace('-', ' ')
+        for candidate in (label, spaced):
+            if candidate and candidate in name and len(candidate) > best_len:
+                best_key = key
+                best_len = len(candidate)
+    return best_key
 
 
 def get_category_rule(category) -> CategoryRule:
@@ -741,6 +869,59 @@ def get_category_rule(category) -> CategoryRule:
     if key:
         return CATEGORY_RULES[key]
     return DEFAULT_RULE
+
+
+_REMOTE_MODE_FIELDS = (
+    'course_mode',
+    'service_shape',
+    'consultation_mode',
+    'intervention_mode',
+)
+_REMOTE_MODE_VALUES = frozenset({'en ligne', 'online', 'a distance', 'remote'})
+
+
+def is_remote_mission(rule: CategoryRule, custom_data: dict | None = None) -> bool:
+    """Mission sans lieu physique (catégorie remote, cours en ligne, autre à distance)."""
+    if rule.mission_type == 'remote':
+        return True
+    data = custom_data or {}
+    for field_name in _REMOTE_MODE_FIELDS:
+        value = _normalize_label(str(data.get(field_name) or ''))
+        if value in _REMOTE_MODE_VALUES:
+            return True
+    return False
+
+
+def is_route_mission(rule: CategoryRule, custom_data: dict | None = None) -> bool:
+    if is_remote_mission(rule, custom_data):
+        return False
+    data = custom_data or {}
+    shape = _normalize_label(str(data.get('service_shape') or ''))
+    if shape in ('trajet / livraison', 'trajet', 'livraison'):
+        return True
+    return bool(rule.requires_pickup or rule.requires_delivery)
+
+
+def missing_required_media(mission) -> list[str]:
+    """Libellés des fichiers obligatoires encore absents."""
+    from .requirements import parse_mission_requirements
+
+    rule = get_category_rule(mission.category)
+    req = parse_mission_requirements(mission)
+    required = req.get('required_media_fields') or [
+        {'name': f.name, 'label': f.label}
+        for f in rule.custom_fields
+        if f.type == 'file' and f.required
+    ]
+    missing: list[str] = []
+    for item in required:
+        name = item.get('name') if isinstance(item, dict) else None
+        label = (item.get('label') if isinstance(item, dict) else None) or name
+        if not name:
+            continue
+        if not mission.media_files.filter(field_name=name).exists():
+            missing.append(str(label))
+    return missing
 
 
 def apply_category_defaults_to_mission_data(data: dict, category) -> dict:

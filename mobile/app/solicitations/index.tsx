@@ -10,12 +10,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { PageHeader } from '../../src/components/widgets';
 import {
   EmptyState as PremiumEmpty,
   FilterChips,
   MissionThumb,
   Panel,
+  ScreenIntro,
   SoftButton,
   StatusPill,
   type Tone,
@@ -129,7 +129,11 @@ export default function SolicitationsScreen() {
 
   return (
     <AppLayout scroll={false}>
-      <PageHeader title={pageTitle} subtitle={pageSubtitle} />
+      <ScreenIntro
+        eyebrow={isEnterprise ? 'Missions' : 'Sollicitations'}
+        title={pageTitle}
+        subtitle={pageSubtitle}
+      />
 
       {isEnterprise ? (
         <FilterChips

@@ -83,12 +83,19 @@ class CategoryViewSet(viewsets.ModelViewSet):
     """Catégories : lecture publique, écriture réservée admin/staff."""
     serializer_class = CategorySerializer
     lookup_field = 'slug'
+    pagination_class = None
 
     def get_queryset(self):
+        from .category_rules import LEGACY_CATALOG_SLUGS
+
         user = self.request.user
         if user.is_authenticated and (user.is_staff or getattr(user, 'user_type', '') == 'admin'):
             return Category.objects.all().order_by('order', 'name')
-        return Category.objects.filter(is_active=True)
+        qs = Category.objects.filter(is_active=True).order_by('order', 'name')
+        # Liste publique sans doublons legacy ; schéma / détail restent résolvables par alias.
+        if getattr(self, 'action', None) == 'list':
+            qs = qs.exclude(slug__in=LEGACY_CATALOG_SLUGS)
+        return qs
 
     def get_permissions(self):
         if self.action in ('create', 'update', 'partial_update', 'destroy'):

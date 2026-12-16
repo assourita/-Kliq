@@ -9,7 +9,13 @@ import {
 import { ApiError } from '../../src/api/client';
 import { PrimaryButton, SecondaryButton, Input } from '../../src/components/buttons';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, StatGrid, TabBar } from '../../src/components/widgets';
+import { StatGrid } from '../../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  Panel,
+  ScreenIntro,
+} from '../../src/components/premium';
 import { Loader } from '../../src/components/ui';
 import { formatXOF } from '../../src/constants/africa';
 import { colors, spacing } from '../../src/constants/theme';
@@ -72,7 +78,8 @@ export default function PayrollEmployeeScreen() {
         <Loader />
       ) : (
         <>
-          <PageHeader
+          <ScreenIntro
+            eyebrow="Paie"
             title={`${e.first_name} ${e.last_name}`}
             subtitle={`${e.position || e.role} · coef. ${e.pay_weight}`}
           />
@@ -86,7 +93,7 @@ export default function PayrollEmployeeScreen() {
             ]}
           />
 
-          <SoftCard style={styles.block}>
+          <Panel style={styles.block}>
             <Text style={styles.section}>Paramètres paie</Text>
             {editing ? (
               <>
@@ -120,35 +127,38 @@ export default function PayrollEmployeeScreen() {
                 />
               </>
             )}
-          </SoftCard>
+          </Panel>
 
-          <TabBar
-            tabs={[
-              { id: 'earnings', label: 'Gains', count: detail.earnings.length },
-              { id: 'payments', label: 'Paiements', count: detail.payments.length },
-              { id: 'missions', label: 'Missions', count: detail.assignments.length },
+          <FilterChips
+            options={[
+              { id: 'earnings', label: `Gains · ${detail.earnings.length}` },
+              { id: 'payments', label: `Paiements · ${detail.payments.length}` },
+              { id: 'missions', label: `Missions · ${detail.assignments.length}` },
             ]}
             value={tab}
-            onChange={(k) => setTab(k as TabKey)}
+            onChange={setTab}
           />
 
           {tab === 'earnings' && (
             <View style={styles.list}>
               {detail.earnings.length === 0 ? (
-                <Text style={styles.empty}>Aucun gain</Text>
+                <Panel>
+                  <PremiumEmpty icon="cash" title="Aucun gain" text="Les gains de cet employé apparaîtront après les missions." />
+                </Panel>
               ) : (
                 detail.earnings.map((row) => (
                   <Pressable
                     key={row.id}
-                    style={styles.row}
                     onPress={() => router.push(`/mission/${row.mission_id}`)}
                   >
-                    <Text style={styles.title}>{row.mission_title}</Text>
-                    <Text style={styles.meta}>
-                      {row.is_team ? `Équipe (${row.team_size})` : 'Solo'}
-                      {row.is_lead ? ' · Lead' : ''} · {row.status}
-                    </Text>
-                    <Text style={styles.amount}>{formatXOF(Number(row.amount))}</Text>
+                    <Panel style={styles.row}>
+                      <Text style={styles.title}>{row.mission_title}</Text>
+                      <Text style={styles.meta}>
+                        {row.is_team ? `Équipe (${row.team_size})` : 'Solo'}
+                        {row.is_lead ? ' · Lead' : ''} · {row.status}
+                      </Text>
+                      <Text style={styles.amount}>{formatXOF(Number(row.amount))}</Text>
+                    </Panel>
                   </Pressable>
                 ))
               )}
@@ -158,10 +168,12 @@ export default function PayrollEmployeeScreen() {
           {tab === 'payments' && (
             <View style={styles.list}>
               {detail.payments.length === 0 ? (
-                <Text style={styles.empty}>Aucun paiement</Text>
+                <Panel>
+                  <PremiumEmpty icon="wallet" title="Aucun paiement" text="Les versements de cet employé s’afficheront ici." />
+                </Panel>
               ) : (
                 detail.payments.map((row) => (
-                  <SoftCard key={row.id} style={styles.row}>
+                  <Panel key={row.id} style={styles.row}>
                     <Text style={styles.title}>
                       {row.period_start} → {row.period_end}
                     </Text>
@@ -173,7 +185,7 @@ export default function PayrollEmployeeScreen() {
                       {row.paid_at ? new Date(row.paid_at).toLocaleString('fr-FR') : '—'}
                       {row.payment_reference ? ` · ${row.payment_reference}` : ''}
                     </Text>
-                  </SoftCard>
+                  </Panel>
                 ))
               )}
             </View>
@@ -182,19 +194,22 @@ export default function PayrollEmployeeScreen() {
           {tab === 'missions' && (
             <View style={styles.list}>
               {detail.assignments.length === 0 ? (
-                <Text style={styles.empty}>Aucune mission</Text>
+                <Panel>
+                  <PremiumEmpty icon="briefcase" title="Aucune mission" text="Les missions affectées à cet employé apparaîtront ici." />
+                </Panel>
               ) : (
                 detail.assignments.map((row) => (
                   <Pressable
                     key={row.id}
-                    style={styles.row}
                     onPress={() => router.push(`/mission/${row.mission_id}`)}
                   >
-                    <Text style={styles.title}>{row.mission_title}</Text>
-                    <Text style={styles.meta}>
-                      {row.mission_status}
-                      {row.is_lead ? ' · Lead' : ''}
-                    </Text>
+                    <Panel style={styles.row}>
+                      <Text style={styles.title}>{row.mission_title}</Text>
+                      <Text style={styles.meta}>
+                        {row.mission_status}
+                        {row.is_lead ? ' · Lead' : ''}
+                      </Text>
+                    </Panel>
                   </Pressable>
                 ))
               )}
@@ -211,11 +226,6 @@ const styles = StyleSheet.create({
   section: { fontWeight: '700', fontSize: 15, color: colors.text },
   list: { marginTop: spacing.md, gap: spacing.sm },
   row: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: spacing.md,
     marginBottom: spacing.sm,
     gap: 4,
   },

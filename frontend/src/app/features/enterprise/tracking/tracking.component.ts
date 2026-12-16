@@ -54,14 +54,14 @@ const STATUS_LABELS: Record<string, string> = {
     CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
-          <p class="eyebrow">Terrain</p>
+          <span class="bt-eyebrow">Terrain</span>
           <h1>Interventions en direct</h1>
-          <p class="sub">Position GPS de vos collaborateurs : en direct pendant une mission, sinon la dernière position connue.</p>
+          <p>Position GPS de vos collaborateurs : en direct pendant une mission, sinon la dernière position connue.</p>
         </div>
-        <div class="header-actions">
+        <div class="bt-page-head__actions header-actions">
           <span class="pill ok" *ngIf="wsConnected"><span class="dot"></span> Temps réel</span>
           <span class="pill" *ngIf="!wsConnected">Polling 10 s</span>
           <span class="pill">{{ employees.length }} employé(s)</span>
@@ -128,19 +128,7 @@ const STATUS_LABELS: Record<string, string> = {
     </div>
   `,
   styles: [`
-    .page {
-      max-width: 1200px; margin: 0 auto; padding: 0 0 56px; color: #101828;
-    }
-    .page-header {
-      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
-      flex-wrap: wrap; margin-bottom: 18px;
-    }
-    .eyebrow {
-      margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #5B6475;
-    }
-    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .sub { margin: 0; color: #5B6475; font-size: 14px; max-width: 480px; }
+    .bt-page { gap: 16px; padding-bottom: 56px; color: #101828; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
@@ -220,8 +208,7 @@ const STATUS_LABELS: Record<string, string> = {
       .layout { grid-template-columns: 1fr; }
       .map-container { height: 360px; }
       .side-panel { max-height: none; }
-      h1 { font-size: 22px; }
-      .page { padding: 16px 16px 40px; }
+      .bt-page { padding-bottom: 40px; }
     }
   `],
 })

@@ -45,7 +45,43 @@ export const PROVIDER_SKILL_OPTIONS: SkillOption[] = [
   { value: 'photographie', label: 'Photographie' },
   { value: 'securite', label: 'Sécurité & gardiennage' },
   { value: 'administratif', label: 'Services administratifs' },
+  { value: 'traduction', label: 'Traduction & rédaction' },
+  { value: 'evenementiel', label: 'Événementiel & animation' },
 ];
+
+const SKILL_LABELS: Record<string, string> = Object.fromEntries(
+  PROVIDER_SKILL_OPTIONS.map((s) => [s.value, s.label]),
+);
+
+const VEHICLE_LABELS: Record<string, string> = {
+  moto: 'Moto',
+  voiture: 'Voiture',
+  velo: 'Vélo',
+  camionnette: 'Camionnette',
+  camion: 'Camion',
+  pieton: 'À pied (sans véhicule)',
+  autre: 'Autre',
+};
+
+function titleCaseSlug(value: string): string {
+  return value
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function skillLabel(value: string): string {
+  const key = String(value || '').trim();
+  if (!key) return '';
+  return SKILL_LABELS[key] || SKILL_LABELS[key.toLowerCase()] || titleCaseSlug(key);
+}
+
+export function vehicleLabel(value: string): string {
+  const key = String(value || '').trim();
+  if (!key) return '';
+  return VEHICLE_LABELS[key] || VEHICLE_LABELS[key.toLowerCase()] || titleCaseSlug(key);
+}
 
 // Champs gérés directement dans l'écran de complétion (hors KYC, géré à part).
 export const KYC_FIELDS = ['nina', 'id_card_front', 'id_card_back', 'selfie_verification', 'phone_verified'];

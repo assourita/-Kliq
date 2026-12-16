@@ -12,7 +12,14 @@ import {
 } from '../src/api/enterprise';
 import { PrimaryButton, SecondaryButton } from '../src/components/buttons';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, TabBar } from '../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  Panel,
+  ScreenIntro,
+  StatusPill,
+} from '../src/components/premium';
 import { Loader } from '../src/components/ui';
 import { colors, spacing } from '../src/constants/theme';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
@@ -55,11 +62,11 @@ function statusLabel(status: string): string {
   return map[status] || status;
 }
 
-function badgeTone(status: string): { bg: string; fg: string } {
-  if (status === 'open' || status === 'pending') return { bg: '#FEF3C7', fg: '#92400E' };
-  if (status === 'closed' || status === 'accepted') return { bg: colors.successLight, fg: '#065f46' };
-  if (status === 'cancelled' || status === 'rejected') return { bg: colors.dangerLight, fg: '#991b1b' };
-  return { bg: colors.surfaceAlt, fg: colors.textMuted };
+function callTone(status: string): 'warning' | 'success' | 'danger' | 'neutral' {
+  if (status === 'open' || status === 'pending') return 'warning';
+  if (status === 'closed' || status === 'accepted') return 'success';
+  if (status === 'cancelled' || status === 'rejected') return 'danger';
+  return 'neutral';
 }
 
 export default function EnterpriseAppelsScreen() {
@@ -184,8 +191,9 @@ export default function EnterpriseAppelsScreen() {
 
   return (
     <AppLayout title="Appels à candidature" showBack refreshing={refreshing} onRefresh={refresh}>
-      <PageHeader
-        title="Appels ouverts"
+      <ScreenIntro
+        eyebrow="Recrutement"
+        title="Appels à candidature"
         subtitle="Tous les prestataires peuvent postuler — distinct des invitations ciblées"
       />
 
@@ -193,13 +201,14 @@ export default function EnterpriseAppelsScreen() {
         <Text style={styles.link}>Voir les invitations ciblées →</Text>
       </Pressable>
 
-      <PrimaryButton
+      <GradientButton
         label={showForm ? 'Masquer le formulaire' : 'Nouvel appel'}
+        icon={showForm ? 'close' : 'megaphone'}
         onPress={() => setShowForm((v) => !v)}
       />
 
       {showForm ? (
-        <SoftCard style={styles.form}>
+        <Panel style={styles.form}>
           <Text style={styles.formTitle}>Publier un appel</Text>
           <TextInput
             style={styles.input}
@@ -234,25 +243,24 @@ export default function EnterpriseAppelsScreen() {
             onChangeText={(requirements) => setForm((f) => ({ ...f, requirements }))}
           />
           <PrimaryButton label={creating ? 'Publication…' : 'Publier'} onPress={create} disabled={creating} />
-        </SoftCard>
+        </Panel>
       ) : null}
 
       <View style={styles.filters}>
-        <TabBar tabs={FILTERS} value={status} onChange={setStatus} />
+        <FilterChips options={FILTERS} value={status} onChange={setStatus} />
       </View>
 
       {loading ? (
         <Loader />
       ) : calls.length === 0 ? (
-        <Text style={styles.empty}>Aucun appel pour ce filtre.</Text>
+        <Panel>
+          <PremiumEmpty icon="megaphone" title="Aucun appel" text="Aucun appel ne correspond à ce filtre." />
+        </Panel>
       ) : (
         calls.map((call) => {
-          const tone = badgeTone(call.status);
           return (
-            <SoftCard key={call.id} style={styles.card}>
-              <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-                <Text style={[styles.badgeText, { color: tone.fg }]}>{statusLabel(call.status)}</Text>
-              </View>
+            <Panel key={call.id} style={styles.card}>
+              <StatusPill label={statusLabel(call.status)} tone={callTone(call.status)} />
               <Text style={styles.title}>{call.title}</Text>
               <Text style={styles.meta}>
                 {call.position || ROLE_LABELS[call.role] || call.role}
@@ -321,7 +329,7 @@ export default function EnterpriseAppelsScreen() {
                   )}
                 </View>
               ) : null}
-            </SoftCard>
+            </Panel>
           );
         })
       )}

@@ -18,10 +18,18 @@ import {
 import { ApiError } from '../../src/api/client';
 import { PrimaryButton, SecondaryButton } from '../../src/components/buttons';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, StatGrid, TabBar } from '../../src/components/widgets';
+import { StatGrid } from '../../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  Panel,
+  ScreenIntro,
+  SearchField,
+} from '../../src/components/premium';
 import { Loader } from '../../src/components/ui';
 import { formatXOF } from '../../src/constants/africa';
-import { colors, radius, spacing } from '../../src/constants/theme';
+import { colors, spacing } from '../../src/constants/theme';
 import { useEnterpriseGuard } from '../../src/hooks/useEnterpriseGuard';
 import { useScreenLoad } from '../../src/utils/useScreenLoad';
 
@@ -91,7 +99,11 @@ export default function EnterprisePayrollScreen() {
         <Loader />
       ) : (
         <>
-          <PageHeader title="Salaires & paie" subtitle="Gains, périodes et règles de redistribution" />
+          <ScreenIntro
+            eyebrow="Finance"
+            title="Salaires & paie"
+            subtitle="Gains, périodes et règles de redistribution"
+          />
 
           <StatGrid
             items={[
@@ -102,41 +114,45 @@ export default function EnterprisePayrollScreen() {
             ]}
           />
 
-          <PrimaryButton
-            label="Générer la période"
-            loading={busy}
-            onPress={() => run(async () => { await generatePayrollPeriod(); setTab('periods'); }, 'Période générée')}
-          />
+          <View style={{ marginBottom: spacing.md }}>
+            <GradientButton
+              label={busy ? 'Génération…' : 'Générer la période'}
+              icon="calendar"
+              onPress={() => {
+                if (!busy) run(async () => { await generatePayrollPeriod(); setTab('periods'); }, 'Période générée');
+              }}
+            />
+          </View>
 
-          <TabBar
-            tabs={[
+          <FilterChips
+            options={[
               { id: 'employees', label: 'Employés' },
               { id: 'history', label: 'Historique' },
               { id: 'periods', label: 'Périodes' },
               { id: 'settings', label: 'Règles' },
             ]}
             value={tab}
-            onChange={(k) => setTab(k as TabKey)}
+            onChange={setTab}
           />
 
           {tab === 'employees' && (
             <View style={styles.block}>
-              <TextInput
-                style={styles.input}
-                placeholder="Rechercher un employé…"
+              <SearchField
                 value={search}
                 onChangeText={setSearch}
-                placeholderTextColor={colors.textMuted}
+                placeholder="Rechercher un employé…"
               />
               {employees.length === 0 ? (
-                <Text style={styles.empty}>Aucun employé</Text>
+                <Panel>
+                  <PremiumEmpty icon="people" title="Aucun employé" text="Aucun employé ne correspond à cette recherche." />
+                </Panel>
               ) : (
                 employees.map((e) => (
                   <Pressable
                     key={e.employee_id}
-                    style={styles.card}
                     onPress={() => router.push(`/payroll/${e.employee_id}`)}
                   >
+                    <Panel style={styles.card}>
                     <Text style={styles.title}>{e.first_name} {e.last_name}</Text>
                     <Text style={styles.meta}>
                       {e.position || 'Agent'} · coef. {e.pay_weight} ·
@@ -144,6 +160,7 @@ export default function EnterprisePayrollScreen() {
                     </Text>
                     <Text style={styles.pending}>En attente {formatXOF(Number(e.earnings_pending))}</Text>
                     <Text style={styles.meta}>Payé {formatXOF(Number(e.earnings_paid))}</Text>
+                    </Panel>
                   </Pressable>
                 ))
               )}
@@ -153,17 +170,19 @@ export default function EnterprisePayrollScreen() {
           {tab === 'history' && (
             <View style={styles.block}>
               {(dash.payment_history || []).length === 0 ? (
-                <Text style={styles.empty}>Aucun paiement</Text>
+                <Panel>
+                  <PremiumEmpty icon="cash" title="Aucun paiement" text="Les versements apparaîtront ici une fois la paie effectuée." />
+                </Panel>
               ) : (
                 dash.payment_history.map((h) => (
-                  <SoftCard key={h.id} style={styles.card}>
+                  <Panel key={h.id} style={styles.card}>
                     <Text style={styles.title}>{h.employee_name}</Text>
                     <Text style={styles.meta}>
                       {h.period_start} → {h.period_end} · {h.missions_count} mission(s)
                     </Text>
                     <Text style={styles.amount}>{formatXOF(Number(h.net_amount))}</Text>
                     <Text style={styles.meta}>{h.paid_at ? new Date(h.paid_at).toLocaleString('fr-FR') : '—'} · {h.payment_reference || ''}</Text>
-                  </SoftCard>
+                  </Panel>
                 ))
               )}
             </View>
@@ -172,10 +191,12 @@ export default function EnterprisePayrollScreen() {
           {tab === 'periods' && (
             <View style={styles.block}>
               {periods.length === 0 ? (
-                <Text style={styles.empty}>Aucune période — générez-en une</Text>
+                <Panel>
+                  <PremiumEmpty icon="calendar" title="Aucune période" text="Générez une période pour préparer la paie." />
+                </Panel>
               ) : (
                 periods.map((p) => (
-                  <SoftCard key={p.id} style={styles.card}>
+                  <Panel key={p.id} style={styles.card}>
                     <Text style={styles.title}>{p.period_start} → {p.period_end}</Text>
                     <Text style={styles.meta}>
                       {PERIOD_STATUS[p.status] || p.status} · {p.frequency} · {p.employees_count} emp. · {formatXOF(Number(p.total_amount))}
@@ -252,14 +273,14 @@ export default function EnterprisePayrollScreen() {
                         <Text style={styles.line}>{line.employee_name} · {formatXOF(Number(line.net_amount))} · {line.status}</Text>
                       </Pressable>
                     ))}
-                  </SoftCard>
+                  </Panel>
                 ))
               )}
             </View>
           )}
 
           {tab === 'settings' && (
-            <SoftCard style={styles.block}>
+            <Panel style={styles.block}>
               <Text style={styles.section}>Règles de calcul</Text>
               <Text style={styles.meta}>Pool = net mission × %. Lead équipe a un poids multiplié.</Text>
 
@@ -310,7 +331,7 @@ export default function EnterprisePayrollScreen() {
                   ]);
                 }}
               />
-            </SoftCard>
+            </Panel>
           )}
         </>
       )}
@@ -321,11 +342,6 @@ export default function EnterprisePayrollScreen() {
 const styles = StyleSheet.create({
   block: { marginTop: spacing.md, gap: spacing.sm },
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
     marginBottom: spacing.sm,
     gap: 4,
   },

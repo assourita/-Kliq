@@ -9,9 +9,18 @@ import {
 } from '../src/api/enterprise';
 import { getPaymentMethods } from '../src/api/payments';
 import { PrimaryButton, SecondaryButton } from '../src/components/buttons';
-import { Card, Loader } from '../src/components/ui';
+import { Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, StatGrid } from '../src/components/widgets';
+import { StatGrid } from '../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  HeroCard,
+  ListRow,
+  Panel,
+  ScreenIntro,
+  SectionHeader,
+  SoftButton,
+} from '../src/components/premium';
 import { DEFAULT_PHONE_PREFIX, formatXOF, MOBILE_MONEY_OPERATORS } from '../src/constants/africa';
 import { colors, radius, spacing } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
@@ -87,6 +96,9 @@ export default function FinancesScreen() {
     return <AppLayout title="Finances" showBack><Loader /></AppLayout>;
   }
 
+  const missions = (summary?.missions ?? []).slice(0, 8);
+  const invoices = (summary?.invoices ?? []).slice(0, 5);
+
   return (
     <AppLayout
       title="Finances"
@@ -94,7 +106,25 @@ export default function FinancesScreen() {
       refreshing={refreshing}
       onRefresh={() => { setRefreshing(true); load(); }}
     >
-      <PageHeader title="Finances entreprise" subtitle="Dépenses, factures et caution collective" />
+      <ScreenIntro
+        eyebrow="Finance"
+        title="Finances entreprise"
+        subtitle="Dépenses, factures et caution collective"
+      />
+
+      <HeroCard
+        icon="shield-checkmark"
+        label="Caution disponible"
+        amount={formatXOF(depositBalance)}
+        caption={`Bloquée : ${formatXOF(depositLocked)}`}
+        actionLabel="Caution"
+        onAction={() => router.push('/deposit')}
+        stats={[
+          { icon: 'briefcase', value: summary?.missions_count ?? 0, label: 'Missions' },
+          { icon: 'document-text', value: summary?.invoices?.length ?? 0, label: 'Factures' },
+          { icon: 'time', value: summary?.pending_invoices ?? 0, label: 'À payer' },
+        ]}
+      />
 
       <StatGrid
         items={[
@@ -105,8 +135,8 @@ export default function FinancesScreen() {
         ]}
       />
 
-      <SoftCard style={styles.fund}>
-        <Text style={styles.section}>Alimenter via Mobile Money</Text>
+      <SectionHeader title="Alimenter la caution" />
+      <Panel style={styles.fund}>
         <Text style={styles.mmInfo}>
           Débit depuis Orange Money ou Moov Money — même principe que le paiement client.
         </Text>
@@ -131,44 +161,67 @@ export default function FinancesScreen() {
         />
         <TextInput style={styles.input} keyboardType="number-pad" placeholder="OTP (test: 1234)" value={otp} onChangeText={setOtp} />
         <PrimaryButton label="Payer via Mobile Money" loading={funding} onPress={fund} />
-      </SoftCard>
+      </Panel>
 
-      <Text style={styles.section}>Missions commandées ({summary?.missions_count ?? 0})</Text>
-      {(summary?.missions ?? []).slice(0, 8).map((m) => (
-        <Card key={m.id} style={styles.row}>
-          <Text style={styles.rowTitle}>{m.title}</Text>
-          <Text style={styles.rowMeta}>{formatXOF(m.budget)} · {m.status}</Text>
-        </Card>
-      ))}
+      <SectionHeader title={`Missions commandées · ${summary?.missions_count ?? 0}`} />
+      {missions.length === 0 ? (
+        <Panel>
+          <PremiumEmpty icon="briefcase" title="Aucune mission commandée" text="Les missions publiées par l’entreprise apparaîtront ici." />
+        </Panel>
+      ) : (
+        <Panel style={{ paddingVertical: 4 }}>
+          {missions.map((m, i) => (
+            <ListRow
+              key={m.id}
+              title={m.title}
+              subtitle={`${formatXOF(m.budget)} · ${m.status}`}
+              last={i === missions.length - 1}
+              onPress={() => router.push(`/mission/${m.id}`)}
+            />
+          ))}
+        </Panel>
+      )}
 
-      <Text style={styles.section}>Factures ({summary?.invoices?.length ?? 0})</Text>
-      {(summary?.invoices ?? []).slice(0, 5).map((inv) => (
-        <Card key={inv.id} style={styles.row}>
-          <Text style={styles.rowTitle}>{inv.invoice_number}</Text>
-          <Text style={styles.rowMeta}>{formatXOF(inv.total_amount)} · {inv.status}</Text>
-        </Card>
-      ))}
+      <View style={{ height: spacing.md }} />
+      <SectionHeader title={`Factures · ${summary?.invoices?.length ?? 0}`} />
+      {invoices.length === 0 ? (
+        <Panel>
+          <PremiumEmpty icon="document-text" title="Aucune facture" text="Les factures émises s’afficheront ici." />
+        </Panel>
+      ) : (
+        <Panel style={{ paddingVertical: 4 }}>
+          {invoices.map((inv, i) => (
+            <ListRow
+              key={inv.id}
+              title={inv.invoice_number}
+              subtitle={`${formatXOF(inv.total_amount)} · ${inv.status}`}
+              last={i === invoices.length - 1}
+              chevron={false}
+            />
+          ))}
+        </Panel>
+      )}
 
-      <PrimaryButton label="Gérer les salaires" onPress={() => router.push('/payroll')} />
-      <SecondaryButton label="Voir la caution" onPress={() => router.push('/deposit')} />
+      <View style={styles.actions}>
+        <PrimaryButton label="Gérer les salaires" onPress={() => router.push('/payroll')} />
+        <SecondaryButton label="Voir la caution" onPress={() => router.push('/deposit')} />
+        <SoftButton label="Voir les rapports" icon="bar-chart" onPress={() => router.push('/analytics')} />
+      </View>
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  fund: { marginVertical: spacing.md, gap: spacing.sm },
-  section: { fontWeight: '700', fontSize: 15, color: colors.text, marginVertical: spacing.sm },
+  fund: { gap: spacing.sm, marginBottom: spacing.md },
   mmInfo: { fontSize: 13, color: colors.textMuted, lineHeight: 20 },
   input: {
-    borderWidth: 1, borderColor: colors.border, borderRadius: 10,
+    borderWidth: 1, borderColor: colors.border, borderRadius: 14,
     paddingHorizontal: spacing.md, paddingVertical: 12, backgroundColor: colors.surface,
   },
   ops: { flexDirection: 'row', gap: spacing.sm },
-  opBtn: { flex: 1, padding: spacing.sm, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  opBtn: { flex: 1, padding: spacing.sm, borderRadius: 999, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
   opBtnActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
   opText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
   opTextActive: { color: colors.primary },
-  row: { marginBottom: spacing.sm },
-  rowTitle: { fontWeight: '700', color: colors.text },
-  rowMeta: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
+  actions: { gap: spacing.sm, marginTop: spacing.lg, marginBottom: spacing.md },
 });

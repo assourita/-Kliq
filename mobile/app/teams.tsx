@@ -14,7 +14,12 @@ import {
 } from '../src/api/enterprise';
 import { PrimaryButton, SecondaryButton } from '../src/components/buttons';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  GradientButton,
+  Panel,
+  ScreenIntro,
+} from '../src/components/premium';
 import { Loader } from '../src/components/ui';
 import { colors, radius, spacing } from '../src/constants/theme';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
@@ -196,18 +201,20 @@ export default function TeamsScreen() {
 
   return (
     <AppLayout title="Équipes" showBack refreshing={refreshing} onRefresh={refresh}>
-      <PageHeader
-        title="Gestion des équipes"
+      <ScreenIntro
+        eyebrow="Organisation"
+        title="Équipes"
         subtitle="Équipes réutilisables à affecter aux missions"
       />
 
-      <PrimaryButton
+      <GradientButton
         label={showForm ? 'Masquer le formulaire' : 'Nouvelle équipe'}
+        icon={showForm ? 'close' : 'add'}
         onPress={() => setShowForm((v) => !v)}
       />
 
       {showForm ? (
-        <SoftCard style={styles.form}>
+        <Panel style={styles.form}>
           <Text style={styles.sectionLabel}>Nouvelle équipe</Text>
           <TextInput style={styles.input} placeholder="Nom *" value={name} onChangeText={setName} />
           <TextInput
@@ -257,13 +264,17 @@ export default function TeamsScreen() {
             );
           })}
           <PrimaryButton label={saving ? 'Création…' : 'Créer l\'équipe'} onPress={create} disabled={saving} />
-        </SoftCard>
+        </Panel>
       ) : null}
 
       {loading ? (
         <Loader />
       ) : teams.length === 0 ? (
-        <Text style={styles.empty}>Aucune équipe pour le moment.</Text>
+        <View style={{ marginTop: spacing.md }}>
+          <Panel>
+            <PremiumEmpty icon="git-network" title="Aucune équipe" text="Créez une équipe pour l’affecter plus vite aux missions." />
+          </Panel>
+        </View>
       ) : (
         teams.map((team) => {
           const memberIds = new Set(
@@ -272,7 +283,7 @@ export default function TeamsScreen() {
           const available = employees.filter((e) => !memberIds.has(e.id));
           const expanded = expandedId === team.id;
           return (
-            <SoftCard key={team.id} style={styles.card}>
+            <Panel key={team.id} style={styles.card}>
               <Text style={styles.title}>{team.name}</Text>
               <Text style={styles.meta}>
                 {team.members_count || team.members?.length || 0} membre(s)
@@ -363,7 +374,7 @@ export default function TeamsScreen() {
                   )}
                 </View>
               ) : null}
-            </SoftCard>
+            </Panel>
           );
         })
       )}

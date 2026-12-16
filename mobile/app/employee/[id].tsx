@@ -10,7 +10,12 @@ import {
 import { PrimaryButton, SecondaryButton, Input } from '../../src/components/buttons';
 import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { SoftCard } from '../../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  Panel,
+  ScreenIntro,
+  StatusPill,
+} from '../../src/components/premium';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { useEnterpriseGuard } from '../../src/hooks/useEnterpriseGuard';
 import { ApiError } from '../../src/api/client';
@@ -180,25 +185,31 @@ export default function EmployeeDetailScreen() {
   if (!employee) {
     return (
       <AppLayout title="Employé" showBack>
-        <Text style={styles.empty}>Employé introuvable.</Text>
+        <Panel>
+          <PremiumEmpty icon="person" title="Employé introuvable" text="Cette fiche n’est plus disponible." />
+        </Panel>
       </AppLayout>
     );
   }
 
   return (
     <AppLayout title="Fiche employé" showBack>
-      <View style={styles.hero}>
+      <ScreenIntro
+        eyebrow="Organisation"
+        title={`${employee.first_name} ${employee.last_name}`}
+        subtitle={ROLE_LABELS[employee.role] || employee.role}
+      />
+
+      <Panel style={styles.hero}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{employee.first_name[0]}{employee.last_name[0]}</Text>
         </View>
         <Text style={styles.name}>{employee.first_name} {employee.last_name}</Text>
-        <Text style={styles.role}>{ROLE_LABELS[employee.role] || employee.role}</Text>
-        <View style={[styles.badge, employee.is_active ? styles.active : styles.inactive]}>
-          <Text style={styles.badgeText}>{employee.is_active ? 'Actif' : 'Inactif'}</Text>
-        </View>
-      </View>
+        <Text style={styles.role}>{employee.position || ROLE_LABELS[employee.role] || employee.role}</Text>
+        <StatusPill label={employee.is_active ? 'Actif' : 'Inactif'} tone={employee.is_active ? 'success' : 'neutral'} />
+      </Panel>
 
-      <SoftCard style={styles.info}>
+      <Panel style={styles.info}>
         {editing ? (
           <>
             <Input placeholder="Prénom *" value={form.first_name} onChangeText={(v) => setForm({ ...form, first_name: v })} />
@@ -243,7 +254,7 @@ export default function EmployeeDetailScreen() {
             ) : null}
           </>
         )}
-      </SoftCard>
+      </Panel>
 
       <View style={styles.actions}>
         {editing ? (
@@ -282,8 +293,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { textAlign: 'center', color: colors.textMuted, paddingVertical: spacing.xl },
-  hero: { alignItems: 'center', marginBottom: spacing.lg },
+  hero: { alignItems: 'center', marginBottom: spacing.lg, gap: 6 },
   avatar: {
     width: 72, height: 72, borderRadius: 36,
     backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center',
@@ -292,10 +302,6 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.primary, fontWeight: '800', fontSize: 24 },
   name: { fontSize: 20, fontWeight: '800', color: colors.text },
   role: { fontSize: 14, color: colors.textMuted, marginTop: 4 },
-  badge: { marginTop: spacing.sm, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
-  active: { backgroundColor: '#d1fae5' },
-  inactive: { backgroundColor: '#f3f4f6' },
-  badgeText: { fontSize: 12, fontWeight: '700', color: colors.text },
   info: { gap: spacing.sm, marginBottom: spacing.lg },
   infoRow: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
   infoLabel: { fontSize: 12, color: colors.textMuted, marginBottom: 2 },

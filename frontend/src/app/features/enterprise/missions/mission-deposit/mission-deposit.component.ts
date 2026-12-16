@@ -22,17 +22,17 @@ import { DEFAULT_PHONE_PREFIX } from '../../../../core/constants/africa.constant
     MatProgressBarModule, MatSnackBarModule, MatProgressSpinnerModule,
   ],
   template: `
-    <div class="page" *ngIf="!loading; else loadingTpl">
-      <div class="page-header">
-        <button mat-button class="back-btn" (click)="goBack()">
-          <mat-icon>arrow_back</mat-icon> Retour
-        </button>
-      </div>
-
-      <div class="hero" *ngIf="mission">
-        <h1>Déposer la caution</h1>
-        <p class="subtitle">{{ mission.title }}</p>
-      </div>
+    <div class="bt-page page" *ngIf="!loading; else loadingTpl">
+      <header class="bt-page-head">
+        <div>
+          <button mat-button class="back-btn" (click)="goBack()">
+            <mat-icon>arrow_back</mat-icon> Retour
+          </button>
+          <span class="bt-eyebrow">Missions</span>
+          <h1>Déposer la caution</h1>
+          <p *ngIf="mission">{{ mission.title }}</p>
+        </div>
+      </header>
 
       <div class="summary-grid" *ngIf="mission">
         <mat-card class="summary-card">
@@ -98,10 +98,8 @@ import { DEFAULT_PHONE_PREFIX } from '../../../../core/constants/africa.constant
     </ng-template>
   `,
   styles: [`
-    .page { padding: 24px; max-width: 640px; margin: 0 auto; }
-    .back-btn { color: #4b5563; margin-bottom: 8px; }
-    .hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; color: #111827; }
-    .subtitle { margin: 0 0 20px; color: #6b7280; }
+    .page { max-width: 640px; }
+    .back-btn { color: #4b5563; margin-bottom: 8px; padding-left: 0; }
     .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
     .summary-card { padding: 16px; border-radius: 18px; }
     .summary-card.insufficient { border: 1px solid #fca5a5; background: #fef2f2; }

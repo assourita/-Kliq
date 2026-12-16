@@ -7,10 +7,16 @@ import {
   type EnterpriseProfile,
 } from '../src/api/enterprise';
 import { uploadProfilePicture } from '../src/api/profile';
-import { PrimaryButton, Input } from '../src/components/buttons';
+import { Input } from '../src/components/buttons';
 import { Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../src/components/widgets';
+import {
+  GradientButton,
+  HeroCard,
+  Panel,
+  ScreenIntro,
+  SectionHeader,
+} from '../src/components/premium';
 import { colors, radius, spacing } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
 import { formatXOF } from '../src/constants/africa';
@@ -122,10 +128,14 @@ export default function EnterpriseProfileScreen() {
 
   return (
     <AppLayout title="Mon entreprise" showBack>
-      <PageHeader title="Profil entreprise" subtitle="Logo, informations légales et contact" />
+      <ScreenIntro
+        eyebrow="Compte"
+        title="Profil entreprise"
+        subtitle="Logo, informations légales et contact"
+      />
 
-      <SoftCard style={styles.logoCard}>
-        <Pressable onPress={pickLogo} disabled={uploading}>
+      <Panel style={styles.logoCard}>
+        <Pressable onPress={pickLogo} disabled={uploading} style={styles.logoPress}>
           {logoUri ? (
             <Image source={{ uri: logoUri }} style={styles.logo} />
           ) : (
@@ -135,17 +145,24 @@ export default function EnterpriseProfileScreen() {
           )}
           <Text style={styles.logoHint}>{uploading ? 'Upload…' : 'Changer la photo'}</Text>
         </Pressable>
-      </SoftCard>
+      </Panel>
 
       {profile && (
-        <SoftCard style={styles.kpi}>
-          <Text style={styles.kpiLabel}>Caution disponible</Text>
-          <Text style={styles.kpiValue}>{formatXOF(Number(profile.deposit_balance ?? 0))}</Text>
-          <Text style={styles.kpiSub}>{profile.total_employees ?? 0} employé(s)</Text>
-        </SoftCard>
+        <HeroCard
+          icon="shield-checkmark"
+          label="Caution disponible"
+          amount={formatXOF(Number(profile.deposit_balance ?? 0))}
+          caption={`${profile.total_employees ?? 0} employé(s) dans l’équipe`}
+          stats={[
+            { icon: 'people', value: profile.total_employees ?? 0, label: 'Employés' },
+            { icon: 'briefcase', value: profile.total_missions_posted ?? 0, label: 'Missions' },
+            { icon: 'star', value: Math.round(profile.reputation_score ?? 0), label: 'Réputation' },
+          ]}
+        />
       )}
 
-      <SoftCard style={styles.form}>
+      <SectionHeader title="Informations" />
+      <Panel style={styles.form}>
         <Input placeholder="Raison sociale *" value={form.company_name} onChangeText={(v) => setForm({ ...form, company_name: v })} />
         <Input placeholder="RCCM" value={form.rccm} onChangeText={(v) => setForm({ ...form, rccm: v })} />
         <Input placeholder="IFU" value={form.ifu} onChangeText={(v) => setForm({ ...form, ifu: v })} />
@@ -154,14 +171,19 @@ export default function EnterpriseProfileScreen() {
         <Input placeholder="Site web" autoCapitalize="none" value={form.website} onChangeText={(v) => setForm({ ...form, website: v })} />
         <Input placeholder="Adresse *" value={form.address} onChangeText={(v) => setForm({ ...form, address: v })} />
         <Input placeholder="Ville *" value={form.city} onChangeText={(v) => setForm({ ...form, city: v })} />
-        <PrimaryButton label="Enregistrer" loading={saving} onPress={save} />
-      </SoftCard>
+        <GradientButton
+          label={saving ? 'Enregistrement…' : 'Enregistrer'}
+          icon="checkmark"
+          onPress={() => { if (!saving) save(); }}
+        />
+      </Panel>
     </AppLayout>
   );
 }
 
 const styles = StyleSheet.create({
   logoCard: { alignItems: 'center', marginBottom: spacing.md, paddingVertical: spacing.lg },
+  logoPress: { alignItems: 'center' },
   logo: { width: 96, height: 96, borderRadius: radius.lg },
   logoFallback: {
     width: 96,
@@ -172,10 +194,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoLetter: { fontSize: 28, fontWeight: '800', color: '#92400e' },
-  logoHint: { marginTop: spacing.sm, color: colors.primary, fontWeight: '600' },
-  kpi: { marginBottom: spacing.md },
-  kpiLabel: { color: colors.textMuted, fontSize: 13 },
-  kpiValue: { fontSize: 22, fontWeight: '800', color: colors.text, marginTop: 4 },
-  kpiSub: { color: colors.textMuted, marginTop: 4 },
-  form: { gap: spacing.sm },
+  logoHint: { marginTop: spacing.sm, color: colors.primary, fontWeight: '700' },
+  form: { gap: spacing.sm, marginBottom: spacing.lg },
 });

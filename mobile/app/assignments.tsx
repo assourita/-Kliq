@@ -12,9 +12,15 @@ import {
 } from '../src/api/enterprise';
 import { getMyMissions } from '../src/api/missions';
 import { PrimaryButton, SecondaryButton } from '../src/components/buttons';
-import { Card, Loader } from '../src/components/ui';
+import { Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard } from '../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  Panel,
+  ScreenIntro,
+} from '../src/components/premium';
 import { colors, spacing } from '../src/constants/theme';
 import { useEnterpriseGuard } from '../src/hooks/useEnterpriseGuard';
 import { assignmentStatusLabel } from '../src/utils/enterprise';
@@ -109,22 +115,30 @@ export default function AssignmentsScreen() {
       refreshing={refreshing}
       onRefresh={() => { setRefreshing(true); load(); }}
     >
-      <PageHeader
+      <ScreenIntro
+        eyebrow="Organisation"
         title="Affectations"
         subtitle="Liez un employé ou une équipe à une mission reçue"
-        action={<PrimaryButton label={showForm ? 'Fermer' : '+ Affecter'} onPress={() => setShowForm((v) => !v)} />}
       />
 
+      <View style={{ marginBottom: spacing.md }}>
+        <GradientButton
+          label={showForm ? 'Fermer' : 'Affecter'}
+          icon={showForm ? 'close' : 'add'}
+          onPress={() => setShowForm((v) => !v)}
+        />
+      </View>
+
       {showForm && (
-        <SoftCard style={styles.form}>
-          <View style={styles.tabs}>
-            <Pressable style={[styles.tab, mode === 'employee' && styles.tabActive]} onPress={() => setMode('employee')}>
-              <Text style={styles.tabText}>Employé</Text>
-            </Pressable>
-            <Pressable style={[styles.tab, mode === 'team' && styles.tabActive]} onPress={() => setMode('team')}>
-              <Text style={styles.tabText}>Équipe</Text>
-            </Pressable>
-          </View>
+        <Panel style={styles.form}>
+          <FilterChips
+            value={mode}
+            onChange={setMode}
+            options={[
+              { id: 'employee', label: 'Employé' },
+              { id: 'team', label: 'Équipe' },
+            ]}
+          />
           <Text style={styles.label}>Mission</Text>
           {missions.length === 0 ? (
             <Text style={styles.hint}>Aucune mission prête — déposez la caution d'abord.</Text>
@@ -184,16 +198,18 @@ export default function AssignmentsScreen() {
             </>
           )}
           <PrimaryButton label="Confirmer l'affectation" loading={saving} onPress={submit} />
-        </SoftCard>
+        </Panel>
       )}
 
       {loading ? (
         <Loader />
       ) : assignments.length === 0 ? (
-        <Text style={styles.empty}>Aucune affectation enregistrée.</Text>
+        <Panel>
+          <PremiumEmpty icon="clipboard" title="Aucune affectation" text="Les missions attribuées à l’équipe apparaîtront ici." />
+        </Panel>
       ) : (
         assignments.map((a) => (
-          <Card key={a.id} style={styles.card}>
+          <Panel key={a.id} style={styles.card}>
             <Text style={styles.title}>{a.mission_title || 'Mission'}</Text>
             <Text style={styles.meta}>{a.employee_name || 'Employé'}</Text>
             <Text style={styles.meta}>
@@ -202,7 +218,7 @@ export default function AssignmentsScreen() {
             <Pressable onPress={() => a.mission && router.push(`/mission/${a.mission}`)}>
               <Text style={styles.link}>Voir la mission</Text>
             </Pressable>
-          </Card>
+          </Panel>
         ))
       )}
 
@@ -214,16 +230,11 @@ export default function AssignmentsScreen() {
 
 const styles = StyleSheet.create({
   form: { marginBottom: spacing.md, gap: spacing.sm },
-  tabs: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  tab: { flex: 1, padding: 10, borderRadius: 999, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
-  tabActive: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
-  tabText: { fontWeight: '700', color: colors.text },
   label: { fontWeight: '700', color: colors.text, marginTop: spacing.sm },
   hint: { color: colors.textMuted, fontSize: 13 },
   pick: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, marginTop: 6 },
   pickActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
   pickText: { color: colors.text, fontWeight: '600' },
-  empty: { textAlign: 'center', color: colors.textMuted, paddingVertical: spacing.xl },
   card: { marginBottom: spacing.sm },
   title: { fontWeight: '700', fontSize: 15, color: colors.text },
   meta: { fontSize: 12, color: colors.textMuted, marginTop: 4 },

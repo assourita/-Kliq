@@ -111,6 +111,7 @@ export interface CreateMissionWithPaymentPayload extends CreateMissionPayload {
   start_time?: string | null;
   end_time?: string | null;
   custom_data?: Record<string, unknown>;
+  listing_mode?: 'open' | 'invite_only';
 }
 
 /** Crée une mission ET le paiement associé (renvoie payment_id à confirmer). */

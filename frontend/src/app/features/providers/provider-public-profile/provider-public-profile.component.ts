@@ -6,7 +6,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ProviderProfileService, PublicProviderProfile } from '../../../core/services/provider-profile.service';
+import {
+  ProviderProfileService,
+  PublicProviderProfile,
+  PublicProviderReview,
+} from '../../../core/services/provider-profile.service';
+import { AuthService } from '../../../core/services/auth.service';
+
+const DAY_LABELS: Record<string, string> = {
+  '1': 'Lun', '2': 'Mar', '3': 'Mer', '4': 'Jeu', '5': 'Ven', '6': 'Sam', '7': 'Dim',
+  lundi: 'Lun', mardi: 'Mar', mercredi: 'Mer', jeudi: 'Jeu', vendredi: 'Ven', samedi: 'Sam', dimanche: 'Dim',
+};
 
 @Component({
   selector: 'app-provider-public-profile',
@@ -55,12 +65,23 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
         </div>
         <div class="stat">
           <span class="stat-value">{{ profile.reputation_score | number:'1.0-0' }}</span>
-          <span class="stat-label">Score réputation</span>
+          <span class="stat-label">Réputation du prestataire</span>
         </div>
         <div class="stat">
           <span class="stat-value">{{ memberSince }}</span>
           <span class="stat-label">Membre depuis</span>
         </div>
+      </div>
+
+      <div class="reputation-bar">
+        <div class="reputation-bar__head">
+          <strong>Réputation de {{ profile.first_name }}</strong>
+          <span>{{ profile.reputation_score | number:'1.0-0' }}/100</span>
+        </div>
+        <div class="reputation-bar__track">
+          <div class="reputation-bar__fill" [style.width.%]="reputationPercent"></div>
+        </div>
+        <p>Score calculé à partir des missions terminées et des évaluations clients.</p>
       </div>
 
       <div class="grid">
@@ -69,7 +90,7 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
             <mat-card-title><mat-icon>person</mat-icon> À propos</mat-card-title>
           </mat-card-header>
           <mat-card-content>
-            <p class="bio">{{ profile.bio || 'Ce prestataire n\'a pas encore rédigé sa présentation.' }}</p>
+            <p class="bio">{{ profile.bio || "Ce prestataire n'a pas encore rédigé sa présentation." }}</p>
           </mat-card-content>
         </mat-card>
 
@@ -95,6 +116,18 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
           </mat-card-content>
         </mat-card>
 
+        <mat-card class="section-card" *ngIf="availabilityLabel">
+          <mat-card-header>
+            <mat-card-title><mat-icon>schedule</mat-icon> Disponibilités</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="bio">{{ availabilityLabel }}</p>
+            <div class="day-row" *ngIf="workingDayLabels.length">
+              <span class="day-chip" *ngFor="let day of workingDayLabels">{{ day }}</span>
+            </div>
+          </mat-card-content>
+        </mat-card>
+
         <mat-card class="section-card" *ngIf="profile.vehicle_type">
           <mat-card-header>
             <mat-card-title><mat-icon>local_shipping</mat-icon> Véhicule</mat-card-title>
@@ -103,12 +136,43 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
             <p>{{ profile.vehicle_type }}</p>
           </mat-card-content>
         </mat-card>
+
+        <mat-card class="section-card" *ngIf="certificationLabels.length">
+          <mat-card-header>
+            <mat-card-title><mat-icon>workspace_premium</mat-icon> Certifications</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-chip-set>
+              <mat-chip *ngFor="let cert of certificationLabels">{{ cert }}</mat-chip>
+            </mat-chip-set>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="section-card">
+          <mat-card-header>
+            <mat-card-title><mat-icon>reviews</mat-icon> Avis clients</mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="bio" *ngIf="!reviews.length">Aucun avis public pour le moment.</p>
+            <article class="review" *ngFor="let review of reviews">
+              <div class="review__head">
+                <strong>{{ review.reviewer_first_name }}</strong>
+                <span class="review__stars">
+                  <mat-icon>star</mat-icon> {{ review.rating }}/5
+                </span>
+              </div>
+              <p class="review__mission">{{ review.mission_title }}</p>
+              <p class="bio" *ngIf="review.comment">{{ review.comment }}</p>
+              <span class="review__date">{{ review.created_at | date:'dd MMM yyyy' }}</span>
+            </article>
+          </mat-card-content>
+        </mat-card>
       </div>
 
       <div class="cta">
         <p>Vous souhaitez confier une mission à {{ profile.first_name }} ?</p>
-        <button mat-raised-button color="primary" routerLink="/register">
-          <mat-icon>add_task</mat-icon> Publier une mission
+        <button mat-raised-button color="primary" [routerLink]="missionCtaLink">
+          <mat-icon>add_task</mat-icon> {{ missionCtaLabel }}
         </button>
         <button mat-stroked-button routerLink="/">
           <mat-icon>home</mat-icon> Retour à l'accueil
@@ -166,7 +230,7 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
     .stat {
       background: white;
@@ -175,14 +239,50 @@ import { ProviderProfileService, PublicProviderProfile } from '../../../core/ser
       padding: 16px;
       text-align: center;
     }
-    .stat-value { display: block; font-size: 22px; font-weight: 700; color: #111827; }
+    .stat-value { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 22px; font-weight: 700; color: #111827; }
     .stat-label { font-size: 12px; color: #6b7280; }
+    .inline-star { font-size: 18px; width: 18px; height: 18px; color: #f59e0b; }
+
+    .reputation-bar {
+      background: #fff;
+      border: 1px solid #E6E8EE;
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-bottom: 24px;
+    }
+    .reputation-bar__head {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      margin-bottom: 10px;
+    }
+    .reputation-bar__head strong { font-size: 14px; color: #111827; }
+    .reputation-bar__head span { font-weight: 700; color: #2F6BFF; }
+    .reputation-bar__track {
+      height: 8px; border-radius: 999px; background: #EEF2FF; overflow: hidden;
+    }
+    .reputation-bar__fill {
+      height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2F6BFF, #7C3AED);
+    }
+    .reputation-bar p { margin: 10px 0 0; font-size: 12px; color: #6b7280; }
 
     .grid { display: flex; flex-direction: column; gap: 16px; }
     .section-card { border-radius: 18px; }
     .section-card mat-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; }
     .section-card mat-card-title mat-icon { color: #2F6BFF; }
     .bio { color: #4b5563; line-height: 1.7; margin: 0; }
+
+    .day-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .day-chip {
+      background: #EEF2FF; color: #1D4ED8; border-radius: 999px;
+      padding: 4px 10px; font-size: 12px; font-weight: 600;
+    }
+
+    .review { padding: 12px 0; border-top: 1px solid #F2F4F7; }
+    .review:first-of-type { border-top: 0; padding-top: 0; }
+    .review__head { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .review__stars { display: inline-flex; align-items: center; gap: 4px; color: #b45309; font-weight: 600; font-size: 13px; }
+    .review__stars mat-icon { font-size: 16px; width: 16px; height: 16px; color: #f59e0b; }
+    .review__mission { margin: 4px 0; font-size: 13px; color: #374151; font-weight: 600; }
+    .review__date { display: block; margin-top: 6px; font-size: 12px; color: #9ca3af; }
 
     .cta {
       margin-top: 32px;
@@ -224,6 +324,7 @@ export class ProviderPublicProfileComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private providerProfileService: ProviderProfileService,
+    private authService: AuthService,
   ) {}
 
   ngOnInit(): void {
@@ -260,6 +361,10 @@ export class ProviderPublicProfileComponent implements OnInit {
     return (this.profile.reputation_score / 20).toFixed(1);
   }
 
+  get reputationPercent(): number {
+    return Math.max(0, Math.min(100, Number(this.profile?.reputation_score || 0)));
+  }
+
   get levelLabel(): string {
     const levels: Record<string, string> = {
       bronze: 'Bronze', silver: 'Argent', gold: 'Or', platinum: 'Platine',
@@ -270,6 +375,50 @@ export class ProviderPublicProfileComponent implements OnInit {
   get memberSince(): string {
     if (!this.profile?.member_since) return '—';
     return new Date(this.profile.member_since).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
+  }
+
+  get availabilityLabel(): string {
+    const start = this.profile?.working_hours_start;
+    const end = this.profile?.working_hours_end;
+    if (start && end) return `Horaires habituels : ${start} – ${end}`;
+    if (this.workingDayLabels.length) return 'Jours d\'intervention';
+    return '';
+  }
+
+  get workingDayLabels(): string[] {
+    return (this.profile?.working_days || [])
+      .map((day) => DAY_LABELS[String(day).toLowerCase()] || String(day))
+      .filter(Boolean);
+  }
+
+  get certificationLabels(): string[] {
+    return (this.profile?.certifications || [])
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        return item?.name || item?.title || '';
+      })
+      .filter(Boolean);
+  }
+
+  get reviews(): PublicProviderReview[] {
+    return this.profile?.recent_reviews || [];
+  }
+
+  get missionCtaLink(): string {
+    const user = this.authService.getCurrentUser();
+    if (!user) return '/register';
+    const role = this.authService.getActiveRole();
+    if (role === 'enterprise') return '/enterprise/providers';
+    if (role === 'client') return '/client/providers';
+    return '/';
+  }
+
+  get missionCtaLabel(): string {
+    const user = this.authService.getCurrentUser();
+    if (!user) return 'Publier une mission';
+    const role = this.authService.getActiveRole();
+    if (role === 'client' || role === 'enterprise') return 'Attribuer une mission';
+    return 'Retour à l\'accueil';
   }
 
   goBack(): void {

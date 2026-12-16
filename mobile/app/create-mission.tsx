@@ -7,6 +7,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -95,38 +96,43 @@ const INITIAL: FormState = {
 type FormCategoryConfig = CategoryConfig & {
   missionType?: string;
   showsServiceLocation: boolean;
+  isRemote: boolean;
+  showsRoute: boolean;
 };
 
 function configFromRules(
   rules: CategoryRules | undefined,
   fallback: CategoryConfig,
+  customData: Record<string, any> = {},
+  slug?: string,
 ): FormCategoryConfig {
-  if (!rules) {
-    return {
-      ...fallback,
-      missionType: fallback.type,
-      showsServiceLocation:
-        fallback.type === 'home_service'
-        || (!fallback.requiresPickup && !fallback.requiresDelivery),
-    };
-  }
-  const type = (rules.mission_type || fallback.type) as string;
-  const requiresPickup = !!rules.requires_pickup;
-  const requiresDelivery = !!rules.requires_delivery;
-  const showsServiceLocation =
-    type === 'home_service' || type === 'professional' || type === 'security'
-    || (!requiresPickup && !requiresDelivery);
+  const type = (rules?.mission_type || fallback.type) as string;
+  const courseOnline = customData.course_mode === 'En ligne';
+  const consultRemote = customData.consultation_mode === 'À distance';
+  const techRemote = customData.intervention_mode === 'À distance';
+  const shape = customData.service_shape as string | undefined;
+  const isRemote = type === 'remote' || courseOnline || consultRemote || techRemote || shape === 'À distance';
+  const autreRoute = slug === 'autre' && shape === 'Trajet / livraison';
+  const requiresPickup = autreRoute || !!rules?.requires_pickup || (!rules && fallback.requiresPickup);
+  const requiresDelivery = autreRoute || !!rules?.requires_delivery || (!rules && fallback.requiresDelivery);
+  const showsServiceLocation = !isRemote && !autreRoute && (
+    type === 'home_service' || type === 'professional' || type === 'security' || type === 'other'
+    || (!requiresPickup && !requiresDelivery)
+  );
+  const showsRoute = !isRemote && !showsServiceLocation && (requiresPickup || requiresDelivery || autreRoute);
   return {
     type: (type === 'delivery' || type === 'home_service' ? type : showsServiceLocation ? 'home_service' : 'delivery') as CategoryConfig['type'],
     missionType: type,
-    requiresPickup,
-    requiresDelivery,
-    showContacts: type === 'delivery' || type === 'transport' || !!rules.show_contacts,
-    locationLabel: rules.location_label || fallback.locationLabel,
-    requirements: rules.requirement_labels || [],
-    dateLabel: rules.date_label || fallback.dateLabel,
-    showTimeRange: !!rules.show_time_range,
+    requiresPickup: showsRoute,
+    requiresDelivery: showsRoute,
+    showContacts: showsRoute,
+    locationLabel: isRemote ? 'À distance' : (rules?.location_label || fallback.locationLabel),
+    requirements: rules?.requirement_labels || fallback.requirements,
+    dateLabel: rules?.date_label || fallback.dateLabel,
+    showTimeRange: !!rules?.show_time_range || fallback.showTimeRange,
     showsServiceLocation,
+    isRemote,
+    showsRoute,
   };
 }
 
@@ -139,6 +145,8 @@ export default function CreateMissionScreen() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string>('');
+  const [categoryQuery, setCategoryQuery] = useState('');
+  const [listingMode, setListingMode] = useState<'open' | 'invite_only'>('open');
   const lastAutoTitleRef = useRef('');
   const [operator, setOperator] = useState('orange');
   const [form, setForm] = useState<FormState>(INITIAL);
@@ -167,14 +175,14 @@ export default function CreateMissionScreen() {
     setCategoriesError(null);
     try {
       const list = await getCategories();
-      setCategories(list);
+      setCategories(isEnterprise ? list : list.filter((c) => !c.rules?.enterprise_only));
     } catch (e) {
       setCategories([]);
       setCategoriesError(e instanceof ApiError ? e.message : 'Impossible de charger les catégories');
     } finally {
       setCategoriesLoading(false);
     }
-  }, []);
+  }, [isEnterprise]);
 
   const loadCategorySchema = useCallback(async (slug: string) => {
     if (!slug) return;
@@ -182,8 +190,12 @@ export default function CreateMissionScreen() {
     try {
       const schema = await getCategorySchema(slug);
       setCategorySchema(schema);
-      // Reset custom_data when category changes
-      setForm((f) => ({ ...f, custom_data: {} }));
+      const defaults: Record<string, any> = {};
+      if (slug === 'cours-particuliers') defaults.course_mode = 'Présentiel';
+      if (slug === 'autre') defaults.service_shape = 'Sur place';
+      if (slug === 'conseil-juridique') defaults.consultation_mode = 'Présentiel';
+      if (slug === 'technologie') defaults.intervention_mode = 'Présentiel';
+      setForm((f) => ({ ...f, custom_data: defaults }));
     } catch (e) {
       console.error('Failed to load category schema:', e);
       setCategorySchema(null);
@@ -211,9 +223,23 @@ export default function CreateMissionScreen() {
   }, [selectedCategory?.slug, loadCategorySchema]);
 
   const config = useMemo(
-    () => configFromRules(apiRules, resolveCategoryConfig(selectedCategory)),
-    [apiRules, selectedCategory],
+    () => configFromRules(apiRules, resolveCategoryConfig(selectedCategory), form.custom_data, selectedCategory?.slug),
+    [apiRules, selectedCategory, form.custom_data],
   );
+
+  const filteredCategories = useMemo(() => {
+    const q = categoryQuery.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!q) return categories;
+    return categories.filter((c) =>
+      c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q),
+    );
+  }, [categories, categoryQuery]);
+
+  const shoppingAdvance = useMemo(() => {
+    if (!apiRules?.client_funds_purchase) return 0;
+    const n = Number(form.custom_data?.estimated_amount);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }, [apiRules?.client_funds_purchase, form.custom_data?.estimated_amount]);
 
   const matchLat = form.pickup_latitude ?? form.delivery_latitude;
   const matchLng = form.pickup_longitude ?? form.delivery_longitude;
@@ -297,11 +323,42 @@ export default function CreateMissionScreen() {
       if (!Number.isFinite(b) || b < 2500) return 'Le budget minimum est de 2 500 FCFA.';
     }
     if (s === 1) {
-      if (config.showsServiceLocation) {
+      if (selectedCategory?.slug === 'cours-particuliers' && !form.custom_data.course_mode) {
+        return 'Choisissez la modalité du cours.';
+      }
+      if (selectedCategory?.slug === 'autre' && !form.custom_data.service_shape) {
+        return 'Indiquez si le besoin est sur place, en trajet ou à distance.';
+      }
+      if (selectedCategory?.slug === 'conseil-juridique' && !form.custom_data.consultation_mode) {
+        return 'Choisissez la modalité de consultation.';
+      }
+      if (selectedCategory?.slug === 'technologie' && !form.custom_data.intervention_mode) {
+        return 'Choisissez la modalité d’intervention.';
+      }
+      if (config.isRemote) {
+        // pas de lieu physique
+      } else if (config.showsServiceLocation) {
         if (!form.service_location.trim()) return "Le lieu d'intervention est requis.";
+        if (form.delivery_latitude == null || form.delivery_longitude == null) {
+          return 'Placez le lieu d’intervention sur la carte.';
+        }
       } else {
         if (config.requiresPickup && !form.pickup_address.trim()) return "L'adresse de départ est requise.";
+        if (config.requiresPickup && (form.pickup_latitude == null || form.pickup_longitude == null)) {
+          return 'Placez le point de départ sur la carte.';
+        }
         if (config.requiresDelivery && !form.delivery_address.trim()) return "L'adresse d'arrivée est requise.";
+        if (config.requiresDelivery && (form.delivery_latitude == null || form.delivery_longitude == null)) {
+          return 'Placez le point d’arrivée sur la carte.';
+        }
+        if (config.showContacts) {
+          if (!form.pickup_contact_name.trim() || !form.pickup_contact_phone.trim()) {
+            return 'Renseignez le contact au départ.';
+          }
+          if (!form.delivery_contact_name.trim() || !form.delivery_contact_phone.trim()) {
+            return 'Renseignez le contact à l’arrivée.';
+          }
+        }
       }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) return 'Date invalide (format AAAA-MM-JJ).';
       if (!/^\d{2}:\d{2}$/.test(form.start_time)) return 'Heure invalide (format HH:MM).';
@@ -314,11 +371,12 @@ export default function CreateMissionScreen() {
         }
       }
       for (const field of categorySchema?.custom_fields || []) {
+        if (['course_mode', 'service_shape', 'consultation_mode', 'intervention_mode'].includes(field.name)) continue;
         if (!field.required) continue;
         const value = form.custom_data[field.name];
         if (field.type === 'file') {
           const files = Array.isArray(value) ? value : value ? [value] : [];
-          if (!files.length) return `Ajoutez au moins une image pour « ${field.label} ».`;
+          if (!files.length) return `Ajoutez au moins un fichier pour « ${field.label} ».`;
         } else if (value === undefined || value === null || value === '') {
           return `Le champ « ${field.label} » est obligatoire.`;
         }
@@ -399,7 +457,14 @@ export default function CreateMissionScreen() {
     const merchandiseValue = Number(form.merchandise_value);
 
     let locations: Record<string, string | number | null | undefined> = {};
-    if (config.showsServiceLocation) {
+    if (config.isRemote) {
+      locations = {
+        pickup_address: '',
+        delivery_address: 'À distance',
+        delivery_latitude: null,
+        delivery_longitude: null,
+      };
+    } else if (config.showsServiceLocation) {
       locations = {
         delivery_address: form.service_location.trim(),
         delivery_latitude: form.delivery_latitude,
@@ -472,6 +537,7 @@ export default function CreateMissionScreen() {
         escrow_amount: computed.escrowAmount,
         platform_fee: computed.platformFee,
         custom_data: serializableCustom,
+        listing_mode: isEnterprise ? listingMode : 'open',
       });
 
       let failedUploads = 0;
@@ -483,9 +549,17 @@ export default function CreateMissionScreen() {
           console.warn('[BlockTask] Upload photo mission échoué', uploadErr);
         }
       }
-      const uploadNote = failedUploads
-        ? `\n\n${failedUploads} photo(s) n'ont pas pu être envoyées : ajoutez-les depuis la page de la mission.`
-        : '';
+      if (failedUploads > 0) {
+        Alert.alert(
+          'Fichiers manquants',
+          `${failedUploads} fichier(s) n'ont pas pu être envoyés. Ajoutez-les depuis la mission avant de payer.`,
+          [
+            { text: 'Voir la mission', onPress: () => router.push(`/mission/${mission.id}`) },
+          ],
+        );
+        return;
+      }
+      const uploadNote = '';
 
       const goToMission = () => {
         router.replace('/(tabs)/missions');
@@ -554,16 +628,40 @@ export default function CreateMissionScreen() {
               Sélectionnez d&apos;abord la catégorie — le formulaire s&apos;adapte ensuite.
             </Text>
 
+            {isEnterprise ? (
+              <View style={{ marginBottom: spacing.md }}>
+                <FieldLabel>Visibilité</FieldLabel>
+                <ChipGroup
+                  options={[
+                    { id: 'open', label: 'Mission ouverte' },
+                    { id: 'invite_only', label: 'Sollicitation uniquement' },
+                  ]}
+                  value={listingMode}
+                  onChange={(v) => setListingMode(v as 'open' | 'invite_only')}
+                />
+              </View>
+            ) : null}
+
             <FieldLabel>Type de service *</FieldLabel>
+            {categories.length > 8 ? (
+              <TextInput
+                placeholder="Rechercher un service"
+                value={categoryQuery}
+                onChangeText={setCategoryQuery}
+                style={styles.searchInput}
+              />
+            ) : null}
             {categoriesLoading ? (
               <Text style={styles.hint}>Chargement des catégories…</Text>
             ) : categories.length === 0 ? (
               <Text style={styles.emptyCats}>
                 {categoriesError || 'Aucune catégorie. Vérifiez la connexion au serveur.'}
               </Text>
+            ) : filteredCategories.length === 0 ? (
+              <Text style={styles.emptyCats}>Aucun service ne correspond à « {categoryQuery} ».</Text>
             ) : (
               <View style={styles.catGrid}>
-                {categories.map((c) => {
+                {filteredCategories.map((c) => {
                   const visual = categoryVisual(c.name);
                   const isSelected = categoryId === c.id;
                   return (
@@ -667,9 +765,59 @@ export default function CreateMissionScreen() {
 
         {step === 1 && (
           <SoftCard>
-            <Text style={styles.stepTitle}>{config.locationLabel}</Text>
+            <Text style={styles.stepTitle}>{config.isRemote ? 'Mission à distance' : config.locationLabel}</Text>
 
-            {config.showsServiceLocation ? (
+            {selectedCategory?.slug === 'cours-particuliers' ? (
+              <ChipGroup
+                options={[
+                  { id: 'Présentiel', label: 'Présentiel' },
+                  { id: 'En ligne', label: 'En ligne' },
+                ]}
+                value={form.custom_data.course_mode || 'Présentiel'}
+                onChange={(v) => updateCustomData('course_mode', v)}
+              />
+            ) : null}
+
+            {selectedCategory?.slug === 'autre' ? (
+              <ChipGroup
+                options={[
+                  { id: 'Sur place', label: 'Sur place' },
+                  { id: 'Trajet / livraison', label: 'Trajet' },
+                  { id: 'À distance', label: 'À distance' },
+                ]}
+                value={form.custom_data.service_shape || 'Sur place'}
+                onChange={(v) => updateCustomData('service_shape', v)}
+              />
+            ) : null}
+
+            {selectedCategory?.slug === 'conseil-juridique' ? (
+              <ChipGroup
+                options={[
+                  { id: 'Présentiel', label: 'Présentiel' },
+                  { id: 'À distance', label: 'À distance' },
+                ]}
+                value={form.custom_data.consultation_mode || 'Présentiel'}
+                onChange={(v) => updateCustomData('consultation_mode', v)}
+              />
+            ) : null}
+
+            {selectedCategory?.slug === 'technologie' ? (
+              <ChipGroup
+                options={[
+                  { id: 'Présentiel', label: 'Présentiel' },
+                  { id: 'À distance', label: 'À distance' },
+                ]}
+                value={form.custom_data.intervention_mode || 'Présentiel'}
+                onChange={(v) => updateCustomData('intervention_mode', v)}
+              />
+            ) : null}
+
+            {config.isRemote ? (
+              <View style={styles.rulesBox}>
+                <Text style={styles.rulesTitle}>Pas d’adresse physique</Text>
+                <Text style={styles.rulesText}>Cette mission se déroule à distance. Indiquez seulement la date.</Text>
+              </View>
+            ) : config.showsServiceLocation ? (
               <>
                 <AddressAutocomplete
                   label={`${config.locationLabel} *`}
@@ -742,8 +890,8 @@ export default function CreateMissionScreen() {
                     />
                     {config.showContacts && (
                       <>
-                        <Input placeholder="Contact départ (nom)" value={form.pickup_contact_name} onChangeText={(v) => update('pickup_contact_name', v)} />
-                        <Input placeholder="Contact départ (téléphone)" keyboardType="phone-pad" value={form.pickup_contact_phone} onChangeText={(v) => update('pickup_contact_phone', v)} />
+                        <Input placeholder="Contact départ (nom) *" value={form.pickup_contact_name} onChangeText={(v) => update('pickup_contact_name', v)} />
+                        <Input placeholder="Contact départ (téléphone) *" keyboardType="phone-pad" value={form.pickup_contact_phone} onChangeText={(v) => update('pickup_contact_phone', v)} />
                       </>
                     )}
                   </>
@@ -784,8 +932,8 @@ export default function CreateMissionScreen() {
                     />
                     {config.showContacts && (
                       <>
-                        <Input placeholder="Contact arrivée (nom)" value={form.delivery_contact_name} onChangeText={(v) => update('delivery_contact_name', v)} />
-                        <Input placeholder="Contact arrivée (téléphone)" keyboardType="phone-pad" value={form.delivery_contact_phone} onChangeText={(v) => update('delivery_contact_phone', v)} />
+                        <Input placeholder="Contact arrivée (nom) *" value={form.delivery_contact_name} onChangeText={(v) => update('delivery_contact_name', v)} />
+                        <Input placeholder="Contact arrivée (téléphone) *" keyboardType="phone-pad" value={form.delivery_contact_phone} onChangeText={(v) => update('delivery_contact_phone', v)} />
                       </>
                     )}
                   </>
@@ -870,7 +1018,9 @@ export default function CreateMissionScreen() {
             ) : null}
 
             {/* Render custom fields from category schema */}
-            {categorySchema?.custom_fields.map((field) => (
+            {categorySchema?.custom_fields
+              .filter((field) => !['course_mode', 'service_shape', 'consultation_mode', 'intervention_mode'].includes(field.name))
+              .map((field) => (
               <DynamicFormField
                 key={field.name}
                 field={field}
@@ -936,8 +1086,14 @@ export default function CreateMissionScreen() {
             {fees && (
               <View style={styles.feeBox}>
                 <Text style={styles.feeRow}>Montant mission : {formatXOF(fees.escrowAmount)}</Text>
+                {shoppingAdvance > 0 ? (
+                  <Text style={styles.feeMuted}>Courses bloquées : {formatXOF(shoppingAdvance)}</Text>
+                ) : null}
                 <Text style={styles.feeMuted}>Frais plateforme (5%) : {formatXOF(fees.platformFee)}</Text>
                 <Text style={styles.feeMuted}>Reversé au prestataire : {formatXOF(fees.providerAmount)}</Text>
+                {shoppingAdvance > 0 ? (
+                  <Text style={styles.feeRow}>Total débité : {formatXOF(fees.escrowAmount + shoppingAdvance)}</Text>
+                ) : null}
                 {estimatedDeposit > 0 ? (
                   <Text style={styles.feeMuted}>
                     Caution prestataire (à déposer par le prestataire) : {formatXOF(estimatedDeposit)}
@@ -966,7 +1122,7 @@ export default function CreateMissionScreen() {
               <PrimaryButton label="Suivant" onPress={next} />
             ) : (
               <PrimaryButton
-                label={fees ? `Payer ${formatXOF(fees.escrowAmount)}` : 'Publier'}
+                label={fees ? `Payer ${formatXOF(fees.escrowAmount + shoppingAdvance)}` : 'Publier'}
                 onPress={onSubmit}
                 loading={loading}
               />
@@ -1065,6 +1221,17 @@ const styles = StyleSheet.create({
   depositPreviewLabel: { fontSize: 12, color: '#92400e', fontWeight: '600' },
   depositPreviewValue: { fontSize: 18, fontWeight: '800', color: '#b45309', marginTop: 4 },
   emptyCats: { color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.md, marginBottom: spacing.sm },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    fontSize: 15,
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
   catTile: {
     width: '47%',

@@ -13,7 +13,6 @@ import {
 import type { MapUser } from '../src/api/map';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader } from '../src/components/widgets';
 import { BlockTaskMap } from '../src/components/BlockTaskMap';
 import { Loader } from '../src/components/ui';
 import {
@@ -23,6 +22,7 @@ import {
   ListRow,
   MissionThumb,
   Panel,
+  ScreenIntro,
   SectionHeader,
   StatStrip,
   StatusPill,
@@ -159,7 +159,8 @@ export default function TrackingScreen() {
 
   return (
     <AppLayout refreshing={refreshing} onRefresh={refresh}>
-      <PageHeader
+      <ScreenIntro
+        eyebrow={isEnterprise ? 'Ops' : 'Suivi'}
         title="Suivi en temps réel"
         subtitle={isEnterprise
           ? 'Position de vos agents et missions en cours'

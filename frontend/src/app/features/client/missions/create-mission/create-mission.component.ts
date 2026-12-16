@@ -311,6 +311,67 @@ interface CategoryConfig {
                     <p>{{ isRemoteMission ? 'Aucun déplacement terrain requis pour cette catégorie.' : 'Indiquez où la mission doit être réalisée' }}</p>
                   </div>
 
+                <div class="shape-choice" *ngIf="selectedCategory?.slug === 'cours-particuliers'">
+                  <p class="field-label">Modalité du cours *</p>
+                  <label class="listing-option">
+                    <input type="radio" name="courseMode" [checked]="customData['course_mode'] !== 'En ligne'"
+                           (change)="setCourseMode('Présentiel')" />
+                    <span><strong>Présentiel</strong> Le prestataire se déplace au lieu indiqué</span>
+                  </label>
+                  <label class="listing-option">
+                    <input type="radio" name="courseMode" [checked]="customData['course_mode'] === 'En ligne'"
+                           (change)="setCourseMode('En ligne')" />
+                    <span><strong>En ligne</strong> Aucun déplacement, pas d’adresse à renseigner</span>
+                  </label>
+                </div>
+
+                <div class="shape-choice" *ngIf="selectedCategory?.slug === 'autre'">
+                  <p class="field-label">Type de besoin *</p>
+                  <label class="listing-option">
+                    <input type="radio" name="serviceShape" [checked]="customData['service_shape'] === 'Sur place' || !customData['service_shape']"
+                           (change)="setServiceShape('Sur place')" />
+                    <span><strong>Sur place</strong> Un seul lieu d’intervention</span>
+                  </label>
+                  <label class="listing-option">
+                    <input type="radio" name="serviceShape" [checked]="customData['service_shape'] === 'Trajet / livraison'"
+                           (change)="setServiceShape('Trajet / livraison')" />
+                    <span><strong>Trajet / livraison</strong> Un départ et une arrivée</span>
+                  </label>
+                  <label class="listing-option">
+                    <input type="radio" name="serviceShape" [checked]="customData['service_shape'] === 'À distance'"
+                           (change)="setServiceShape('À distance')" />
+                    <span><strong>À distance</strong> Aucun lieu physique</span>
+                  </label>
+                </div>
+
+                <div class="shape-choice" *ngIf="selectedCategory?.slug === 'conseil-juridique'">
+                  <p class="field-label">Modalité de consultation *</p>
+                  <label class="listing-option">
+                    <input type="radio" name="consultMode" [checked]="customData['consultation_mode'] !== 'À distance'"
+                           (change)="setConsultationMode('Présentiel')" />
+                    <span><strong>Présentiel</strong> Rendez-vous au lieu indiqué</span>
+                  </label>
+                  <label class="listing-option">
+                    <input type="radio" name="consultMode" [checked]="customData['consultation_mode'] === 'À distance'"
+                           (change)="setConsultationMode('À distance')" />
+                    <span><strong>À distance</strong> Aucun déplacement, pas d’adresse à renseigner</span>
+                  </label>
+                </div>
+
+                <div class="shape-choice" *ngIf="selectedCategory?.slug === 'technologie'">
+                  <p class="field-label">Modalité d’intervention *</p>
+                  <label class="listing-option">
+                    <input type="radio" name="techMode" [checked]="customData['intervention_mode'] !== 'À distance'"
+                           (change)="setInterventionMode('Présentiel')" />
+                    <span><strong>Présentiel</strong> Le prestataire se déplace au lieu indiqué</span>
+                  </label>
+                  <label class="listing-option">
+                    <input type="radio" name="techMode" [checked]="customData['intervention_mode'] === 'À distance'"
+                           (change)="setInterventionMode('À distance')" />
+                    <span><strong>À distance</strong> Dépannage logiciel, pas d’adresse à renseigner</span>
+                  </label>
+                </div>
+
                 <div class="remote-banner" *ngIf="isRemoteMission">
                   <mat-icon>laptop_mac</mat-icon>
                   <div>
@@ -348,19 +409,25 @@ interface CategoryConfig {
                       (locationCleared)="onMapLocationCleared('pickup')">
                     </app-map-location-picker>
 
-                    <div class="form-row" *ngIf="categoryConfig.showContacts">
+                    <p class="hint-text" *ngIf="!locationsForm.value.pickup_latitude">
+                      <mat-icon>info</mat-icon>
+                      Placez le point de départ sur la carte pour enregistrer les coordonnées GPS.
+                    </p>
+                    <div class="form-row" *ngIf="categoryConfig.showContacts || showsRouteLocations">
                       <mat-form-field appearance="outline">
-                        <mat-label>Nom du contact</mat-label>
+                        <mat-label>Nom du contact *</mat-label>
                         <input matInput formControlName="pickup_contact_name">
+                        <mat-error>Le nom du contact est requis</mat-error>
                       </mat-form-field>
                       <mat-form-field appearance="outline">
-                        <mat-label>Téléphone</mat-label>
+                        <mat-label>Téléphone *</mat-label>
                         <input matInput formControlName="pickup_contact_phone">
+                        <mat-error>Le téléphone du contact est requis</mat-error>
                       </mat-form-field>
                     </div>
                   </div>
 
-                  <div class="location-section" *ngIf="requiresDeliveryLocation || isDeliveryType">
+                  <div class="location-section" *ngIf="showsRouteLocations">
                     <h3>
                       <mat-icon>flag</mat-icon>
                       {{ deliverySectionTitle }}
@@ -387,14 +454,20 @@ interface CategoryConfig {
                       (locationCleared)="onMapLocationCleared('delivery')">
                     </app-map-location-picker>
 
-                    <div class="form-row" *ngIf="categoryConfig.showContacts">
+                    <p class="hint-text" *ngIf="!locationsForm.value.delivery_latitude">
+                      <mat-icon>info</mat-icon>
+                      Placez le point d’arrivée sur la carte pour enregistrer les coordonnées GPS.
+                    </p>
+                    <div class="form-row" *ngIf="categoryConfig.showContacts || showsRouteLocations">
                       <mat-form-field appearance="outline">
-                        <mat-label>Nom du contact</mat-label>
+                        <mat-label>Nom du contact *</mat-label>
                         <input matInput formControlName="delivery_contact_name">
+                        <mat-error>Le nom du contact est requis</mat-error>
                       </mat-form-field>
                       <mat-form-field appearance="outline">
-                        <mat-label>Téléphone</mat-label>
+                        <mat-label>Téléphone *</mat-label>
                         <input matInput formControlName="delivery_contact_phone">
+                        <mat-error>Le téléphone du contact est requis</mat-error>
                       </mat-form-field>
                     </div>
                   </div>
@@ -428,6 +501,10 @@ interface CategoryConfig {
                       (locationPicked)="onMapLocationPicked('service', $event)"
                       (locationCleared)="onMapLocationCleared('service')">
                     </app-map-location-picker>
+                    <p class="hint-text" *ngIf="!locationsForm.value.delivery_latitude">
+                      <mat-icon>info</mat-icon>
+                      Placez le lieu sur la carte pour enregistrer les coordonnées GPS.
+                    </p>
                     <p class="hint-text">
                       <mat-icon>info</mat-icon>
                       Le prestataire ne verra votre adresse qu'après acceptation de la mission.
@@ -452,7 +529,7 @@ interface CategoryConfig {
 
               <div class="step-actions">
                 <button mat-button matStepperPrevious>Retour</button>
-                <button mat-flat-button color="primary" matStepperNext [disabled]="locationsForm.invalid">
+                <button mat-flat-button color="primary" (click)="goNextFromLocations(stepper)" [disabled]="!locationsStepReady">
                   Suivant
                   <mat-icon>arrow_forward</mat-icon>
                 </button>
@@ -511,7 +588,7 @@ interface CategoryConfig {
                 <!-- Render custom fields from category schema -->
                 <div *ngIf="hasCustomFields()" class="custom-fields-section">
                   <h4>Champs spécifiques — {{ selectedCategory?.name }}</h4>
-                  <div *ngFor="let field of getCustomFields()" class="custom-field">
+                  <div *ngFor="let field of getVisibleCustomFields()" class="custom-field">
                     <mat-form-field appearance="outline" class="full-width" *ngIf="field.type === 'text' || field.type === 'textarea'">
                       <mat-label>{{ field.label }}{{ field.required ? ' *' : '' }}</mat-label>
                       <input *ngIf="field.type === 'text'" matInput [placeholder]="field.placeholder || ''"
@@ -556,10 +633,10 @@ interface CategoryConfig {
                     <div class="custom-file" *ngIf="field.type === 'file'">
                       <label>{{ field.label }}{{ field.required ? ' *' : '' }}</label>
                       <p class="hint" *ngIf="field.help_text">{{ field.help_text }}</p>
-                      <p class="hint">Images ou PDF · 8 Mo max par fichier</p>
+                      <p class="hint">{{ fileAcceptHint(field) }} · 8 Mo max par fichier</p>
                       <input
                         type="file"
-                        accept="image/*,application/pdf"
+                        [attr.accept]="fileAccept(field)"
                         [attr.multiple]="(field.validation?.max_files || 1) > 1 ? true : null"
                         (change)="onCustomFilesSelected(field, $event)"
                       >
@@ -1122,7 +1199,8 @@ interface CategoryConfig {
         }
 
         .mat-mdc-form-field-subscript-wrapper {
-          height: 20px;
+          height: auto;
+          min-height: 0;
         }
 
         .mat-mdc-form-field-error {
@@ -2010,9 +2088,9 @@ interface CategoryConfig {
       z-index: 1;
     }
 
-    /* Ensure operator select wrapper doesn't clip dropdown */
+    /* Le sous-texte (aide / erreur) reste sous le champ, jamais sur le libellé */
     ::ng-deep .mat-mdc-form-field-subscript-wrapper {
-      position: static !important;
+      position: relative !important;
     }
 
     .operator-option {
@@ -2364,6 +2442,7 @@ interface CategoryConfig {
       to { opacity: 1; transform: translateY(0); }
     }
 
+    .shape-choice { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
     .remote-banner, .schema-loading {
       display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
       padding: 14px 16px; border-radius: 14px;
@@ -2974,6 +3053,47 @@ export class CreateMissionComponent implements OnInit {
     return this.categorySchema?.custom_fields || [];
   }
 
+  getVisibleCustomFields(): FieldDefinition[] {
+    const hidden = new Set(['course_mode', 'service_shape', 'consultation_mode', 'intervention_mode']);
+    return this.getCustomFields().filter((f) => !hidden.has(f.name));
+  }
+
+  fileAccept(field: FieldDefinition): string {
+    const mimes = field.validation?.mime_types;
+    if (mimes?.length) return mimes.join(',');
+    return 'image/*,application/pdf,.doc,.docx,.txt';
+  }
+
+  fileAcceptHint(field: FieldDefinition): string {
+    const mimes = field.validation?.mime_types || [];
+    if (!mimes.length) return 'Images, PDF ou documents';
+    const bits: string[] = [];
+    if (mimes.some((m) => m.startsWith('image/'))) bits.push('images');
+    if (mimes.some((m) => m.includes('pdf'))) bits.push('PDF');
+    if (mimes.some((m) => m.includes('word') || m.includes('msword') || m.includes('text/'))) bits.push('documents');
+    return bits.length ? bits.join(', ') : 'Fichiers autorisés';
+  }
+
+  setCourseMode(mode: 'Présentiel' | 'En ligne'): void {
+    this.customData['course_mode'] = mode;
+    this.updateFormForCategory();
+  }
+
+  setServiceShape(shape: 'Sur place' | 'Trajet / livraison' | 'À distance'): void {
+    this.customData['service_shape'] = shape;
+    this.updateFormForCategory();
+  }
+
+  setConsultationMode(mode: 'Présentiel' | 'À distance'): void {
+    this.customData['consultation_mode'] = mode;
+    this.updateFormForCategory();
+  }
+
+  setInterventionMode(mode: 'Présentiel' | 'À distance'): void {
+    this.customData['intervention_mode'] = mode;
+    this.updateFormForCategory();
+  }
+
   getCustomFiles(fieldName: string): File[] {
     const value = this.customData[fieldName];
     return Array.isArray(value) ? value.filter((f): f is File => f instanceof File) : [];
@@ -3085,11 +3205,23 @@ export class CreateMissionComponent implements OnInit {
   }
 
   private validateCustomFields(): string | null {
-    for (const field of this.getCustomFields()) {
+    if (this.selectedCategory?.slug === 'cours-particuliers' && !this.customData['course_mode']) {
+      return 'Choisissez la modalité du cours.';
+    }
+    if (this.selectedCategory?.slug === 'autre' && !this.customData['service_shape']) {
+      return 'Indiquez si le besoin est sur place, en trajet ou à distance.';
+    }
+    if (this.selectedCategory?.slug === 'conseil-juridique' && !this.customData['consultation_mode']) {
+      return 'Choisissez la modalité de consultation.';
+    }
+    if (this.selectedCategory?.slug === 'technologie' && !this.customData['intervention_mode']) {
+      return 'Choisissez la modalité d’intervention.';
+    }
+    for (const field of this.getVisibleCustomFields()) {
       if (!field.required) continue;
       if (field.type === 'file') {
         if (!this.getCustomFiles(field.name).length) {
-          return `Ajoutez au moins une image pour « ${field.label} ».`;
+          return `Ajoutez au moins un fichier pour « ${field.label} ».`;
         }
         continue;
       }
@@ -3196,24 +3328,81 @@ export class CreateMissionComponent implements OnInit {
 
   /** Mission 100 % à distance — pas d’adresse physique. */
   get isRemoteMission(): boolean {
-    return (this.categoryConfig.type as string) === 'remote';
+    if ((this.categoryConfig.type as string) === 'remote') return true;
+    if (this.customData?.['course_mode'] === 'En ligne') return true;
+    if (this.customData?.['consultation_mode'] === 'À distance') return true;
+    if (this.customData?.['intervention_mode'] === 'À distance') return true;
+    return this.customData?.['service_shape'] === 'À distance';
+  }
+
+  get isAutreRoute(): boolean {
+    return this.selectedCategory?.slug === 'autre'
+      && this.customData?.['service_shape'] === 'Trajet / livraison';
   }
 
   /** Lieu unique (ménage, pro, sécurité…) — pas un trajet A→B. */
   get showsServiceLocation(): boolean {
-    if (this.isRemoteMission) return false;
+    if (this.isRemoteMission || this.isAutreRoute) return false;
     const t = this.categoryConfig.type as string;
-    if (t === 'home_service' || t === 'professional' || t === 'security') return true;
+    if (t === 'home_service' || t === 'professional' || t === 'security' || t === 'other') return true;
     return !this.categoryConfig.requiresPickup && !this.categoryConfig.requiresDelivery;
   }
 
   get showsRouteLocations(): boolean {
     if (this.isRemoteMission) return false;
+    if (this.isAutreRoute) return true;
     return !this.showsServiceLocation && (
       this.isDeliveryType
       || this.categoryConfig.requiresPickup
       || this.categoryConfig.requiresDelivery
     );
+  }
+
+  get locationsStepReady(): boolean {
+    return !this.validateLocationsStep();
+  }
+
+  goNextFromLocations(stepper: MatStepper): void {
+    this.locationsForm.markAllAsTouched();
+    const err = this.validateLocationsStep();
+    if (err) {
+      this.snackBar.open(err, 'Fermer', { duration: 4000 });
+      return;
+    }
+    stepper.next();
+  }
+
+  private hasCoords(lat: unknown, lng: unknown): boolean {
+    return lat != null && lng != null && lat !== '' && lng !== '';
+  }
+
+  private validateLocationsStep(): string | null {
+    if (this.isRemoteMission) return null;
+    const v = this.locationsForm.value;
+    if (this.showsServiceLocation) {
+      if (!(v.service_location || '').trim()) return 'Indiquez le lieu d’intervention.';
+      if (!this.hasCoords(v.delivery_latitude, v.delivery_longitude)) {
+        return 'Placez le lieu d’intervention sur la carte.';
+      }
+      return null;
+    }
+    if (this.showsRouteLocations) {
+      if (!(v.pickup_address || '').trim()) return 'Indiquez l’adresse de départ.';
+      if (!this.hasCoords(v.pickup_latitude, v.pickup_longitude)) {
+        return 'Placez le point de départ sur la carte.';
+      }
+      if (!(v.delivery_address || '').trim()) return 'Indiquez l’adresse d’arrivée.';
+      if (!this.hasCoords(v.delivery_latitude, v.delivery_longitude)) {
+        return 'Placez le point d’arrivée sur la carte.';
+      }
+      if (!(v.pickup_contact_name || '').trim() || !(v.pickup_contact_phone || '').trim()) {
+        return 'Renseignez le contact au départ.';
+      }
+      if (!(v.delivery_contact_name || '').trim() || !(v.delivery_contact_phone || '').trim()) {
+        return 'Renseignez le contact à l’arrivée.';
+      }
+    }
+    return null;
   }
 
   get isHomeServiceType(): boolean {
@@ -3312,6 +3501,24 @@ export class CreateMissionComponent implements OnInit {
     }
     deliveryControl?.updateValueAndValidity();
 
+    if (this.isAutreRoute) {
+      pickupControl?.setValidators(Validators.required);
+      deliveryControl?.setValidators(Validators.required);
+      pickupControl?.updateValueAndValidity();
+      deliveryControl?.updateValueAndValidity();
+    }
+
+    const contactNames = ['pickup_contact_name', 'pickup_contact_phone', 'delivery_contact_name', 'delivery_contact_phone'];
+    for (const name of contactNames) {
+      const ctrl = this.locationsForm.get(name);
+      if (this.showsRouteLocations) {
+        ctrl?.setValidators(Validators.required);
+      } else {
+        ctrl?.clearValidators();
+      }
+      ctrl?.updateValueAndValidity();
+    }
+
     // For single-location services, service location is required (sauf remote)
     if (this.showsServiceLocation) {
       serviceLocationControl?.setValidators(Validators.required);
@@ -3341,19 +3548,36 @@ export class CreateMissionComponent implements OnInit {
 
   loadCategories(): void {
     this.loadingCategories = true;
-    this.http.get<any>(`${this.apiUrl}/categories/`, { headers: this.h() }).subscribe({
+    this.fetchAllCategories(`${this.apiUrl}/categories/`, []);
+  }
+
+  private fetchAllCategories(url: string, acc: Category[]): void {
+    this.http.get<any>(url, { headers: this.h() }).subscribe({
       next: (response) => {
-        const raw: Category[] = Array.isArray(response) ? response : (response.results || response);
-        this.categories = this.isEnterprise
-          ? raw
-          : raw.filter((c) => !c.rules?.enterprise_only);
-        this.loadingCategories = false;
+        if (Array.isArray(response)) {
+          this.applyLoadedCategories(response);
+          return;
+        }
+        const page: Category[] = response.results || [];
+        const all = acc.concat(page);
+        if (response.next) {
+          this.fetchAllCategories(response.next, all);
+          return;
+        }
+        this.applyLoadedCategories(all);
       },
       error: () => {
         this.snackBar.open('Erreur chargement catégories', 'Fermer', { duration: 3000 });
         this.loadingCategories = false;
       }
     });
+  }
+
+  private applyLoadedCategories(raw: Category[]): void {
+    this.categories = this.isEnterprise
+      ? raw
+      : raw.filter((c) => !c.rules?.enterprise_only);
+    this.loadingCategories = false;
   }
 
   loadCategorySchema(slug: string): void {
@@ -3363,6 +3587,19 @@ export class CreateMissionComponent implements OnInit {
       next: (schema) => {
         this.categorySchema = schema;
         this.customData = {}; // Reset custom data when category changes
+        if (this.selectedCategory?.slug === 'cours-particuliers') {
+          this.customData['course_mode'] = 'Présentiel';
+        }
+        if (this.selectedCategory?.slug === 'autre') {
+          this.customData['service_shape'] = 'Sur place';
+        }
+        if (this.selectedCategory?.slug === 'conseil-juridique') {
+          this.customData['consultation_mode'] = 'Présentiel';
+        }
+        if (this.selectedCategory?.slug === 'technologie') {
+          this.customData['intervention_mode'] = 'Présentiel';
+        }
+        this.updateFormForCategory();
         this.schemaLoading = false;
       },
       error: (err) => {
@@ -3379,8 +3616,13 @@ export class CreateMissionComponent implements OnInit {
     this.locationsForm.markAllAsTouched();
     this.paymentForm.markAllAsTouched();
 
-    if (this.missionDetailsForm.invalid || this.locationsForm.invalid) {
+    if (this.missionDetailsForm.invalid) {
       this.snackBar.open('Veuillez remplir tous les champs requis', 'Fermer', { duration: 3000 });
+      return;
+    }
+    const locationErr = this.validateLocationsStep();
+    if (locationErr) {
+      this.snackBar.open(locationErr, 'Fermer', { duration: 3500 });
       return;
     }
 
@@ -3433,7 +3675,7 @@ export class CreateMissionComponent implements OnInit {
         delivery_contact_name: '', // Hidden until mission accepted
         delivery_contact_phone: '' // Hidden until mission accepted
       };
-    } else if (this.isDeliveryType) {
+    } else if (this.showsRouteLocations) {
       // Delivery: full pickup/delivery with contacts
       locationData = {
         pickup_address: this.locationsForm.value.pickup_address,
@@ -3504,14 +3746,16 @@ export class CreateMissionComponent implements OnInit {
     this.http.post<any>(`${this.apiUrl}/missions/`, missionData, { headers: this.h() }).subscribe({
       next: async (mission) => {
         const failedUploads = await this.uploadCustomMedia(mission.id);
-        const warnFailedUploads = () => {
-          if (!failedUploads) return;
+        if (failedUploads > 0) {
+          this.isSubmitting = false;
           this.snackBar.open(
-            `${failedUploads} photo(s) n'ont pas pu être envoyées — ajoutez-les depuis la page de la mission.`,
+            `${failedUploads} fichier(s) n'ont pas pu être envoyés. Réessayez depuis la mission avant de payer.`,
             'Fermer',
             { duration: 8000 },
           );
-        };
+          this.router.navigate(this.missionDetailPath(mission.id));
+          return;
+        }
 
         const paymentId = mission.payment_id;
         if (!paymentId) {
@@ -3525,7 +3769,6 @@ export class CreateMissionComponent implements OnInit {
             this.anchorMissionOnChain(mission, deadline).finally(() => {
               this.isSubmitting = false;
               this.router.navigate(this.missionDetailPath(mission.id));
-              warnFailedUploads();
             });
           },
           error: (payErr) => {

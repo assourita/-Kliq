@@ -199,6 +199,29 @@ export function ActionGrid({ items, highlightFirst = true }: { items: QuickActio
 /* Sections                                                            */
 /* ------------------------------------------------------------------ */
 
+export function ScreenIntro({
+  eyebrow,
+  title,
+  subtitle,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <View style={styles.intro}>
+      <View style={{ flex: 1 }}>
+        {eyebrow ? <Text style={styles.introEyebrow}>{eyebrow}</Text> : null}
+        <Text style={styles.introTitle}>{title}</Text>
+        {subtitle ? <Text style={styles.introSub}>{subtitle}</Text> : null}
+      </View>
+      {action}
+    </View>
+  );
+}
+
 export function SectionHeader({
   title,
   actionLabel = 'Voir tout',
@@ -630,7 +653,17 @@ export function GradientProgress({ percent }: { percent: number }) {
 }
 
 /** Carte réputation : étoile, barre de progression et score. */
-export function ReputationCard({ score, hint, onPress }: { score: number; hint: string; onPress?: () => void }) {
+export function ReputationCard({
+  score,
+  hint,
+  onPress,
+  title = 'Votre réputation',
+}: {
+  score: number;
+  hint: string;
+  onPress?: () => void;
+  title?: string;
+}) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [pressed && styles.pressed]}>
       <LinearGradient colors={gradients.lavender} style={styles.repCard}>
@@ -639,7 +672,7 @@ export function ReputationCard({ score, hint, onPress }: { score: number; hint: 
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={styles.repHead}>
-            <Text style={styles.repTitle}>Votre réputation</Text>
+            <Text style={styles.repTitle}>{title}</Text>
             <Text style={styles.repScore}>{Math.round(score)}/100</Text>
           </View>
           <GradientProgress percent={score} />
@@ -982,6 +1015,25 @@ const styles = StyleSheet.create({
   },
   actionBubblePrimary: { backgroundColor: 'rgba(255,255,255,0.22)' },
   actionLabel: { flex: 1, fontSize: 12.5, fontWeight: '700', color: colors.text },
+
+  intro: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: spacing.md,
+    marginTop: 2,
+  },
+  introEyebrow: {
+    color: colors.textMuted,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  introTitle: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
+  introSub: { fontSize: 13.5, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
 
   sectionHead: {
     flexDirection: 'row',

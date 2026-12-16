@@ -8,7 +8,13 @@ import {
 } from '../src/api/enterprise';
 import { SecondaryButton } from '../src/components/buttons';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, TabBar } from '../src/components/widgets';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  Panel,
+  ScreenIntro,
+  StatusPill,
+} from '../src/components/premium';
 import { Loader } from '../src/components/ui';
 import { colors, spacing } from '../src/constants/theme';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
@@ -70,7 +76,8 @@ export default function EnterpriseInvitationsScreen() {
 
   return (
     <AppLayout title="Invitations" showBack refreshing={refreshing} onRefresh={refresh}>
-      <PageHeader
+      <ScreenIntro
+        eyebrow="Recrutement"
         title="Invitations ciblées"
         subtitle="Invitations par email pour rejoindre votre équipe — distinct des appels ouverts"
       />
@@ -82,16 +89,18 @@ export default function EnterpriseInvitationsScreen() {
         <Text style={styles.link}>Publier un appel à candidature →</Text>
       </Pressable>
 
-      <TabBar tabs={FILTERS} value={status} onChange={setStatus} />
+      <FilterChips options={FILTERS} value={status} onChange={setStatus} />
 
       {loading ? (
         <Loader />
       ) : invites.length === 0 ? (
-        <Text style={styles.empty}>Aucune invitation pour ce filtre.</Text>
+        <Panel>
+          <PremiumEmpty icon="mail-open" title="Aucune invitation" text="Aucune invitation ne correspond à ce filtre." />
+        </Panel>
       ) : (
         invites.map((inv) => (
-          <SoftCard key={inv.id} style={styles.card}>
-            <Text style={styles.badge}>{statusLabel(inv.status)}</Text>
+          <Panel key={inv.id} style={styles.card}>
+            <StatusPill label={statusLabel(inv.status)} tone={inviteTone(inv.status)} />
             <Text style={styles.title}>{inv.email}</Text>
             <Text style={styles.meta}>
               {inv.position || ROLE_LABELS[inv.role] || inv.role}
@@ -103,7 +112,7 @@ export default function EnterpriseInvitationsScreen() {
                 <SecondaryButton label={busyId === inv.id ? '…' : 'Annuler'} onPress={() => cancel(inv)} />
               </View>
             ) : null}
-          </SoftCard>
+          </Panel>
         ))
       )}
     </AppLayout>
@@ -121,22 +130,17 @@ function statusLabel(status: string): string {
   return map[status] || status;
 }
 
+function inviteTone(status: string): 'warning' | 'success' | 'danger' | 'neutral' {
+  if (status === 'pending') return 'warning';
+  if (status === 'accepted') return 'success';
+  if (status === 'rejected' || status === 'cancelled' || status === 'expired') return 'danger';
+  return 'neutral';
+}
+
 const styles = StyleSheet.create({
   link: { color: colors.primary, fontWeight: '600', marginBottom: spacing.md },
-  card: { marginBottom: spacing.sm },
-  badge: {
-    alignSelf: 'flex-start',
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#92400e',
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginBottom: 4,
-  },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
+  card: { marginBottom: spacing.sm, gap: 6 },
+  title: { fontSize: 16, fontWeight: '700', color: colors.text, marginTop: 4 },
   meta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   message: { fontSize: 13, fontStyle: 'italic', color: colors.textMuted, marginTop: 6 },
   actions: { marginTop: spacing.sm },

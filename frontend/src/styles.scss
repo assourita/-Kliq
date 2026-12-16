@@ -1542,6 +1542,31 @@ h1, h2, h3, h4 {
   font-size: 12px;
 }
 
+/* Messages sous le champ : le libellé reste lisible */
+.mat-mdc-form-field {
+  position: relative;
+}
+
+.mat-mdc-form-field-subscript-wrapper {
+  position: relative !important;
+  height: auto !important;
+  overflow: visible;
+}
+
+.mat-mdc-form-field-hint-wrapper,
+.mat-mdc-form-field-error-wrapper {
+  position: static !important;
+  top: auto !important;
+  padding: 4px 16px 0 !important;
+}
+
+.mat-mdc-form-field-hint,
+.mat-mdc-form-field-error {
+  display: block;
+  line-height: 1.35;
+  white-space: normal;
+}
+
 .form-control {
   border-radius: var(--bt-radius-md);
   border-color: var(--bt-border-strong);

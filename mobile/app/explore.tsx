@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
-import { EmptyState as PremiumEmpty, GradientButton, Panel, SoftButton, StatusPill } from '../src/components/premium';
+import { EmptyState as PremiumEmpty, GradientButton, Panel, ScreenIntro, SoftButton, StatusPill } from '../src/components/premium';
 import { Input } from '../src/components/buttons';
 import { listPublicServices, orderService, type CatalogServiceItem } from '../src/api/catalog';
 import { startCatalogNegotiation } from '../src/api/offers';
@@ -73,7 +72,7 @@ export default function ExploreScreen() {
 
   return (
     <AppLayout showBack title="Catalogue" scroll={false} contentStyle={{ flex: 1, paddingBottom: 0 }}>
-      <PageHeader title="Catalogue de services" subtitle="Commandez à prix fixe ou négociez" />
+      <ScreenIntro eyebrow="Marketplace" title="Catalogue de services" subtitle="Commandez à prix fixe ou négociez" />
       <View style={styles.filters}>
         <Input placeholder="Recherche" value={q} onChangeText={setQ} />
         <Input placeholder="Ville" value={city} onChangeText={setCity} />

@@ -4,13 +4,13 @@ import { router } from 'expo-router';
 import { DISPUTE_REASONS, DISPUTE_STATUS_LABELS, getMyDisputes } from '../../src/api/disputes';
 import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { PageHeader } from '../../src/components/widgets';
 import {
   Avatar,
   EmptyState as PremiumEmpty,
   InfoBanner,
   ListRow,
   Panel,
+  ScreenIntro,
   StatStrip,
   StatusPill,
   type Tone,
@@ -63,7 +63,11 @@ export default function DisputesScreen() {
 
   return (
     <AppLayout scroll={false}>
-      <PageHeader title="Litiges" subtitle="Vos réclamations et leur suivi par la médiation BlockTask." />
+      <ScreenIntro
+        eyebrow="Suivi"
+        title="Litiges"
+        subtitle="Vos réclamations et leur suivi par la médiation BlockTask."
+      />
 
       {loading ? (
         <Loader />

@@ -13,10 +13,18 @@ import {
   type EnterpriseInvite,
 } from '../src/api/enterprise';
 import { PrimaryButton, SecondaryButton, Input } from '../src/components/buttons';
-import { Card, Loader } from '../src/components/ui';
+import { Loader } from '../src/components/ui';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { PageHeader, SoftCard, TabBar } from '../src/components/widgets';
-import { colors, radius, spacing } from '../src/constants/theme';
+import {
+  EmptyState as PremiumEmpty,
+  FilterChips,
+  GradientButton,
+  Panel,
+  ScreenIntro,
+  SoftButton,
+  StatusPill,
+} from '../src/components/premium';
+import { colors, spacing } from '../src/constants/theme';
 import { useEnterpriseGuard } from '../src/hooks/useEnterpriseGuard';
 import { assignmentStatusLabel } from '../src/utils/enterprise';
 import { ApiError } from '../src/api/client';
@@ -174,61 +182,66 @@ export default function EmployeesScreen() {
       refreshing={refreshing}
       onRefresh={() => { setRefreshing(true); load(); }}
     >
-      <PageHeader
+      <ScreenIntro
+        eyebrow="Organisation"
         title="Employés"
         subtitle={`${activeCount} actif(s) · ${employees.length} au total`}
-        action={
-          pageTab === 'employees' ? (
-            <View style={styles.headerActions}>
-              <SecondaryButton
-                label={showInviteForm ? 'Fermer' : 'Inviter'}
-                onPress={() => {
-                  setShowInviteForm((v) => !v);
-                  setShowForm(false);
-                }}
-              />
-              <PrimaryButton
-                label={showForm ? 'Fermer' : '+ Ajouter'}
-                onPress={() => {
-                  setShowForm((v) => !v);
-                  setShowInviteForm(false);
-                }}
-              />
-            </View>
-          ) : undefined
-        }
       />
 
-      <SecondaryButton label="Gérer les salaires" onPress={() => router.push('/payroll')} />
+      {pageTab === 'employees' ? (
+        <View style={styles.headerActions}>
+          <View style={{ flex: 1 }}>
+            <SoftButton
+              label={showInviteForm ? 'Fermer' : 'Inviter'}
+              icon="mail-outline"
+              onPress={() => {
+                setShowInviteForm((v) => !v);
+                setShowForm(false);
+              }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <GradientButton
+              small
+              label={showForm ? 'Fermer' : 'Ajouter'}
+              icon={showForm ? 'close' : 'add'}
+              onPress={() => {
+                setShowForm((v) => !v);
+                setShowInviteForm(false);
+              }}
+            />
+          </View>
+        </View>
+      ) : null}
 
-      <TabBar
+      <View style={{ marginBottom: spacing.md }}>
+        <SoftButton label="Gérer les salaires" icon="cash-outline" onPress={() => router.push('/payroll')} />
+      </View>
+
+      <FilterChips
         value={pageTab}
-        onChange={(id) => setPageTab(id as PageTab)}
-        tabs={[
-          { id: 'employees', label: 'Liste', count: employees.length },
-          { id: 'invites', label: 'Invitations', count: pendingInvites.length },
-          { id: 'assignments', label: 'Affectations', count: assignments.length },
+        onChange={setPageTab}
+        options={[
+          { id: 'employees', label: `Liste · ${employees.length}` },
+          { id: 'invites', label: `Invitations · ${pendingInvites.length}` },
+          { id: 'assignments', label: `Affectations · ${assignments.length}` },
         ]}
       />
 
       {pageTab === 'employees' && (
         <>
-          <View style={styles.filters}>
-            {(['all', 'active', 'inactive'] as EmployeeFilter[]).map((f) => (
-              <Pressable
-                key={f}
-                onPress={() => setFilter(f)}
-                style={[styles.filterChip, filter === f && styles.filterChipActive]}
-              >
-                <Text style={[styles.filterText, filter === f && styles.filterTextActive]}>
-                  {f === 'all' ? 'Tous' : f === 'active' ? 'Actifs' : 'Inactifs'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <FilterChips
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { id: 'all', label: 'Tous' },
+              { id: 'active', label: 'Actifs' },
+              { id: 'inactive', label: 'Inactifs' },
+            ]}
+          />
 
           {showInviteForm && (
-            <SoftCard style={styles.form}>
+            <Panel style={styles.form}>
               <Text style={styles.formTitle}>Inviter un prestataire</Text>
               <Text style={styles.hint}>
                 Pour un compte existant : il devra accepter l’invitation avant d’être lié.
@@ -269,11 +282,11 @@ export default function EmployeesScreen() {
                   <SecondaryButton label="Annuler" onPress={() => setShowInviteForm(false)} />
                 </View>
               </View>
-            </SoftCard>
+            </Panel>
           )}
 
           {showForm && (
-            <SoftCard style={styles.form}>
+            <Panel style={styles.form}>
               <Text style={styles.formTitle}>Nouvel employé</Text>
               <Input placeholder="Prénom *" value={form.first_name} onChangeText={(v) => setForm({ ...form, first_name: v })} />
               <Input placeholder="Nom *" value={form.last_name} onChangeText={(v) => setForm({ ...form, last_name: v })} />
@@ -305,17 +318,19 @@ export default function EmployeesScreen() {
                   <SecondaryButton label="Annuler" onPress={() => setShowForm(false)} />
                 </View>
               </View>
-            </SoftCard>
+            </Panel>
           )}
 
           {loading ? (
             <Loader />
           ) : filtered.length === 0 ? (
-            <Text style={styles.empty}>Aucun employé pour ce filtre.</Text>
+            <Panel>
+              <PremiumEmpty icon="people" title="Aucun employé" text="Aucun employé ne correspond à ce filtre." />
+            </Panel>
           ) : (
             filtered.map((e) => (
               <Pressable key={e.id} onPress={() => router.push(`/employee/${e.id}`)}>
-                <Card style={styles.card}>
+                <Panel style={styles.card}>
                   <View style={styles.avatar}>
                     <Text style={styles.avatarText}>{e.first_name[0]}{e.last_name[0]}</Text>
                   </View>
@@ -324,11 +339,8 @@ export default function EmployeesScreen() {
                     <Text style={styles.meta}>{ROLE_LABELS[e.role] || e.role} · {e.email}</Text>
                     <Text style={styles.meta}>{e.missions_completed ?? 0} mission(s)</Text>
                   </View>
-                  <View style={[styles.badge, e.is_active ? styles.active : styles.inactive]}>
-                    <Text style={styles.badgeText}>{e.is_active ? 'Actif' : 'Inactif'}</Text>
-                  </View>
-                  <Text style={styles.chevron}>›</Text>
-                </Card>
+                  <StatusPill label={e.is_active ? 'Actif' : 'Inactif'} tone={e.is_active ? 'success' : 'neutral'} />
+                </Panel>
               </Pressable>
             ))
           )}
@@ -347,10 +359,12 @@ export default function EmployeesScreen() {
               <Text style={styles.link}>Publier un appel à candidature →</Text>
             </Pressable>
             {pendingInvites.length === 0 ? (
-              <Text style={styles.empty}>Aucune invitation en attente.</Text>
+              <Panel>
+                <PremiumEmpty icon="mail-open" title="Aucune invitation" text="Les invitations en attente apparaîtront ici." />
+              </Panel>
             ) : (
               pendingInvites.map((inv) => (
-                <Card key={inv.id} style={styles.assignCard}>
+                <Panel key={inv.id} style={styles.assignCard}>
                   <Text style={styles.name}>{inv.email}</Text>
                   <Text style={styles.meta}>
                     {ROLE_LABELS[inv.role] || inv.role}
@@ -367,7 +381,7 @@ export default function EmployeesScreen() {
                       <SecondaryButton label="Annuler l’invitation" onPress={() => cancelInvite(inv.id)} />
                     </View>
                   </View>
-                </Card>
+                </Panel>
               ))
             )}
           </>
@@ -378,11 +392,13 @@ export default function EmployeesScreen() {
         loading ? (
           <Loader />
         ) : assignments.length === 0 ? (
-          <Text style={styles.empty}>Aucune affectation pour le moment.</Text>
+          <Panel>
+            <PremiumEmpty icon="clipboard" title="Aucune affectation" text="Les missions confiées à l’équipe apparaîtront ici." />
+          </Panel>
         ) : (
           assignments.map((a) => (
             <Pressable key={a.id} onPress={() => a.mission && router.push(`/mission/${a.mission}`)}>
-              <Card style={styles.assignCard}>
+              <Panel style={styles.assignCard}>
                 <Text style={styles.name}>{a.mission_title || 'Mission'}</Text>
                 <Text style={styles.meta}>Employé : {a.employee_name || '—'}</Text>
                 <Text style={styles.meta}>
@@ -390,7 +406,7 @@ export default function EmployeesScreen() {
                   {a.assigned_at ? ` · ${new Date(a.assigned_at).toLocaleString('fr-FR')}` : ''}
                 </Text>
                 <Text style={styles.link}>Voir la mission ›</Text>
-              </Card>
+              </Panel>
             </Pressable>
           ))
         )
@@ -400,19 +416,7 @@ export default function EmployeesScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md },
-  filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  filterChipActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight },
-  filterText: { fontSize: 13, fontWeight: '600', color: colors.text },
-  filterTextActive: { color: colors.primary },
+  headerActions: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: spacing.sm },
   form: { marginBottom: spacing.md, gap: spacing.sm },
   formTitle: { fontWeight: '700', fontSize: 16, color: colors.text, marginBottom: 4 },
   hint: { fontSize: 12, color: colors.textMuted, marginBottom: 4 },
@@ -428,7 +432,6 @@ const styles = StyleSheet.create({
   roleText: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
   roleTextActive: { color: colors.primary },
   formActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  empty: { textAlign: 'center', color: colors.textMuted, paddingVertical: spacing.xl },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.sm },
   assignCard: { marginBottom: spacing.sm },
   avatar: {
@@ -438,10 +441,5 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.primary, fontWeight: '800' },
   name: { fontWeight: '700', color: colors.text, fontSize: 15 },
   meta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  active: { backgroundColor: '#d1fae5' },
-  inactive: { backgroundColor: '#f3f4f6' },
-  badgeText: { fontSize: 11, fontWeight: '700', color: colors.text },
-  chevron: { fontSize: 22, color: colors.textMuted, fontWeight: '300' },
   link: { color: colors.primary, fontWeight: '700', marginTop: 8, fontSize: 13 },
 });

@@ -13,7 +13,6 @@ import { getMyMissions, solicitEnterprise, solicitProvider } from '../src/api/mi
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { AppLayout } from '../src/components/layout/AppLayout';
 import { Ionicons } from '@expo/vector-icons';
-import { PageHeader } from '../src/components/widgets';
 import { Loader } from '../src/components/ui';
 import {
   Avatar,
@@ -24,10 +23,12 @@ import {
   ListRow,
   MissionThumb,
   Panel,
+  ScreenIntro,
   SearchField,
   SoftButton,
 } from '../src/components/premium';
 import { formatXOF } from '../src/constants/africa';
+import { skillLabel } from '../src/constants/profileFields';
 import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
 import type { Mission } from '../src/types';
@@ -133,7 +134,8 @@ export default function ProvidersScreen() {
 
   return (
     <AppLayout refreshing={refreshing} onRefresh={refresh}>
-      <PageHeader
+      <ScreenIntro
+        eyebrow={activeRole === 'enterprise' ? 'Missions' : 'Prestataires'}
         title="Attribuer une mission"
         subtitle="Proposez directement une mission financée à un prestataire ou à une entreprise."
         action={
@@ -226,7 +228,7 @@ export default function ProvidersScreen() {
                   {(p.skills || []).length > 0 ? (
                     <View style={styles.skills}>
                       {p.skills.slice(0, 3).map((s) => (
-                        <View key={s} style={styles.skill}><Text style={styles.skillText} numberOfLines={1}>{s}</Text></View>
+                        <View key={s} style={styles.skill}><Text style={styles.skillText} numberOfLines={1}>{skillLabel(s)}</Text></View>
                       ))}
                     </View>
                   ) : null}

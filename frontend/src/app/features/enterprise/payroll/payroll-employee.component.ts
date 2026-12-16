@@ -20,22 +20,25 @@ type DetailTab = 'stats' | 'earnings' | 'payments' | 'missions';
     MatButtonModule, MatIconModule, MatProgressSpinnerModule,
   ],
   template: `
-    <div class="page">
-      <header class="page-header">
+    <div class="bt-page">
+      <header class="bt-page-head">
         <div>
           <a class="back" routerLink="/enterprise/payroll"><mat-icon>arrow_back</mat-icon> Retour aux salaires</a>
+          <span class="bt-eyebrow">Paie</span>
           <ng-container *ngIf="detail">
             <h1>{{ detail.employee.first_name }} {{ detail.employee.last_name }}</h1>
-            <p class="sub">
+            <p>
               {{ detail.employee.position || 'Agent' }} ·
               coef. {{ detail.employee.pay_weight }} ·
               {{ detail.employee.is_active ? 'Actif' : 'Inactif' }}
             </p>
           </ng-container>
         </div>
-        <button type="button" class="bt-btn" (click)="load()" [disabled]="loading">
-          <mat-icon>refresh</mat-icon> Actualiser
-        </button>
+        <div class="bt-page-head__actions">
+          <button type="button" class="bt-btn" (click)="load()" [disabled]="loading">
+            <mat-icon>refresh</mat-icon> Actualiser
+          </button>
+        </div>
       </header>
 
       <div class="loading" *ngIf="loading"><mat-spinner diameter="36"></mat-spinner></div>
@@ -148,19 +151,13 @@ type DetailTab = 'stats' | 'earnings' | 'payments' | 'missions';
     </div>
   `,
   styles: [`
-    .page { max-width: 960px; margin: 0 auto; padding: 0 0 56px; color: #101828; }
-    .page-header {
-      display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
-      flex-wrap: wrap; margin-bottom: 20px;
-    }
+    .bt-page { gap: 16px; padding-bottom: 56px; color: #101828; }
     .back {
       display: inline-flex; align-items: center; gap: 4px; color: #5B6475; text-decoration: none;
       font-size: 13px; font-weight: 600; margin-bottom: 8px;
       mat-icon { font-size: 18px; width: 18px; height: 18px; }
     }
-    h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-    .sub, .meta { color: #5B6475; font-size: 13px; }
-    .sub { margin: 0; font-size: 14px; }
+    .meta { color: #5B6475; font-size: 13px; }
     .loading { display: flex; justify-content: center; padding: 48px; }
     .error { color: #B42318; }
 

@@ -24,7 +24,14 @@ import { environment } from '../../../../environments/environment';
     ProfileOnboardingBarComponent, KycVerificationComponent, TwoFactorSettingsComponent,
   ],
   template: `
-    <div class="profile-container" *ngIf="user" [class.has-onboarding-bar]="showOnboarding">
+    <div class="bt-page profile-container" *ngIf="user" [class.has-onboarding-bar]="showOnboarding">
+      <header class="bt-page-head">
+        <div>
+          <span class="bt-eyebrow">Compte</span>
+          <h1>Profil entreprise</h1>
+          <p>Identité, documents et paramètres de votre organisation.</p>
+        </div>
+      </header>
 
       <div class="profile-header">
         <div class="avatar-section">
@@ -175,7 +182,7 @@ import { environment } from '../../../../environments/environment';
     </div>
   `,
   styles: [`
-    .profile-container { padding: 24px; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .profile-container { max-width: 960px; gap: 20px; }
     .profile-container.has-onboarding-bar { padding-bottom: 100px; }
     @media (max-width: 600px) {
       .profile-container.has-onboarding-bar { padding-bottom: 160px; }
