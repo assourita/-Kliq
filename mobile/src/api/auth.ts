@@ -97,6 +97,17 @@ export async function switchRole(role: AppRole): Promise<User> {
 }
 
 export async function logout(): Promise<void> {
+  try {
+    const refresh = await AsyncStorage.getItem('refresh_token');
+    if (refresh) {
+      await apiRequest('/auth/logout/', {
+        method: 'POST',
+        body: JSON.stringify({ refresh }),
+      });
+    }
+  } catch {
+    /* session locale nettoyée même si l’API échoue */
+  }
   await clearTokens();
   await AsyncStorage.multiRemove([USER_KEY, ROLE_KEY]);
   invalidateCache();

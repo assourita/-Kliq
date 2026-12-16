@@ -69,15 +69,7 @@
           "color": "#2F6BFF"
         }
       ],
-      "@react-native-community/datetimepicker",
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ]
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "router": {},

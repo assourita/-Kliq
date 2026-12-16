@@ -3,7 +3,7 @@ import logging
 
 from django.utils import timezone
 from rest_framework import serializers, status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -128,3 +128,25 @@ class BlockTaskTokenObtainPairView(TokenObtainPairView):
             raise
         record_successful_login(serializer.user, request)
         return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+
+class LogoutView(APIView):
+    """Invalide le refresh token (blacklist JWT)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refresh = (request.data.get('refresh') or '').strip()
+        if not refresh:
+            return Response(
+                {'detail': 'Le refresh token est requis.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            token = RefreshToken(refresh)
+            token.blacklist()
+        except Exception:
+            return Response(
+                {'detail': 'Refresh token invalide ou déjà révoqué.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({'detail': 'Déconnexion réussie.'}, status=status.HTTP_200_OK)

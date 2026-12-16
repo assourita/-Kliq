@@ -57,15 +57,33 @@ python manage.py expire_commercials --dry-run
 
 KPIs : catalogue actif, offres ouvertes/acceptées, négociations, accords, cautions, commissions ledger.
 
+## Auth JWT (blacklist)
+
+- App `rest_framework_simplejwt.token_blacklist` activée.
+- Logout : `POST /api/auth/logout/` avec `{ "refresh": "..." }` (Bearer access).
+- Après deploy : `python manage.py migrate` (tables blacklist).
+
+## Celery sur Render
+
+Le blueprint `render.yaml` (repo `blocktask3.0`) inclut :
+
+- `blocktask-celery-worker` → `celery -A config worker`
+- `blocktask-celery-beat` → `celery -A config beat`
+
+Copier le **même** `DJANGO_SECRET_KEY` que le web service. Plan free = sleep possible ; prod réelle = always-on.
+
 ## Déploiement checklist
 
-1. `DEBUG=false` + `DJANGO_SECRET_KEY` fort
-2. PostgreSQL + Redis (Channels / Celery)
+1. `DEBUG=false` + `DJANGO_SECRET_KEY` fort (identique web + workers)
+2. PostgreSQL + Redis (Channels / Celery / CACHES)
 3. `CORS_ALLOWED_ORIGINS` / `FRONTEND_URL`
 4. Mobile Money : `MOBILE_MONEY_SANDBOX=false` seulement avec clés réelles
 5. Contrats Sepolia + relayer si escrow on-chain
 6. Email (Resend recommandé sur Render)
-7. Vérifier `/api/config/health/` et `/api/config/ready/`
+7. R2/S3 (`AWS_*`) pour KYC/preuves
+8. Vérifier `/api/config/health/` et `/api/config/ready/`
+9. Workers Celery démarrés + logs OK
+10. Android release sans cleartext (HTTPS API)
 
 ## Tests
 

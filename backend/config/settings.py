@@ -35,6 +35,7 @@ DJANGO_APPS = [
 THIRD_PARTY_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'channels',
     'django_filters',
@@ -311,6 +312,30 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
+
+# Cache : Redis en prod multi-worker (OTP/KYC/throttles) ; LocMem en DEBUG local
+# Forcer Redis en local : USE_REDIS_CACHE=true + Redis démarré
+_redis_url = (os.getenv('REDIS_URL') or '').strip()
+_use_redis_cache_default = 'false' if DEBUG else 'true'
+_use_redis_cache = bool(_redis_url) and os.getenv(
+    'USE_REDIS_CACHE', _use_redis_cache_default
+).lower() in ('1', 'true', 'yes')
+if _use_redis_cache:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _redis_url,
+            'KEY_PREFIX': 'blocktask',
+            'TIMEOUT': 300,
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'blocktask-local',
+        }
+    }
 
 # Blockchain Configuration
 BLOCKCHAIN_CONFIG = {

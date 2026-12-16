@@ -1,19 +1,19 @@
-# Render Blueprint — BlockTask (offre gratuite)
-# dashboard.render.com → New → Blueprint → dépôt assourita/blocktask2.0
+# Render Blueprint — BlockTask
+# dashboard.render.com → New → Blueprint → dépôt assourita/blocktask3.0
 #
 # Après la création, renseigner dans le service blocktask-backend :
 #   - FRONTEND_URL                (URL du site web, ex. https://blocktask-frontend.onrender.com)
 #   - RESEND_API_KEY              (envoi des e-mails ; le SMTP Gmail est bloqué sur Render)
 #   - GOOGLE_CLIENT_ID            (si connexion Google)
 #   - ETHEREUM_RPC_URL, *_CONTRACT_ADDRESS, BLOCKCHAIN_RELAYER_*  (optionnel, Sepolia)
-#   - AWS_* (Cloudflare R2)       (optionnel : sinon les fichiers envoyés sont perdus à chaque redéploiement)
+#   - AWS_* (Cloudflare R2)       (recommandé en prod : sinon fichiers KYC/preuves perdus au redeploy)
 #
 # Offre gratuite : le backend s'endort après 15 min sans requête (réveil ~1 min)
 # et la base PostgreSQL gratuite expire 30 jours après sa création.
+# Workers Celery : passer en plan payant pour une prod stable.
 
 services:
-  # ── Redis / Key Value (temps réel : chat, suivi GPS) ───────────
-  # Accès interne uniquement (aucune IP externe autorisée)
+  # ── Redis / Key Value (temps réel + Celery) ────────────────────
   - type: keyvalue
     name: blocktask-redis
     plan: free
@@ -25,7 +25,7 @@ services:
   - type: web
     name: blocktask-backend
     runtime: docker
-    repo: https://github.com/assourita/blocktask2.0
+    repo: https://github.com/assourita/blocktask3.0
     branch: main
     region: frankfurt
     plan: free
@@ -57,6 +57,8 @@ services:
           type: keyvalue
           property: connectionString
       - key: USE_REDIS_CHANNELS
+        value: "true"
+      - key: USE_REDIS_CACHE
         value: "true"
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         value: "^https://blocktask-frontend(-[a-z0-9]+)?\\.onrender\\.com$"
@@ -105,11 +107,111 @@ services:
       - key: AWS_S3_CUSTOM_DOMAIN
         sync: false
 
-  # ── Site web Angular (site statique, gratuit) ──────────────────
+  # ── Celery worker (expiration missions / offres, tâches async) ─
+  - type: worker
+    name: blocktask-celery-worker
+    runtime: docker
+    repo: https://github.com/assourita/blocktask3.0
+    branch: main
+    region: frankfurt
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerCommand: celery -A config worker -l info --concurrency=2
+    envVars:
+      - key: DEBUG
+        value: "false"
+      # Copier la même valeur que blocktask-backend (dashboard Render)
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blocktask-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: blocktask-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          name: blocktask-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          name: blocktask-redis
+          type: keyvalue
+          property: connectionString
+      - key: MOBILE_MONEY_SANDBOX
+        value: "true"
+      - key: CHAIN_ID
+        value: "11155111"
+      - key: ETHEREUM_RPC_URL
+        sync: false
+      - key: ESCROW_CONTRACT_ADDRESS
+        sync: false
+      - key: REPUTATION_CONTRACT_ADDRESS
+        sync: false
+      - key: LITIGATION_CONTRACT_ADDRESS
+        sync: false
+      - key: BLOCKCHAIN_RELAYER_PRIVATE_KEY
+        sync: false
+      - key: BLOCKCHAIN_RELAYER_ADDRESS
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_S3_CUSTOM_DOMAIN
+        sync: false
+
+  # ── Celery beat (planificateur) ────────────────────────────────
+  - type: worker
+    name: blocktask-celery-beat
+    runtime: docker
+    repo: https://github.com/assourita/blocktask3.0
+    branch: main
+    region: frankfurt
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    dockerCommand: celery -A config beat -l info
+    envVars:
+      - key: DEBUG
+        value: "false"
+      # Copier la même valeur que blocktask-backend (dashboard Render)
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blocktask-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: blocktask-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          name: blocktask-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          name: blocktask-redis
+          type: keyvalue
+          property: connectionString
+
+  # ── Site web Angular (site statique) ───────────────────────────
   - type: web
     name: blocktask-frontend
     runtime: static
-    repo: https://github.com/assourita/blocktask2.0
+    repo: https://github.com/assourita/blocktask3.0
     branch: main
     rootDir: frontend
     buildCommand: >-
@@ -125,11 +227,10 @@ services:
         destination: /index.html
     envVars:
       - key: BACKEND_HOST
-        sync: false            # adresse publique du backend, sans https:// (ex. blocktask-backend-xxxx.onrender.com)
+        sync: false
       - key: NODE_VERSION
         value: "20"
 
-# ── PostgreSQL (gratuit, 30 jours) ─────────────────────────────
 databases:
   - name: blocktask-db
     databaseName: blocktask

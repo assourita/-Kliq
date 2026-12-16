@@ -159,6 +159,15 @@ export class AuthService {
   }
 
   logout(): void {
+    const refresh = localStorage.getItem('refresh_token');
+    const access = localStorage.getItem('access_token');
+    if (refresh && access) {
+      this.http
+        .post(`${this.apiUrl}/auth/logout/`, { refresh }, {
+          headers: { Authorization: `Bearer ${access}` },
+        })
+        .subscribe({ error: () => undefined });
+    }
     this.clearSession({ redirectToLogin: true });
   }
   
