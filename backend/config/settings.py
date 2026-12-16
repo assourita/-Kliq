@@ -373,7 +373,7 @@ elif DEBUG:
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:4200')
-REQUIRE_EMAIL_VERIFICATION = os.getenv('REQUIRE_EMAIL_VERIFICATION', 'True').lower() == 'true'
+REQUIRE_EMAIL_VERIFICATION = os.getenv('REQUIRE_EMAIL_VERIFICATION', 'False').lower() == 'true'
 
 # Google OAuth (Console Google Cloud → Identifiants OAuth 2.0 → Client Web)
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
