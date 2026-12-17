@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
+import { Router, NavigationEnd, NavigationError } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -139,10 +139,29 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     this.updateChrome(this.router.url);
     this.router.events
+      .pipe(filter((event): event is NavigationError => event instanceof NavigationError))
+      .subscribe((event) => this.recoverFromStaleBundle(event));
+    this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
         this.updateChrome(event.urlAfterRedirects || event.url);
       });
+  }
+
+  /**
+   * Après un nouveau déploiement, les anciens fichiers JS (pages chargées à la demande)
+   * n'existent plus : un onglet resté ouvert ne peut plus naviguer. On recharge alors
+   * la page cible une seule fois pour récupérer la nouvelle version.
+   */
+  private recoverFromStaleBundle(event: NavigationError): void {
+    const message = String(event.error?.message || event.error || '');
+    const isChunkError = /Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk [\w-]+ failed|error loading dynamically imported module/i.test(message);
+    if (!isChunkError) return;
+    const key = 'bt_chunk_reload';
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last < 15000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    window.location.assign(event.url || '/');
   }
 
   private updateChrome(url: string): void {

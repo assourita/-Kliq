@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LandingService, LandingEnterprise } from '../../../core/services/landing.service';
+import { mediaUrl } from '../../../core/utils/media-url';
 import {
   EnterpriseProfileDialogComponent,
   EnterpriseProfileDialogData,
@@ -58,8 +59,8 @@ export interface EnterprisesListDialogData {
           *ngFor="let e of filtered"
           (click)="openProfile(e)">
           <div class="dlg__logo">
-            <img *ngIf="e.logo" [src]="e.logo" [alt]="e.company_name" />
-            <mat-icon *ngIf="!e.logo">business</mat-icon>
+            <img *ngIf="logo(e) as src" [src]="src" [alt]="e.company_name" />
+            <mat-icon *ngIf="!logo(e)">business</mat-icon>
           </div>
           <div class="dlg__info">
             <strong>
@@ -256,6 +257,15 @@ export interface EnterprisesListDialogData {
       padding: 24px;
       margin: 0;
     }
+    /* Finitions des lignes de liste */
+    .dlg__row { position: relative; }
+    .dlg__row:hover { background: linear-gradient(90deg, rgba(47, 107, 255, 0.04), #fff 60%); }
+    .dlg__chev { transition: transform 0.18s, color 0.18s; }
+    .dlg__row:hover .dlg__chev { transform: translateX(3px); color: #2F6BFF; }
+    .dlg__avatar, .dlg__logo { box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(47, 107, 255, 0.18); }
+    .dlg__meta mat-icon { color: #F79009 !important; }
+    .dlg__list::-webkit-scrollbar { width: 8px; }
+    .dlg__list::-webkit-scrollbar-thumb { background: #dbe3f3; border-radius: 8px; }
   `]
 })
 export class EnterprisesListDialogComponent implements OnInit {
@@ -306,5 +316,9 @@ export class EnterprisesListDialogComponent implements OnInit {
 
   close(): void {
     this.dialogRef.close();
+  }
+
+  logo(e: LandingEnterprise): string | null {
+    return mediaUrl(e.logo);
   }
 }

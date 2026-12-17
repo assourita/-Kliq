@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { LandingService, LandingProvider } from '../../../core/services/landing.service';
+import { mediaUrl } from '../../../core/utils/media-url';
 import {
   ProviderProfileDialogComponent,
   ProviderProfileDialogData,
@@ -58,8 +59,8 @@ export interface ProvidersListDialogData {
           *ngFor="let p of filtered; let i = index"
           (click)="openProfile(p, i)">
           <div class="dlg__avatar" [style.background]="gradient(i)">
-            <img *ngIf="p.profile_picture" [src]="p.profile_picture" [alt]="name(p)" />
-            <span *ngIf="!p.profile_picture">{{ initial(p) }}</span>
+            <img *ngIf="photo(p) as src" [src]="src" [alt]="name(p)" />
+            <span *ngIf="!photo(p)">{{ initial(p) }}</span>
           </div>
           <div class="dlg__info">
             <strong>
@@ -272,6 +273,15 @@ export interface ProvidersListDialogData {
       padding: 24px;
       margin: 0;
     }
+    /* Finitions des lignes de liste */
+    .dlg__row { position: relative; }
+    .dlg__row:hover { background: linear-gradient(90deg, rgba(47, 107, 255, 0.04), #fff 60%); }
+    .dlg__chev { transition: transform 0.18s, color 0.18s; }
+    .dlg__row:hover .dlg__chev { transform: translateX(3px); color: #2F6BFF; }
+    .dlg__avatar, .dlg__logo { box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(47, 107, 255, 0.18); }
+    .dlg__meta mat-icon { color: #F79009 !important; }
+    .dlg__list::-webkit-scrollbar { width: 8px; }
+    .dlg__list::-webkit-scrollbar-thumb { background: #dbe3f3; border-radius: 8px; }
   `]
 })
 export class ProvidersListDialogComponent implements OnInit {
@@ -353,5 +363,9 @@ export class ProvidersListDialogComponent implements OnInit {
 
   close(): void {
     this.dialogRef.close();
+  }
+
+  photo(p: LandingProvider): string | null {
+    return mediaUrl(p.profile_picture);
   }
 }

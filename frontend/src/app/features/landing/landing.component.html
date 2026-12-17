@@ -1,0 +1,463 @@
+<div class="lp">
+  <header class="lp-nav" [class.is-scrolled]="isScrolled" [class.is-open]="menuOpen">
+    <div class="lp-wrap lp-nav__inner">
+      <a class="lp-brand" routerLink="/" aria-label="BlockTask — accueil">
+        <bt-brand-mark [size]="34"></bt-brand-mark>
+        <span>BlockTask</span>
+      </a>
+
+      <nav class="lp-nav__links" aria-label="Navigation principale">
+        <a href="/#services" (click)="scrollToSection('services', $event)">Services</a>
+        <a href="/#missions" (click)="scrollToSection('missions', $event)">Missions</a>
+        <a href="/#how-it-works" (click)="scrollToSection('how-it-works', $event)">Comment ça marche</a>
+        <a href="/#taskers" (click)="scrollToSection('taskers', $event)">Prestataires</a>
+        <a routerLink="/help">Aide</a>
+      </nav>
+
+      <div class="lp-nav__actions">
+        <ng-container *ngIf="currentUser$ | async as user; else guestAuth">
+          <div class="lp-dd" [class.open]="profileOpen">
+            <button type="button" class="lp-avatar" (click)="toggleProfile($event)" [attr.aria-label]="'Profil ' + user.first_name">
+              <img *ngIf="avatarUrl(user.profile_picture); else landingInitials"
+                   [src]="avatarUrl(user.profile_picture)"
+                   [alt]="user.first_name"
+                   (error)="onAvatarImageError(user)" />
+              <ng-template #landingInitials>
+                <span>{{ ((user.first_name[0] || '') + (user.last_name[0] || '')) | uppercase }}</span>
+              </ng-template>
+            </button>
+            <div class="lp-dd__panel" *ngIf="profileOpen" (click)="$event.stopPropagation()">
+              <div class="lp-dd__user">
+                <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+                <span>{{ user.email }}</span>
+                <em>Espace {{ roleLabel(user) }}</em>
+              </div>
+              <button type="button" class="lp-dd__item" (click)="goToMySpace(); closeNavDropdowns()">
+                <mat-icon>dashboard</mat-icon><span>Mon espace</span>
+              </button>
+              <a class="lp-dd__item" [routerLink]="['/', spaceOf(user), 'profile']" (click)="closeNavDropdowns()">
+                <mat-icon>manage_accounts</mat-icon><span>Mon profil</span>
+              </a>
+              <button type="button" class="lp-dd__item is-danger" (click)="logout(); closeNavDropdowns()">
+                <mat-icon>logout</mat-icon><span>Déconnexion</span>
+              </button>
+            </div>
+          </div>
+        </ng-container>
+        <ng-template #guestAuth>
+          <a class="lp-nav__login" routerLink="/login">Connexion</a>
+          <a class="lp-btn lp-btn--blue lp-btn--sm" routerLink="/register">Inscription</a>
+        </ng-template>
+        <button type="button" class="lp-burger" (click)="toggleMenu($event)" [attr.aria-expanded]="menuOpen" aria-label="Ouvrir le menu">
+          <mat-icon>{{ menuOpen ? 'close' : 'menu' }}</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="lp-drawer" *ngIf="menuOpen" (click)="$event.stopPropagation()">
+      <a href="/#services" (click)="scrollToSection('services', $event)">Services</a>
+      <a href="/#missions" (click)="scrollToSection('missions', $event)">Missions</a>
+      <a href="/#how-it-works" (click)="scrollToSection('how-it-works', $event)">Comment ça marche</a>
+      <a href="/#taskers" (click)="scrollToSection('taskers', $event)">Prestataires</a>
+      <a href="/#enterprises" (click)="scrollToSection('enterprises', $event)">Entreprises</a>
+      <a routerLink="/help" (click)="closeNavDropdowns()">Centre d’aide</a>
+      <a *ngIf="!(currentUser$ | async)" routerLink="/login" (click)="closeNavDropdowns()">Connexion</a>
+    </div>
+  </header>
+
+  <section class="lp-hero">
+    <div class="lp-wrap lp-hero__grid">
+      <div class="lp-hero__copy">
+        <p class="lp-kicker">
+          <span class="lp-dot"></span>
+          Missions locales au Mali · paiement protégé
+        </p>
+        <h1>
+          <span>Les bonnes missions.</span>
+          <span>Les bonnes personnes.</span>
+          <em>En toute confiance.</em>
+        </h1>
+        <p class="lp-lead">
+          Publiez un besoin, choisissez un prestataire vérifié, suivez l’intervention.
+          L’argent reste bloqué jusqu’à votre validation.
+        </p>
+
+        <form class="lp-search" (submit)="$event.preventDefault(); onSearch()" role="search">
+          <label class="lp-search__field">
+            <mat-icon>search</mat-icon>
+            <input type="text" name="q" [(ngModel)]="searchQuery" placeholder="Réparation, ménage, livraison…" aria-label="Rechercher un service" />
+          </label>
+          <button type="submit" class="lp-btn lp-btn--blue">Rechercher</button>
+        </form>
+
+        <div class="lp-hero__cta">
+          <a class="lp-btn lp-btn--blue lp-btn--lg" routerLink="/register" [queryParams]="{ type: 'client' }">
+            <mat-icon>add</mat-icon>
+            Publier une mission
+          </a>
+          <a class="lp-textlink" href="/#missions" (click)="scrollToSection('missions', $event)">Trouver une mission</a>
+        </div>
+
+        <ul class="lp-hero__chips">
+          <li><mat-icon>verified_user</mat-icon> Prestataires vérifiés</li>
+          <li><mat-icon>lock</mat-icon> Paiement en escrow</li>
+        </ul>
+      </div>
+
+      <div class="lp-hero__visual">
+        <img
+          src="assets/images/landing/scene-home.jpg"
+          alt="Une intervention à domicile, suivie et sécurisée sur BlockTask"
+          width="1152"
+          height="864"
+          fetchpriority="high"
+        />
+        <div class="lp-float lp-float--top">
+          <mat-icon>verified</mat-icon>
+          <div>
+            <strong>Profil vérifié</strong>
+            <span>Identité contrôlée avant intervention</span>
+          </div>
+        </div>
+        <div class="lp-float lp-float--bottom">
+          <span class="lp-float__icon"><mat-icon>lock</mat-icon></span>
+          <div>
+            <strong>Paiement protégé</strong>
+            <span>Les fonds sont libérés après validation</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-trust" aria-label="Garanties">
+    <div class="lp-wrap lp-trust__grid">
+      <div class="lp-trust__intro">
+        <p class="lp-kicker lp-kicker--plain">Pourquoi BlockTask</p>
+        <h2>Conçu pour sécuriser chaque collaboration.</h2>
+        <p>Chaque mission suit les mêmes règles : identité, suivi et paiement encadré, du premier contact jusqu’à la clôture.</p>
+      </div>
+      <article>
+        <span class="lp-ico"><mat-icon>verified_user</mat-icon></span>
+        <h3>Prestataires vérifiés</h3>
+        <p>Identité et profil contrôlés avant de pouvoir intervenir.</p>
+      </article>
+      <article>
+        <span class="lp-ico"><mat-icon>account_balance_wallet</mat-icon></span>
+        <h3>Paiement en escrow</h3>
+        <p>Le client finance la mission, les fonds restent bloqués.</p>
+      </article>
+      <article>
+        <span class="lp-ico"><mat-icon>near_me</mat-icon></span>
+        <h3>Suivi de mission</h3>
+        <p>Étapes, preuves et notifications jusqu’à la validation.</p>
+      </article>
+    </div>
+    <div class="lp-wrap lp-stats" *ngIf="stats">
+      <div><strong>{{ stats.total_providers | number }}</strong><span>Prestataires</span></div>
+      <div><strong>{{ stats.completed_missions | number }}</strong><span>Missions réalisées</span></div>
+      <div><strong>{{ stats.total_enterprises | number }}</strong><span>Entreprises</span></div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="lp-section">
+    <div class="lp-wrap">
+      <div class="lp-head">
+        <div>
+          <p class="lp-kicker lp-kicker--plain">Fonctionnement</p>
+          <h2>Comment ça marche ?</h2>
+        </div>
+        <p>Un parcours simple, avec le paiement protégé à chaque étape.</p>
+      </div>
+      <ol class="lp-steps">
+        <li *ngFor="let step of howSteps; let i = index">
+          <span class="lp-steps__num">{{ i + 1 }}</span>
+          <div>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.text }}</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="lp-roles">
+    <div class="lp-wrap lp-roles__grid">
+      <article class="lp-role">
+        <p class="lp-kicker lp-kicker--plain">Vous avez un besoin</p>
+        <h2>Confiez vos missions à des prestataires suivis.</h2>
+        <ul>
+          <li *ngFor="let item of clientBenefits"><mat-icon>check_circle</mat-icon>{{ item }}</li>
+        </ul>
+        <a class="lp-btn lp-btn--blue" routerLink="/register" [queryParams]="{ type: 'client' }">Publier une mission</a>
+      </article>
+      <article class="lp-role lp-role--dark">
+        <p class="lp-pill">Espace prestataire</p>
+        <h2>Développez votre activité avec des missions financées.</h2>
+        <ul>
+          <li *ngFor="let item of providerBenefits"><mat-icon>check_circle</mat-icon>{{ item }}</li>
+        </ul>
+        <a class="lp-btn lp-btn--blue" routerLink="/register" [queryParams]="{ type: 'provider' }">Devenir prestataire</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="services" class="lp-section lp-section--soft">
+    <div class="lp-wrap">
+      <div class="lp-head">
+        <div>
+          <p class="lp-kicker lp-kicker--plain">Services</p>
+          <h2>Un prestataire pour chaque besoin</h2>
+        </div>
+        <p>Choisissez une catégorie pour voir les règles, les missions ouvertes et les profils disponibles.</p>
+      </div>
+      <div class="lp-services" *ngIf="!loading; else loadingBlock">
+        <button type="button" class="lp-service" *ngFor="let service of categories; let i = index" (click)="openServiceDetails(service, i)">
+          <span class="lp-service__visual" [style.background]="catBg(service)">
+            <img *ngIf="catImage(service) as img" [src]="img" [alt]="" loading="lazy" />
+            <mat-icon *ngIf="!catImage(service)">{{ catIcon(service) }}</mat-icon>
+          </span>
+          <span class="lp-service__text">
+            <strong>{{ service.name }}</strong>
+            <small>
+              <span><mat-icon>person</mat-icon>{{ service.provider_count }}</span>
+              <span [class.is-live]="service.open_mission_count > 0"><mat-icon>bolt</mat-icon>{{ service.open_mission_count }} mission{{ service.open_mission_count > 1 ? 's' : '' }}</span>
+            </small>
+          </span>
+          <mat-icon class="lp-service__go">arrow_forward</mat-icon>
+        </button>
+        <p class="lp-empty" *ngIf="!categories.length">Aucune catégorie active pour le moment.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="missions" class="lp-section">
+    <div class="lp-wrap">
+      <div class="lp-head">
+        <div>
+          <p class="lp-kicker lp-kicker--plain">À proximité</p>
+          <h2>{{ activeQuery ? 'Résultats pour « ' + activeQuery + ' »' : 'Missions populaires' }}</h2>
+        </div>
+        <a class="lp-textlink" href="/#services" (click)="scrollToSection('services', $event)">Voir tous les services</a>
+      </div>
+
+      <div class="lp-cards" *ngIf="!loading && (missions.length || categories.length)">
+        <article class="lp-card" *ngFor="let mission of missions">
+          <div class="lp-card__media" [style.background]="missionBg(mission)">
+            <img *ngIf="missionImage(mission) as mimg" [src]="mimg" [alt]="" loading="lazy" />
+            <mat-icon *ngIf="!missionImage(mission)">{{ missionIcon(mission) }}</mat-icon>
+            <span class="lp-card__chip">{{ mission.category_name || 'Mission' }}</span>
+            <span class="lp-card__price">{{ mission.budget | number:'1.0-0' }} {{ mission.currency }}</span>
+          </div>
+          <div class="lp-card__body">
+            <p class="lp-card__meta"><span class="lp-status"><mat-icon>lock</mat-icon>Financée</span></p>
+            <h3>{{ mission.title }}</h3>
+            <p class="lp-card__place"><mat-icon>place</mat-icon>{{ mission.pickup_address || 'Lieu communiqué après acceptation' }}</p>
+            <div class="lp-card__foot">
+              <span><mat-icon>group</mat-icon>{{ mission.application_count }} candidature{{ mission.application_count > 1 ? 's' : '' }}</span>
+              <button type="button" class="lp-go" (click)="viewMission(mission)">Voir la mission <mat-icon>arrow_forward</mat-icon></button>
+            </div>
+          </div>
+        </article>
+        <article class="lp-card" *ngFor="let service of showcaseCategories; let i = index">
+          <div class="lp-card__media" [style.background]="catBg(service)">
+            <img *ngIf="catImage(service) as img" [src]="img" [alt]="" loading="lazy" />
+            <mat-icon *ngIf="!catImage(service)">{{ catIcon(service) }}</mat-icon>
+            <span class="lp-card__chip"><mat-icon>{{ catIcon(service) }}</mat-icon>Service</span>
+          </div>
+          <div class="lp-card__body">
+            <h3>{{ service.name }}</h3>
+            <p class="lp-card__desc">{{ service.description || 'Des prestataires peuvent intervenir sur ce type de besoin.' }}</p>
+            <div class="lp-card__foot">
+              <span><mat-icon>person</mat-icon>{{ service.provider_count }} prestataire{{ service.provider_count > 1 ? 's' : '' }}</span>
+              <button type="button" class="lp-go" (click)="openServiceDetails(service, i)">Découvrir <mat-icon>arrow_forward</mat-icon></button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="lp-empty" *ngIf="!loading && !missions.length && !categories.length">
+        Aucune mission ouverte pour le moment. <a routerLink="/register">Créez un compte</a> pour publier la première.
+      </p>
+      <ng-template #loadingBlock>
+        <div class="lp-cards">
+          <div class="lp-skel" *ngFor="let i of [1, 2, 3]"></div>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+
+  <section id="taskers" class="lp-section lp-section--soft">
+    <div class="lp-wrap">
+      <div class="lp-head">
+        <div>
+          <p class="lp-kicker lp-kicker--plain">Prestataires</p>
+          <h2>Des professionnels évalués sur leurs missions</h2>
+        </div>
+        <p>Notes, missions réalisées et vérification d’identité : la réputation est calculée, pas déclarée.</p>
+      </div>
+      <div class="lp-people" *ngIf="!loading && providers.length">
+        <article class="lp-person" *ngFor="let tasker of providers; let i = index">
+          <div class="lp-person__cover" [style.background]="getProviderGradient(i)">
+            <span class="lp-person__level">{{ tasker.level || 'Bronze' }}</span>
+          </div>
+          <span class="lp-person__avatar" [style.background]="getProviderGradient(i)">
+            <img *ngIf="avatarUrl(tasker.profile_picture); else taskerInitial" [src]="avatarUrl(tasker.profile_picture)"
+                 [alt]="getProviderName(tasker)" (error)="onAvatarImageError(tasker)" />
+            <ng-template #taskerInitial>{{ getProviderInitial(tasker) }}</ng-template>
+            <mat-icon class="lp-person__check" *ngIf="tasker.identity_verified" title="Identité vérifiée">verified</mat-icon>
+          </span>
+          <div class="lp-person__id">
+            <strong>{{ getProviderName(tasker) }}</strong>
+            <small><mat-icon>place</mat-icon>{{ tasker.city || 'Mali' }}</small>
+          </div>
+          <div class="lp-person__skills">
+            <span *ngFor="let skill of getProviderSkillList(tasker)">{{ skill }}</span>
+            <em *ngIf="!getProviderSkillList(tasker).length">Compétences non renseignées</em>
+          </div>
+          <div class="lp-person__stats">
+            <span class="lp-person__rating"><mat-icon>star</mat-icon>{{ getProviderRating(tasker) }}</span>
+            <span><strong>{{ tasker.completed_missions }}</strong> mission{{ tasker.completed_missions > 1 ? 's' : '' }}</span>
+          </div>
+          <button type="button" class="lp-btn lp-btn--outline lp-btn--block lp-person__cta" (click)="viewProviderProfile(tasker, i)">Voir le profil</button>
+        </article>
+      </div>
+      <p class="lp-empty" *ngIf="!loading && !providers.length">Les premiers prestataires arrivent bientôt.</p>
+      <div class="lp-more" *ngIf="!loading && totalProviders > providers.length">
+        <button type="button" class="lp-btn lp-btn--outline" (click)="openAllProviders()">Voir les {{ totalProviders }} prestataires</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-protect">
+    <div class="lp-wrap">
+      <p class="lp-kicker lp-kicker--plain">Sécurité du paiement</p>
+      <h2>Votre argent est protégé.<br>Votre travail aussi.</h2>
+      <p class="lp-protect__lead">Le paiement est bloqué dès la publication. Il n’est versé qu’après validation de la mission, ou conservé en cas de litige.</p>
+      <ol class="lp-protect__steps">
+        <li *ngFor="let step of escrowSteps; let i = index">
+          <span>{{ i + 1 }}</span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </li>
+      </ol>
+      <p class="lp-protect__note">
+        <mat-icon>info</mat-icon>
+        En cas de désaccord, les fonds restent gelés jusqu’à la décision. Rien n’est versé tant que la mission n’est pas tranchée.
+      </p>
+    </div>
+  </section>
+
+  <section id="enterprises" class="lp-section">
+    <div class="lp-wrap">
+      <div class="lp-head">
+        <div>
+          <p class="lp-kicker lp-kicker--plain">Entreprises</p>
+          <h2>Pilotez vos interventions terrain</h2>
+        </div>
+        <p>Équipes, missions, suivi et paiements au même endroit.</p>
+      </div>
+      <div class="lp-b2b">
+        <div class="lp-role lp-role--dark lp-b2b__pitch">
+          <span class="lp-pill">Espace entreprise</span>
+          <h2>Vos équipes terrain, vos missions, un seul tableau de bord.</h2>
+          <ul>
+            <li><mat-icon>groups</mat-icon>Équipes et collaborateurs affectés aux missions</li>
+            <li><mat-icon>insights</mat-icon>Rapports d’activité et suivi GPS des interventions</li>
+            <li><mat-icon>receipt_long</mat-icon>Dépenses centralisées et sécurisées en escrow</li>
+            <li><mat-icon>payments</mat-icon>Paie des employés calculée par mission</li>
+          </ul>
+          <div class="lp-b2b__stats" *ngIf="totalEnterprises">
+            <strong>{{ totalEnterprises }}</strong><span>entreprise{{ totalEnterprises > 1 ? 's' : '' }} déjà sur BlockTask</span>
+          </div>
+          <a class="lp-btn lp-btn--white" routerLink="/register" [queryParams]="{ type: 'enterprise' }">Créer un compte entreprise <mat-icon>arrow_forward</mat-icon></a>
+        </div>
+        <div class="lp-companies" *ngIf="!loading && enterprises.length">
+          <article class="lp-company" *ngFor="let ent of enterprises | slice:0:4" (click)="viewEnterpriseProfile(ent)" tabindex="0" (keydown.enter)="viewEnterpriseProfile(ent)">
+            <span class="lp-company__logo" [style.background]="ent.logo ? '#fff' : getProviderGradient(enterprises.indexOf(ent))">
+              <img *ngIf="avatarUrl(ent.logo) as logo" [src]="logo" [alt]="getEnterpriseName(ent)" />
+              <ng-container *ngIf="!avatarUrl(ent.logo)">{{ getEnterpriseName(ent).slice(0, 1) | uppercase }}</ng-container>
+            </span>
+            <div class="lp-company__id">
+              <strong>{{ getEnterpriseName(ent) }}</strong>
+              <small><mat-icon>place</mat-icon>{{ getEnterpriseCity(ent) }}</small>
+            </div>
+            <button type="button" class="lp-company__cta" (click)="$event.stopPropagation(); assignToEnterprise(ent)">
+              Solliciter <mat-icon>arrow_forward</mat-icon>
+            </button>
+          </article>
+          <button type="button" class="lp-btn lp-btn--outline lp-companies__more" *ngIf="totalEnterprises > 4" (click)="openAllEnterprises()">
+            Voir les {{ totalEnterprises }} entreprises <mat-icon>arrow_forward</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-section lp-section--soft" id="faq">
+    <div class="lp-wrap lp-faq">
+      <div>
+        <p class="lp-kicker lp-kicker--plain">Questions fréquentes</p>
+        <h2>Pensé pour les réalités du terrain.</h2>
+        <p>Paiement mobile, preuves de mission et suivi : le fonctionnement est fait pour le quotidien au Mali.</p>
+      </div>
+      <div class="lp-faq__list">
+        <details *ngFor="let item of faqs; let i = index" [open]="i === 0">
+          <summary>{{ item.q }}</summary>
+          <p>{{ item.a }}</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-cta">
+    <div class="lp-wrap lp-cta__inner">
+      <div>
+        <h2>Prêt à lancer votre prochaine mission ?</h2>
+        <p>Créez un compte, publiez votre besoin et laissez le paiement protégé jusqu’à la validation.</p>
+      </div>
+      <div class="lp-cta__actions">
+        <a class="lp-btn lp-btn--white" routerLink="/register" [queryParams]="{ type: 'provider' }">Devenir prestataire</a>
+        <a class="lp-btn lp-btn--blue" routerLink="/register" [queryParams]="{ type: 'client' }">Publier une mission</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="lp-footer">
+    <div class="lp-wrap">
+      <div class="lp-footer__grid">
+        <div>
+          <a class="lp-brand lp-brand--light" routerLink="/">
+            <bt-brand-mark [size]="28"></bt-brand-mark>
+            <span>BlockTask</span>
+          </a>
+          <p>La plateforme de missions locales avec paiement protégé, au Mali.</p>
+        </div>
+        <div>
+          <h4>Produit</h4>
+          <a href="/#services" (click)="scrollToSection('services', $event)">Services</a>
+          <a href="/#how-it-works" (click)="scrollToSection('how-it-works', $event)">Comment ça marche</a>
+          <a href="/#missions" (click)="scrollToSection('missions', $event)">Missions</a>
+          <a href="/#enterprises" (click)="scrollToSection('enterprises', $event)">Entreprises</a>
+        </div>
+        <div>
+          <h4>Ressources</h4>
+          <a routerLink="/help">Centre d’aide</a>
+          <a routerLink="/security">Sécurité</a>
+          <a routerLink="/privacy">Confidentialité</a>
+          <a routerLink="/terms">Conditions d’utilisation</a>
+        </div>
+        <div>
+          <h4>Compte</h4>
+          <a routerLink="/login">Connexion</a>
+          <a routerLink="/register">Inscription</a>
+          <a routerLink="/register" [queryParams]="{ type: 'provider' }">Devenir prestataire</a>
+        </div>
+      </div>
+      <div class="lp-footer__bottom">
+        <span>&copy; 2026 BlockTask. Tous droits réservés.</span>
+        <span>Créé par Assourita</span>
+      </div>
+    </div>
+  </footer>
+</div>
