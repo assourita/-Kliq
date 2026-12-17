@@ -541,7 +541,7 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
               <mat-card-header>
                 <div mat-card-avatar class="avatar">{{ clientInitials() }}</div>
                 <mat-card-title>{{ mission.counterparty.first_name }} {{ mission.counterparty.last_name }}</mat-card-title>
-                <mat-card-subtitle>Client — mission en cours</mat-card-subtitle>
+                <mat-card-subtitle>Client · {{ statusLabel(mission.status) }}</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="counterparty-profile">
                 <p *ngIf="mission.counterparty.phone_number"><mat-icon>phone</mat-icon> {{ mission.counterparty.phone_number }}</p>
@@ -1017,6 +1017,17 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
       .pmd-kpis { grid-template-columns: 1fr 1fr; }
       .pmd-hero__thumb { display: none; }
     }
+    /* Finitions : fiche du contact et exigences */
+    .side-card { border-radius: 18px !important; border: 1px solid rgba(11, 27, 63, 0.08); box-shadow: 0 12px 26px -24px rgba(11, 27, 63, 0.5) !important; }
+    .side-card .mat-mdc-card-header { align-items: center; gap: 4px; }
+    .side-card .mat-mdc-card-title { font-size: 15.5px !important; font-weight: 700 !important; line-height: 1.3 !important; color: #0B1B3F; }
+    .side-card .mat-mdc-card-subtitle { font-size: 12.5px !important; color: #64748b !important; }
+    .side-card [mat-card-avatar] { width: 44px; height: 44px; object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(47, 107, 255, 0.2); }
+    .counterparty-profile p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 0; font-size: 13px; color: #344054; border-bottom: 1px dashed rgba(11, 27, 63, 0.08); }
+    .counterparty-profile p:last-child { border-bottom: none; }
+    .counterparty-profile p mat-icon { flex-shrink: 0; width: 28px !important; height: 28px !important; padding: 6px; box-sizing: border-box; border-radius: 8px; background: #EEF3FF; color: #2F6BFF; font-size: 16px !important; }
+    .mat-mdc-chip-set .mat-mdc-chip { --mdc-chip-container-height: 30px; --mdc-chip-elevated-container-color: #EEF3FF; --mdc-chip-label-text-color: #163FB0; border: 1px solid rgba(47, 107, 255, 0.18); font-weight: 600; }
+    .mat-mdc-chip-set .mat-mdc-chip mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; color: #2F6BFF; }
   `]
 })
 export class ProviderMissionDetailComponent implements OnInit {

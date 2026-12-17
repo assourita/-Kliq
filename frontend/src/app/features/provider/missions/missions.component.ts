@@ -53,282 +53,328 @@ interface Mission {
     MissionThumbComponent,
   ],
   template: `
-    <div class="dash-page">
-      <header class="dash-header">
-        <div class="dash-header__text">
-          <h1>Mes missions assignées</h1>
-          <p>Missions où vous êtes prestataire retenu</p>
+    <div class="bt-page pm">
+      <header class="bt-page-head">
+        <div>
+          <span class="bt-eyebrow">Travail</span>
+          <h1>Mes missions</h1>
+          <p>Les missions pour lesquelles vous avez été retenu, de la caution jusqu'au paiement.</p>
         </div>
-        <div class="dash-header__actions">
-          <a mat-stroked-button routerLink="/provider/missions/solicitations">
-            <mat-icon>mail</mat-icon>
-            Sollicitations
-          </a>
+        <div class="bt-page-head__actions">
+          <a class="bt-btn" routerLink="/provider/missions/solicitations"><mat-icon>mail</mat-icon> Sollicitations</a>
+          <a class="bt-btn bt-btn--primary" routerLink="/provider/missions/available"><mat-icon>search</mat-icon> Trouver une mission</a>
         </div>
       </header>
 
-      <div class="dash-metrics">
-        <div class="dash-metric">
-          <span class="dash-metric__value">{{ stats.total }}</span>
-          <span class="dash-metric__label">Total missions</span>
-        </div>
-        <div class="dash-metric">
-          <span class="dash-metric__value">{{ stats.active }}</span>
-          <span class="dash-metric__label">En cours</span>
-        </div>
-        <div class="dash-metric">
-          <span class="dash-metric__value">{{ stats.completed }}</span>
-          <span class="dash-metric__label">Terminées</span>
-        </div>
-        <div class="dash-metric">
-          <span class="dash-metric__value">{{ stats.earnings | number }} FCFA</span>
-          <span class="dash-metric__label">Gagnés ce mois</span>
+      <div class="pm-stats">
+        <button type="button" class="pm-stat" style="--tone:#2F6BFF;--tone-bg:#EEF3FF" (click)="onTabChange(0)" [class.is-active]="selectedTab === 0">
+          <span class="pm-stat__icon"><mat-icon>directions_run</mat-icon></span>
+          <span><strong>{{ stats.active }}</strong><small>En cours</small></span>
+        </button>
+        <button type="button" class="pm-stat" style="--tone:#F79009;--tone-bg:#FFF6E8" (click)="onTabChange(2)" [class.is-active]="selectedTab === 2">
+          <span class="pm-stat__icon"><mat-icon>hourglass_empty</mat-icon></span>
+          <span><strong>{{ pendingApplications.length }}</strong><small>Candidatures en attente</small></span>
+        </button>
+        <button type="button" class="pm-stat" style="--tone:#12B76A;--tone-bg:#ECFDF3" (click)="onTabChange(1)" [class.is-active]="selectedTab === 1">
+          <span class="pm-stat__icon"><mat-icon>check_circle</mat-icon></span>
+          <span><strong>{{ stats.completed }}</strong><small>Terminées</small></span>
+        </button>
+        <div class="pm-stat pm-stat--earn">
+          <span class="pm-stat__icon"><mat-icon>payments</mat-icon></span>
+          <span><strong>{{ stats.earnings | number:'1.0-0' }} <em>XOF</em></strong><small>Gagnés ce mois</small></span>
         </div>
       </div>
 
       <nav class="pm-tabs" aria-label="Filtres missions">
         <button type="button" class="pm-tab" [class.active]="selectedTab === 0" (click)="onTabChange(0)">
-          En cours
-          <span class="pm-count" *ngIf="activeMissions.length">{{ activeMissions.length }}</span>
-        </button>
-        <button type="button" class="pm-tab" [class.active]="selectedTab === 1" (click)="onTabChange(1)">
-          Historique
+          En cours <span class="pm-count">{{ activeMissions.length }}</span>
         </button>
         <button type="button" class="pm-tab" [class.active]="selectedTab === 2" (click)="onTabChange(2)">
-          En attente
-          <span class="pm-count" *ngIf="pendingApplications.length">{{ pendingApplications.length }}</span>
+          En attente <span class="pm-count">{{ pendingApplications.length }}</span>
+        </button>
+        <button type="button" class="pm-tab" [class.active]="selectedTab === 1" (click)="onTabChange(1)">
+          Historique <span class="pm-count">{{ completedMissions.length }}</span>
         </button>
       </nav>
 
       <!-- En cours -->
-      <section class="dash-section" *ngIf="selectedTab === 0">
-        <div class="dash-empty" *ngIf="activeMissions.length === 0">
-          Aucune mission en cours.
-          <a routerLink="/provider/missions/available">Trouver des missions</a>
+      <section *ngIf="selectedTab === 0">
+        <div class="pm-empty" *ngIf="activeMissions.length === 0">
+          <span class="pm-empty__icon"><mat-icon>work_outline</mat-icon></span>
+          <strong>Aucune mission en cours</strong>
+          <p>Les missions financées par les clients vous attendent : le paiement est déjà bloqué en escrow.</p>
+          <a class="bt-btn bt-btn--primary" routerLink="/provider/missions/available"><mat-icon>search</mat-icon> Trouver des missions</a>
         </div>
 
-        <div class="dash-list dash-list--cards" *ngIf="activeMissions.length > 0">
-          <div
-            class="dash-row pm-row"
-            [class.pm-row--highlight]="highlightMissionId === mission.id"
-            [id]="'mission-' + mission.id"
-            *ngFor="let mission of activeMissions"
-          >
-            <div class="dash-row__main">
-              <div class="dash-row__title">
-                <bt-mission-thumb [category]="$any(mission).category?.name || $any(mission).category_name" [title]="mission.title" [size]="48"></bt-mission-thumb>
+        <div class="pm-grid" *ngIf="activeMissions.length > 0">
+          <article *ngFor="let mission of activeMissions"
+                   [class]="'pm-card tone-' + statusTone(mission.status)"
+                   [class.is-highlight]="highlightMissionId === mission.id"
+                   [id]="'mission-' + mission.id">
+            <div class="pm-card__head">
+              <bt-mission-thumb [category]="$any(mission).category?.name || $any(mission).category_name" [title]="mission.title" [size]="44"></bt-mission-thumb>
+              <div class="pm-card__title">
                 <h3>{{ mission.title }}</h3>
-                <span class="dash-status" [ngClass]="statusClass(mission.status)">
-                  {{ getStatusLabel(mission.status) }}
-                </span>
-                <span class="pm-deadline" *ngIf="getTimeRemaining(mission) as remaining"
-                      [class.pm-deadline--late]="remaining === 'En retard'">
-                  {{ remaining }}
-                </span>
-              </div>
-
-              <div class="dash-row__meta">
-                <span *ngIf="mission.pickup_address || mission.delivery_address">
-                  <mat-icon>location_on</mat-icon>
-                  {{ mission.pickup_address || '—' }} → {{ mission.delivery_address || '—' }}
-                </span>
-                <span>
-                  <mat-icon>person</mat-icon>
-                  {{ mission.client.first_name }} {{ mission.client.last_name }}
-                </span>
-              </div>
-
-              <div class="dash-progress" *ngIf="mission.status === 'in_progress'">
-                <div class="dash-progress__labels">
-                  <span>Progression</span>
-                  <span>{{ mission.progress || 0 }}%</span>
+                <div class="pm-pills">
+                  <span class="pm-status">{{ getStatusLabel(mission.status) }}</span>
+                  <span class="pm-time" *ngIf="getTimeRemaining(mission) as remaining" [class.is-late]="remaining === 'En retard'">
+                    <mat-icon>{{ remaining === 'En retard' ? 'warning_amber' : 'timer' }}</mat-icon>{{ remaining }}
+                  </span>
                 </div>
-                <mat-progress-bar mode="determinate" [value]="mission.progress || 0"></mat-progress-bar>
               </div>
+              <div class="pm-price">{{ mission.budget | number:'1.0-0' }} <em>{{ mission.currency || 'XOF' }}</em></div>
+            </div>
 
-              <div class="pm-alert" *ngIf="mission.status === 'accepted' && !mission.deposit_paid">
+            <div class="pm-route" *ngIf="mission.pickup_address || mission.delivery_address">
+              <div *ngIf="mission.pickup_address"><span class="dot dot--from"></span>{{ mission.pickup_address }}</div>
+              <div *ngIf="mission.delivery_address"><span class="dot dot--to"></span>{{ mission.delivery_address }}</div>
+            </div>
+
+            <div class="pm-client">
+              <span class="pm-avatar">{{ initials(mission.client.first_name, mission.client.last_name) }}</span>
+              <span><small>Client</small>{{ mission.client.first_name }} {{ mission.client.last_name }}</span>
+            </div>
+
+            <div class="pm-progress" *ngIf="mission.status === 'in_progress'">
+              <div class="pm-progress__labels"><span>Progression</span><span>{{ mission.progress || 0 }} %</span></div>
+              <div class="pm-progress__bar"><i [style.width.%]="mission.progress || 0"></i></div>
+            </div>
+
+            <div class="pm-alert" *ngIf="mission.status === 'accepted' && !mission.deposit_paid">
+              <mat-icon>shield</mat-icon>
+              <span>
                 <strong>Caution requise</strong>
                 Déposez {{ mission.required_deposit | number:'1.0-0' }} {{ mission.currency || 'XOF' }}
-                <ng-container *ngIf="mission.deposit_deadline">
-                  avant {{ mission.deposit_deadline | date:'HH:mm' }}
-                </ng-container>
+                <ng-container *ngIf="mission.deposit_deadline">avant {{ mission.deposit_deadline | date:'HH:mm' }}</ng-container>
                 pour démarrer.
-              </div>
+              </span>
+            </div>
 
-              <div class="dash-row__actions">
-                <button mat-stroked-button type="button" (click)="viewMissionDetails(mission)">Détails</button>
-                <button mat-stroked-button type="button" (click)="openMissionChat(mission)">
-                  <mat-icon>chat</mat-icon>
-                  Chat
-                </button>
-                <button mat-flat-button color="primary" (click)="payDeposit(mission)"
-                        *ngIf="mission.status === 'accepted' && !mission.deposit_paid">
-                  Déposer et démarrer
-                </button>
-                <button mat-flat-button color="primary" type="button" (click)="viewMissionProofs(mission)"
-                        *ngIf="mission.status === 'in_progress'">
-                  Preuves
-                </button>
-                <button mat-flat-button color="primary" (click)="completeMission(mission)"
-                        *ngIf="mission.status === 'submitted'">
-                  Finaliser
-                </button>
-              </div>
+            <div class="pm-actions">
+              <button type="button" class="pm-btn" (click)="viewMissionDetails(mission)">Détails</button>
+              <button type="button" class="pm-btn pm-btn--icon" (click)="openMissionChat(mission)" aria-label="Ouvrir le chat"><mat-icon>chat_bubble_outline</mat-icon></button>
+              <span class="pm-spacer"></span>
+              <button type="button" class="pm-btn pm-btn--primary" (click)="payDeposit(mission)"
+                      *ngIf="mission.status === 'accepted' && !mission.deposit_paid">
+                Déposer et démarrer <mat-icon>arrow_forward</mat-icon>
+              </button>
+              <button type="button" class="pm-btn pm-btn--primary" (click)="viewMissionProofs(mission)"
+                      *ngIf="mission.status === 'in_progress'">
+                <mat-icon>photo_camera</mat-icon> Preuves
+              </button>
+              <button type="button" class="pm-btn pm-btn--primary" (click)="completeMission(mission)"
+                      *ngIf="mission.status === 'submitted'">
+                Finaliser <mat-icon>arrow_forward</mat-icon>
+              </button>
             </div>
-            <div class="dash-row__side">
-              <span class="dash-row__price">{{ mission.budget | number }} FCFA</span>
-            </div>
-          </div>
+          </article>
         </div>
       </section>
 
       <!-- Historique -->
-      <section class="dash-section" *ngIf="selectedTab === 1">
-        <div class="dash-empty" *ngIf="completedMissions.length === 0">
-          Aucun historique pour le moment.
+      <section *ngIf="selectedTab === 1">
+        <div class="pm-empty" *ngIf="completedMissions.length === 0">
+          <span class="pm-empty__icon"><mat-icon>history</mat-icon></span>
+          <strong>Aucun historique pour le moment</strong>
+          <p>Vos missions terminées apparaîtront ici avec leur paiement.</p>
         </div>
 
-        <div class="dash-list dash-list--cards" *ngIf="completedMissions.length > 0">
-          <div class="dash-row" *ngFor="let mission of completedMissions">
-            <div class="dash-row__main">
-              <div class="dash-row__title">
-                <bt-mission-thumb [category]="$any(mission).category?.name || $any(mission).category_name" [title]="mission.title" [size]="48"></bt-mission-thumb>
-                <h3>{{ mission.title }}</h3>
-                <span class="dash-status" [ngClass]="statusClass(mission.status)">
-                  {{ mission.status === 'completed' ? 'Terminée' : getStatusLabel(mission.status) }}
-                </span>
-              </div>
-              <div class="dash-row__meta">
-                <span>{{ mission.client.first_name }} {{ mission.client.last_name }}</span>
-                <span>{{ mission.completed_at || mission.created_at | date:'dd MMM yyyy' }}</span>
-              </div>
-              <div class="dash-row__actions">
-                <button mat-stroked-button type="button" (click)="viewMissionDetails(mission)">Détails</button>
-              </div>
+        <div class="pm-list" *ngIf="completedMissions.length > 0">
+          <article *ngFor="let mission of completedMissions" [class]="'pm-line tone-' + statusTone(mission.status)" (click)="viewMissionDetails(mission)">
+            <bt-mission-thumb [category]="$any(mission).category?.name || $any(mission).category_name" [title]="mission.title" [size]="40"></bt-mission-thumb>
+            <div class="pm-line__main">
+              <h3>{{ mission.title }}</h3>
+              <span>{{ mission.client.first_name }} {{ mission.client.last_name }} · {{ (mission.completed_at || mission.created_at) | date:'dd MMM yyyy' }}</span>
             </div>
-            <div class="dash-row__side">
-              <span class="dash-row__price">{{ mission.budget | number }} FCFA</span>
-            </div>
-          </div>
+            <span class="pm-status">{{ mission.status === 'completed' ? 'Terminée' : getStatusLabel(mission.status) }}</span>
+            <div class="pm-price">{{ mission.budget | number:'1.0-0' }} <em>{{ mission.currency || 'XOF' }}</em></div>
+            <mat-icon class="pm-chev">chevron_right</mat-icon>
+          </article>
         </div>
       </section>
 
       <!-- En attente -->
-      <section class="dash-section" *ngIf="selectedTab === 2">
-        <div class="dash-empty" *ngIf="pendingApplications.length === 0">
-          Aucune candidature en attente.
+      <section *ngIf="selectedTab === 2">
+        <div class="pm-empty" *ngIf="pendingApplications.length === 0">
+          <span class="pm-empty__icon"><mat-icon>outgoing_mail</mat-icon></span>
+          <strong>Aucune candidature en attente</strong>
+          <p>Postulez à une mission disponible : le client verra votre profil et votre réputation.</p>
+          <a class="bt-btn bt-btn--primary" routerLink="/provider/missions/available"><mat-icon>search</mat-icon> Voir les missions</a>
         </div>
 
-        <div class="dash-list dash-list--cards" *ngIf="pendingApplications.length > 0">
-          <div class="dash-row" *ngFor="let app of pendingApplications">
-            <div class="dash-row__main">
-              <div class="dash-row__title">
-                <h3>{{ app.mission_title }}</h3>
-                <span class="dash-status dash-status--accepted">En attente</span>
-              </div>
-              <div class="dash-row__meta">
-                <span>Postulé le {{ app.created_at | date:'dd MMM yyyy à HH:mm' }}</span>
-              </div>
+        <div class="pm-list" *ngIf="pendingApplications.length > 0">
+          <article class="pm-line tone-pending" *ngFor="let app of pendingApplications">
+            <span class="pm-avatar pm-avatar--soft"><mat-icon>outgoing_mail</mat-icon></span>
+            <div class="pm-line__main">
+              <h3>{{ app.mission_title }}</h3>
+              <span>Postulé le {{ app.created_at | date:'dd MMM yyyy à HH:mm' }}</span>
               <p class="pm-msg" *ngIf="app.message">« {{ app.message }} »</p>
-              <div class="dash-row__actions">
-                <button mat-button color="warn" (click)="cancelApplication(app.id)">Annuler</button>
-              </div>
             </div>
-            <div class="dash-row__side">
-              <span class="dash-row__price">{{ app.mission_budget | number }} {{ app.mission_currency || 'XOF' }}</span>
-            </div>
-          </div>
+            <span class="pm-status">En attente</span>
+            <div class="pm-price">{{ app.mission_budget | number:'1.0-0' }} <em>{{ app.mission_currency || 'XOF' }}</em></div>
+            <button type="button" class="pm-btn pm-btn--danger" (click)="cancelApplication(app.id)">Retirer</button>
+          </article>
         </div>
       </section>
     </div>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; --ink: #0B1B3F; --accent: #2F6BFF; --muted: #64748b; --line: rgba(11, 27, 63, 0.08); }
+    .pm { gap: 16px; }
 
-    .pm-tabs {
-      display: flex;
-      gap: 0;
-      border-bottom: 1px solid var(--bt-border, #E6E8EE);
+    /* Statistiques */
+    .pm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .pm-stat {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px; border: 1px solid var(--line); background: #fff;
+      font: inherit; text-align: left; cursor: pointer;
+      box-shadow: 0 10px 24px -22px rgba(11, 27, 63, 0.45);
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      &:hover { transform: translateY(-2px); }
+      &.is-active { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone); }
+      strong { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+      em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); }
+      small { font-size: 12.5px; color: var(--muted); }
+    }
+    .pm-stat--earn {
+      --tone: #fff; --tone-bg: rgba(255, 255, 255, 0.12);
+      cursor: default; border: none;
+      background: linear-gradient(135deg, #13254D, #0B1B3F);
+      &:hover { transform: none; }
+      strong { color: #fff; } em { color: rgba(255, 255, 255, 0.7); } small { color: #8FB0FF; }
+    }
+    .pm-stat__icon {
+      flex-shrink: 0; width: 42px; height: 42px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--tone-bg);
+      mat-icon { color: var(--tone); font-size: 21px; width: 21px; height: 21px; }
     }
 
+    /* Onglets */
+    .pm-tabs { display: flex; gap: 6px; padding: 4px; width: fit-content; border-radius: 12px; background: #EEF1F6; }
     .pm-tab {
-      appearance: none;
-      background: none;
-      border: none;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      padding: 0.625rem 1rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: var(--bt-muted, #6b7280);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-
-      &.active {
-        color: var(--bt-ink, #111827);
-        border-bottom-color: var(--bt-brand, #2F6BFF);
-      }
-
-      &:hover { color: var(--bt-ink, #111827); }
+      appearance: none; border: none; background: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 9px;
+      font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+      &:hover { color: var(--ink); }
+      &.active { background: #fff; color: var(--ink); box-shadow: 0 4px 12px -6px rgba(11, 27, 63, 0.3); }
     }
+    .pm-count { min-width: 20px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center; background: rgba(11, 27, 63, 0.08); }
+    .pm-tab.active .pm-count { background: #EEF3FF; color: var(--accent); }
 
-    .pm-count {
-      font-size: 0.6875rem;
-      font-weight: 600;
-      background: var(--gray-100, #f3f4f6);
-      color: var(--gray-600, #4b5563);
-      padding: 0.1rem 0.4rem;
-      border-radius: 999px;
-      min-width: 1.25rem;
-      text-align: center;
+    /* Tons de statut */
+    .tone-pending { --tone: #F79009; --tone-bg: #FFF6E8; --tone-ink: #93370D; }
+    .tone-active { --tone: #7A5AF8; --tone-bg: #F4F1FF; --tone-ink: #4A1FB8; }
+    .tone-info { --tone: #2F6BFF; --tone-bg: #EEF3FF; --tone-ink: #163FB0; }
+    .tone-success { --tone: #12B76A; --tone-bg: #ECFDF3; --tone-ink: #05603A; }
+    .tone-danger { --tone: #F04438; --tone-bg: #FEF3F2; --tone-ink: #912018; }
+    .tone-muted { --tone: #98A2B3; --tone-bg: #F2F4F7; --tone-ink: #475467; }
+
+    /* Cartes en cours */
+    .pm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+    .pm-card {
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 16px 16px 14px 20px;
+      border-radius: 18px; border: 1px solid var(--line); background: #fff;
+      box-shadow: 0 12px 26px -24px rgba(11, 27, 63, 0.5);
+      transition: transform 0.2s, box-shadow 0.2s;
+      &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone); }
+      &:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -26px rgba(11, 27, 63, 0.55); }
+      &.is-highlight { box-shadow: 0 0 0 2px var(--accent), 0 20px 36px -26px rgba(47, 107, 255, 0.6); }
     }
+    .pm-card__head { display: flex; align-items: flex-start; gap: 12px; }
+    .pm-card__title { flex: 1; min-width: 0;
+      h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 700; color: var(--ink); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .pm-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pm-status { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--tone-bg); color: var(--tone-ink); white-space: nowrap; }
+    .pm-time { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #F3F5F9; color: #475467;
+      mat-icon { font-size: 13px; width: 13px; height: 13px; }
+      &.is-late { background: #FEF3F2; color: #B42318; } }
+    .pm-price { flex-shrink: 0; font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+      em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); } }
 
-    .pm-tab.active .pm-count {
-      background: var(--bt-brand-soft, #dcfce7);
-      color: var(--primary-700, #1849D6);
+    .pm-route { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #F7F8FA; border: 1px solid var(--line);
+      div { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #344054; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .dot { flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%;
+      &--from { border: 2.5px solid var(--accent); box-sizing: border-box; }
+      &--to { background: var(--ink); } }
+
+    .pm-client { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 650; color: var(--ink);
+      > span:last-child { display: flex; flex-direction: column; }
+      small { font-size: 11px; font-weight: 600; color: #98A2B3; } }
+    .pm-avatar { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      background: #EEF3FF; color: var(--accent); font-size: 12px; font-weight: 800;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; } }
+    .pm-avatar--soft { background: var(--tone-bg); color: var(--tone); }
+
+    .pm-progress__labels { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .pm-progress__bar { height: 7px; border-radius: 999px; background: #EEF1F6; overflow: hidden;
+      i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2F6BFF, #7A5AF8); transition: width 0.4s; } }
+
+    .pm-alert { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.45;
+      background: #FFF6E8; border: 1px solid #FEDF89; color: #93370D;
+      mat-icon { flex-shrink: 0; font-size: 18px; width: 18px; height: 18px; color: #F79009; }
+      strong { display: block; color: #7A2E0E; } }
+
+    .pm-actions { display: flex; align-items: center; gap: 8px; margin: 2px -16px -14px -20px; padding: 12px 16px 12px 20px; border-top: 1px dashed rgba(11, 27, 63, 0.1); background: #FBFCFE; }
+    .pm-spacer { flex: 1; }
+    .pm-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid rgba(11, 27, 63, 0.14); background: #fff; color: var(--ink);
+      font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      mat-icon { font-size: 17px; width: 17px; height: 17px; }
+      &:hover { border-color: rgba(47, 107, 255, 0.4); color: var(--accent); }
     }
+    .pm-btn--icon { width: 36px; padding: 0; justify-content: center; }
+    .pm-btn--primary { border-color: var(--accent); background: var(--accent); color: #fff;
+      &:hover { background: #1F55E0; border-color: #1F55E0; color: #fff; } }
+    .pm-btn--danger { color: #B42318; &:hover { border-color: #FDA29B; color: #912018; background: #FEF3F2; } }
 
-    .pm-deadline {
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--bt-muted, #6b7280);
-
-      &--late { color: #dc2626; }
+    /* Historique / candidatures */
+    .pm-list { display: flex; flex-direction: column; gap: 10px; }
+    .pm-line {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 16px 12px 20px;
+      border-radius: 14px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s;
+      &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone); }
+      &:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -24px rgba(11, 27, 63, 0.5); }
     }
+    .pm-line__main { flex: 1; min-width: 0;
+      h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      > span { font-size: 12.5px; color: var(--muted); } }
+    .pm-msg { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); font-style: italic; }
+    .pm-chev { color: #98A2B3; }
 
-    .pm-alert {
-      font-size: 0.8125rem;
-      color: #92400e;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      border-radius: 0.5rem;
-      padding: 0.625rem 0.75rem;
-      line-height: 1.4;
-
-      strong {
-        display: block;
-        margin-bottom: 0.15rem;
-        color: #78350f;
-      }
+    /* Vide */
+    .pm-empty {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 48px 24px; text-align: center;
+      border-radius: 18px; border: 1px dashed rgba(47, 107, 255, 0.3);
+      background: radial-gradient(420px 160px at 50% 0%, rgba(47, 107, 255, 0.08), transparent 70%), #fff;
+      strong { font-size: 16px; color: var(--ink); }
+      p { margin: 0 0 8px; max-width: 46ch; font-size: 13.5px; color: var(--muted); }
     }
+    .pm-empty__icon { width: 56px; height: 56px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; background: #EEF3FF;
+      mat-icon { color: var(--accent); font-size: 26px; width: 26px; height: 26px; } }
 
-    .pm-msg {
-      margin: 0;
-      font-size: 0.8125rem;
-      color: var(--bt-muted, #6b7280);
-      font-style: italic;
+    @media (max-width: 900px) {
+      .pm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    .pm-row--highlight {
-      box-shadow: inset 3px 0 0 var(--bt-brand, #2F6BFF);
-      background: #f0fdf4;
-    }
-
-    .dash-empty a {
-      margin-left: 0.25rem;
-      font-weight: 500;
+    @media (max-width: 560px) {
+      .pm-grid { grid-template-columns: minmax(0, 1fr); }
+      .pm-tabs { width: 100%; overflow-x: auto; }
+      .pm-line { flex-wrap: wrap; }
+      .pm-line .pm-status { order: 3; }
+      .pm-stat { padding: 12px; } .pm-stat strong { font-size: 19px; }
     }
   `]
 })
@@ -453,6 +499,18 @@ export class ProviderMissionsComponent implements OnInit {
         next: (apps) => { this.pendingApplications = apps.filter(a => a.status === 'pending'); },
       });
     }
+  }
+
+  statusTone(status: string): string {
+    if (status === 'completed') return 'success';
+    if (status === 'submitted') return 'info';
+    if (['accepted', 'in_progress'].includes(status)) return 'active';
+    if (['cancelled', 'disputed', 'expired'].includes(status)) return 'danger';
+    return 'pending';
+  }
+
+  initials(first?: string, last?: string): string {
+    return `${(first || '').charAt(0)}${(last || '').charAt(0)}`.toUpperCase() || '?';
   }
 
   statusClass(status: string): string {

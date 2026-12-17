@@ -60,22 +60,22 @@ interface Mission {
 
       <section class="bt-kpis">
         <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'active'" (click)="setFilter('active')">
-          <div class="bt-kpi__label"><mat-icon>bolt</mat-icon> En cours</div>
+          <div class="bt-kpi__label"><span class="cm-ico" style="--c:#2F6BFF;--b:#EEF3FF"><mat-icon>bolt</mat-icon></span> En cours</div>
           <div class="bt-kpi__value">{{ getStatValue('active') }}</div>
           <div class="bt-kpi__hint">Prestataire au travail</div>
         </button>
         <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'pending'" (click)="setFilter('pending')">
-          <div class="bt-kpi__label"><mat-icon>schedule</mat-icon> En attente</div>
+          <div class="bt-kpi__label"><span class="cm-ico" style="--c:#F79009;--b:#FFF6E8"><mat-icon>schedule</mat-icon></span> En attente</div>
           <div class="bt-kpi__value">{{ getStatValue('pending') }}</div>
           <div class="bt-kpi__hint">Paiement ou prestataire à trouver</div>
         </button>
         <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'completed'" (click)="setFilter('completed')">
-          <div class="bt-kpi__label"><mat-icon>check_circle</mat-icon> Terminées</div>
+          <div class="bt-kpi__label"><span class="cm-ico" style="--c:#12B76A;--b:#ECFDF3"><mat-icon>check_circle</mat-icon></span> Terminées</div>
           <div class="bt-kpi__value">{{ getStatValue('completed') }}</div>
           <div class="bt-kpi__hint">Paiement libéré</div>
         </button>
         <button type="button" class="bt-kpi cm-kpi" [class.is-on]="activeFilter === 'all'" (click)="setFilter('all')">
-          <div class="bt-kpi__label"><mat-icon>work_outline</mat-icon> Total</div>
+          <div class="bt-kpi__label"><span class="cm-ico" style="--c:#0B1B3F;--b:#EEF1F6"><mat-icon>work_outline</mat-icon></span> Total</div>
           <div class="bt-kpi__value">{{ getStatValue('total') }}</div>
           <div class="bt-kpi__hint">Toutes vos missions</div>
         </button>
@@ -97,7 +97,7 @@ interface Mission {
 
       <ng-container *ngIf="!loading">
         <div class="bt-panel cm-list" *ngIf="!isFilteredMissionsEmpty(); else empty">
-          <article class="cm-row" *ngFor="let mission of filteredMissions" (click)="viewMission(mission)">
+          <article class="cm-row" *ngFor="let mission of filteredMissions" [attr.data-tone]="statusTone(mission.status)" (click)="viewMission(mission)">
             <div class="cm-alert" *ngIf="needsExpiryAttention(mission)" (click)="stopPropagation($event)">
               <mat-icon>warning_amber</mat-icon>
             <span>{{ getExpiryStripMessage(mission) }}</span>
@@ -142,7 +142,7 @@ interface Mission {
               </div>
 
               <div class="cm-actions" (click)="stopPropagation($event)">
-                <button type="button" class="bt-btn bt-btn--sm" (click)="viewMission(mission, $event)">Ouvrir</button>
+                <button type="button" class="cm-open" (click)="viewMission(mission, $event)">Ouvrir <mat-icon>arrow_forward</mat-icon></button>
                 <button type="button" class="cm-more" [matMenuTriggerFor]="menu" aria-label="Plus d'actions"><mat-icon>more_horiz</mat-icon></button>
                 <mat-menu #menu="matMenu" xPosition="before">
                   <button mat-menu-item type="button" (click)="viewMission(mission, $event)"><mat-icon>visibility</mat-icon><span>Voir le détail</span></button>
@@ -212,6 +212,30 @@ interface Mission {
     .cm-skel { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--bt-border); &:last-child { border-bottom: none; } }
     .cm-skel__thumb { width: 48px; height: 48px; border-radius: 12px; }
     .cm-skel__lines { flex: 1; display: flex; flex-direction: column; gap: 6px; .bt-skeleton { height: 10px; width: 40%; } .bt-skeleton + .bt-skeleton { width: 60%; } }
+
+    /* Finitions : tons de statut, icônes KPI, bouton pilule */
+    .cm-ico { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; background: var(--b);
+      mat-icon { color: var(--c); font-size: 16px !important; width: 16px !important; height: 16px !important; } }
+    .cm-kpi .bt-kpi__value { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .cm-kpi.is-on { background: linear-gradient(180deg, #F5F8FF, #fff); }
+    .cm-list { display: flex; flex-direction: column; gap: 10px; padding: 0; background: transparent; border: none; box-shadow: none; overflow: visible; }
+    .cm-row { --tone: #98A2B3; position: relative; overflow: hidden; border: 1px solid rgba(11, 27, 63, 0.08) !important; border-radius: 16px; background: #fff;
+      box-shadow: 0 10px 24px -22px rgba(11, 27, 63, 0.45); transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tone); }
+      &:hover { background: #fff; transform: translateY(-2px); border-color: rgba(47, 107, 255, 0.25) !important; box-shadow: 0 18px 32px -24px rgba(11, 27, 63, 0.5); }
+      &:hover .cm-open { background: var(--bt-blue, #2F6BFF); border-color: var(--bt-blue, #2F6BFF); color: #fff; }
+      &:hover .cm-open mat-icon { transform: translateX(2px); }
+      &[data-tone='info'] { --tone: #2F6BFF; } &[data-tone='warning'] { --tone: #F79009; }
+      &[data-tone='success'] { --tone: #12B76A; } &[data-tone='danger'] { --tone: #F04438; } }
+    .cm-body { padding: 14px 18px 14px 22px; }
+    .cm-title h3 { font-size: 15px; font-weight: 700; }
+    .cm-amount { padding: 6px 10px; border-radius: 10px; background: #F5F7FB;
+      strong { font-size: 15px; font-weight: 800; } }
+    .cm-open { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid rgba(47, 107, 255, 0.3); background: #fff; color: var(--bt-blue, #2F6BFF);
+      font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; transition: background 0.15s, color 0.15s;
+      mat-icon { font-size: 15px; width: 15px; height: 15px; transition: transform 0.15s; } }
+    .cm-alert { padding-left: 22px; }
 
     @media (max-width: 1100px) {
       .cm-body { grid-template-columns: auto minmax(0, 1fr) 110px auto; }

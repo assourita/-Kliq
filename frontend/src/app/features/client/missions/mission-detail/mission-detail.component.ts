@@ -24,6 +24,7 @@ import { ChatComponent } from '../../../../shared/components/chat/chat.component
 import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking/gps-tracking.component';
 import { RatingDialogComponent } from '../../../../shared/components/rating/rating-dialog.component';
 import { environment } from '../../../../../environments/environment';
+import { mediaUrl } from '../../../../core/utils/media-url';
 
 @Component({
   selector: 'app-mission-detail',
@@ -530,9 +531,9 @@ import { environment } from '../../../../../environments/environment';
 
             <mat-card class="side-card" *ngIf="mission.counterparty && mission.can_view_counterparty">
               <mat-card-header>
-                <img mat-card-avatar [src]="mission.counterparty.profile_picture || 'assets/default-avatar.png'" />
+                <img mat-card-avatar [src]="counterpartyPhoto() || 'assets/default-avatar.png'" [alt]="mission.counterparty.first_name" />
                 <mat-card-title>{{ mission.counterparty.first_name }} {{ mission.counterparty.last_name }}</mat-card-title>
-                <mat-card-subtitle>Prestataire — mission en cours</mat-card-subtitle>
+                <mat-card-subtitle>Prestataire · {{ getStatusLabel(mission.status) }}</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="counterparty-profile">
                 <p *ngIf="mission.counterparty.phone_number"><mat-icon>phone</mat-icon> {{ mission.counterparty.phone_number }}</p>
@@ -967,6 +968,17 @@ import { environment } from '../../../../../environments/environment';
       .md-kpis { grid-template-columns: 1fr 1fr; }
       .md-hero__thumb { display: none; }
     }
+    /* Finitions : fiche du contact et exigences */
+    .side-card { border-radius: 18px !important; border: 1px solid rgba(11, 27, 63, 0.08); box-shadow: 0 12px 26px -24px rgba(11, 27, 63, 0.5) !important; }
+    .side-card .mat-mdc-card-header { align-items: center; gap: 4px; }
+    .side-card .mat-mdc-card-title { font-size: 15.5px !important; font-weight: 700 !important; line-height: 1.3 !important; color: #0B1B3F; }
+    .side-card .mat-mdc-card-subtitle { font-size: 12.5px !important; color: #64748b !important; }
+    .side-card [mat-card-avatar] { width: 44px; height: 44px; object-fit: cover; box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(47, 107, 255, 0.2); }
+    .counterparty-profile p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 0; font-size: 13px; color: #344054; border-bottom: 1px dashed rgba(11, 27, 63, 0.08); }
+    .counterparty-profile p:last-child { border-bottom: none; }
+    .counterparty-profile p mat-icon { flex-shrink: 0; width: 28px !important; height: 28px !important; padding: 6px; box-sizing: border-box; border-radius: 8px; background: #EEF3FF; color: #2F6BFF; font-size: 16px !important; }
+    .mat-mdc-chip-set .mat-mdc-chip { --mdc-chip-container-height: 30px; --mdc-chip-elevated-container-color: #EEF3FF; --mdc-chip-label-text-color: #163FB0; border: 1px solid rgba(47, 107, 255, 0.18); font-weight: 600; }
+    .mat-mdc-chip-set .mat-mdc-chip mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; color: #2F6BFF; }
   `]
 })
 export class MissionDetailComponent implements OnInit {
@@ -1232,6 +1244,10 @@ export class MissionDetailComponent implements OnInit {
       in_progress: 'local_shipping', submitted: 'task', completed: 'check_circle', cancelled: 'cancel',
     };
     return icons[status || ''] || 'help';
+  }
+
+  counterpartyPhoto(): string | null {
+    return mediaUrl((this.mission as any)?.counterparty?.profile_picture || null);
   }
 
   getStatusLabel(status: string | undefined): string {
