@@ -46,6 +46,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
         <div class="au-body">
           <div class="au-card au-card--wide">
+            <span class="au-badge"><mat-icon>rocket_launch</mat-icon></span>
             <h1 class="au-title">Créer un compte</h1>
             <p class="au-sub">Gratuit. Vous ne payez qu'à la publication d'une mission.</p>
 
@@ -57,7 +58,8 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                           [class.is-active]="accountTypeForm.get('user_type')?.value === r.id"
                           [attr.aria-checked]="accountTypeForm.get('user_type')?.value === r.id"
                           (click)="selectAccountType(r.id)">
-                    <mat-icon>{{ r.icon }}</mat-icon>
+                    <span class="au-role__icon"><mat-icon>{{ r.icon }}</mat-icon></span>
+                    <mat-icon class="au-role__check">check_circle</mat-icon>
                     <span>
                       <strong>{{ r.label }}</strong>
                       <small>{{ r.hint }}</small>
@@ -95,8 +97,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
                 <div class="au-field">
                   <label class="au-label" for="reg-email">Adresse email</label>
-                  <input id="reg-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email"
-                         [class.is-invalid]="invalid(personalInfoForm, 'email')" />
+                  <div class="au-control">
+                    <mat-icon>mail</mat-icon>
+                    <input id="reg-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email"
+                           [class.is-invalid]="invalid(personalInfoForm, 'email')" />
+                  </div>
                   <span class="au-error" *ngIf="invalid(personalInfoForm, 'email')">Saisissez une adresse email valide.</span>
                 </div>
               </form>
@@ -120,7 +125,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                            autocomplete="new-password" [class.is-invalid]="mismatch" />
                   </div>
                 </div>
-                <span class="au-hint" *ngIf="!invalid(securityForm, 'password') && !mismatch">8 caractères minimum.</span>
+                <div class="au-strength" *ngIf="securityForm.get('password')?.value" [attr.data-level]="passwordStrength.level">
+                  <div class="au-strength__bars"><i></i><i></i><i></i><i></i></div>
+                  <span>{{ passwordStrength.label }}</span>
+                </div>
+                <span class="au-hint" *ngIf="!securityForm.get('password')?.value">8 caractères minimum, idéalement avec chiffres et majuscules.</span>
                 <span class="au-error" *ngIf="invalid(securityForm, 'password')">Le mot de passe doit contenir au moins 8 caractères.</span>
                 <span class="au-error" *ngIf="mismatch">Les mots de passe ne correspondent pas.</span>
 
@@ -128,7 +137,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                   <mat-spinner diameter="18" *ngIf="isLoading"></mat-spinner>
                   {{ isLoading ? 'Création du compte…' : 'Créer mon compte' }}
                 </button>
-                <p class="au-legal">Un email de vérification vous sera envoyé pour activer votre compte.</p>
+                <p class="au-legal">Votre compte est activé immédiatement : vous pourrez vous connecter juste après.</p>
               </form>
             </div>
 
@@ -137,6 +146,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
             <p class="au-switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
           </div>
+          <ul class="au-trust" aria-label="Garanties BlockTask">
+            <li><mat-icon>lock</mat-icon>Paiement sous escrow</li>
+            <li><mat-icon>verified_user</mat-icon>Prestataires vérifiés</li>
+            <li><mat-icon>support_agent</mat-icon>Support local</li>
+          </ul>
         </div>
 
         <div class="au-foot">
@@ -195,6 +209,19 @@ export class RegisterComponent implements OnInit {
     { id: 'provider', label: 'Prestataire', hint: 'Je réalise des missions', icon: 'handyman' },
     { id: 'enterprise', label: 'Entreprise', hint: 'Je pilote une équipe', icon: 'apartment' },
   ];
+
+  get passwordStrength(): { level: number; label: string } {
+    const v: string = this.securityForm.get('password')?.value || '';
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (v.length >= 12) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) score++;
+    else if (/\d/.test(v) || /[^A-Za-z0-9]/.test(v)) score += 0.5;
+    const level = v.length < 8 ? 1 : Math.max(1, Math.min(4, Math.round(score)));
+    const labels = ['', 'Trop faible', 'Correct', 'Bon', 'Excellent'];
+    return { level, label: v.length < 8 ? 'Trop court (8 caractères minimum)' : labels[level] };
+  }
 
   get mismatch(): boolean {
     const confirm = this.securityForm.get('password_confirm');

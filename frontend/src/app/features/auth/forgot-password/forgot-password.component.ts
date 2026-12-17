@@ -32,6 +32,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
         <div class="au-body">
           <div class="au-card">
+            <span class="au-badge"><mat-icon>key</mat-icon></span>
             <h1 class="au-title">Mot de passe oublié</h1>
             <p class="au-sub">Saisissez l'email de votre compte : nous vous enverrons un lien sécurisé pour en choisir un nouveau.</p>
 
@@ -46,8 +47,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
             <form *ngIf="!emailSent" [formGroup]="form" (ngSubmit)="onSubmit()" class="au-form" novalidate>
               <div class="au-field">
                 <label class="au-label" for="fp-email">Adresse email</label>
-                <input id="fp-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email"
-                       [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched" />
+                <div class="au-control">
+                  <mat-icon>mail</mat-icon>
+                  <input id="fp-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email"
+                         [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched" />
+                </div>
                 <span class="au-error" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">Saisissez une adresse email valide.</span>
               </div>
               <button type="submit" class="au-submit" [disabled]="form.invalid || isLoading">

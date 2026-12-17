@@ -44,7 +44,8 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
         <div class="au-body">
           <div class="au-card">
-            <h1 class="au-title">Connexion</h1>
+            <span class="au-badge"><mat-icon>waving_hand</mat-icon></span>
+            <h1 class="au-title">Bon retour !</h1>
             <p class="au-sub">Accédez à votre espace client, prestataire ou entreprise.</p>
 
             <div *ngIf="sessionExpired" class="au-alert au-alert--warning">
@@ -55,8 +56,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
             <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="au-form" novalidate>
               <div class="au-field">
                 <label class="au-label" for="login-email">Adresse email</label>
-                <input id="login-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email"
-                       [class.is-invalid]="invalid('email')" />
+                <div class="au-control">
+                  <mat-icon>mail</mat-icon>
+                  <input id="login-email" class="au-input" formControlName="email" type="email" placeholder="vous@exemple.com" autocomplete="email"
+                         [class.is-invalid]="invalid('email')" />
+                </div>
                 <span class="au-error" *ngIf="invalid('email') && loginForm.get('email')?.hasError('required')">L'email est requis.</span>
                 <span class="au-error" *ngIf="invalid('email') && loginForm.get('email')?.hasError('email')">Format d'email invalide.</span>
               </div>
@@ -67,6 +71,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                   <a routerLink="/forgot-password">Mot de passe oublié ?</a>
                 </label>
                 <div class="au-control">
+                  <mat-icon>lock</mat-icon>
                   <input id="login-password" class="au-input" formControlName="password" [type]="hidePassword ? 'password' : 'text'"
                          autocomplete="current-password" [class.is-invalid]="invalid('password')" />
                   <button type="button" class="au-eye" (click)="hidePassword = !hidePassword"
@@ -94,6 +99,11 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
             <p class="au-switch">Pas encore de compte ? <a routerLink="/register">Créer un compte</a></p>
           </div>
+          <ul class="au-trust" aria-label="Garanties BlockTask">
+            <li><mat-icon>lock</mat-icon>Paiement sous escrow</li>
+            <li><mat-icon>verified_user</mat-icon>Prestataires vérifiés</li>
+            <li><mat-icon>support_agent</mat-icon>Support local</li>
+          </ul>
         </div>
 
         <div class="au-foot">

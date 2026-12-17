@@ -562,3 +562,168 @@
   .au-card, .au-aside__content, .au-aside__media img { animation: none !important; }
   .au-aside__media img { transform: none; }
 }
+
+/* ==========================================================
+   Finitions : fond, carte, badge, rôles, force du mot de passe
+   ========================================================== */
+.au-main {
+  background:
+    radial-gradient(560px 260px at 0% 0%, rgba(47, 107, 255, 0.09), transparent 60%),
+    radial-gradient(420px 260px at 100% 100%, rgba(122, 90, 248, 0.06), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(11, 27, 63, 0.06) 1px, transparent 0) 0 0 / 22px 22px,
+    #F7F8FA;
+}
+
+.au-body {
+  flex-direction: column;
+  gap: 18px;
+}
+
+.au-card {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 30px 28px;
+  border-radius: 22px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 30px 60px -38px rgba(11, 27, 63, 0.45),
+    0 10px 24px -18px rgba(11, 27, 63, 0.18);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #2F6BFF, #7A5AF8 55%, #12B76A);
+  }
+}
+
+.au-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #EEF3FF, #E3EBFF);
+  border: 1px solid rgba(47, 107, 255, 0.18);
+  box-shadow: 0 10px 20px -14px rgba(47, 107, 255, 0.7);
+
+  mat-icon { font-size: 22px; width: 22px; height: 22px; color: var(--au-accent); }
+}
+
+.au-control > mat-icon { transition: color 0.15s ease; }
+.au-control:focus-within > mat-icon { color: var(--au-accent); }
+
+.au-submit {
+  background: linear-gradient(135deg, #3D78FF, #2F6BFF 45%, #1F55E0);
+  &:hover:not(:disabled) { background: linear-gradient(135deg, #2F6BFF, #1F55E0); box-shadow: 0 14px 26px -14px rgba(47, 107, 255, 0.75); }
+  &:disabled { background: #B7CCFF; }
+}
+
+/* Choix du rôle */
+.au-role {
+  position: relative;
+  background: #fff;
+
+  .au-role__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #F3F5F9;
+    transition: background 0.15s ease;
+
+    mat-icon { font-size: 19px; width: 19px; height: 19px; color: #667085; }
+  }
+
+  .au-role__check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--au-accent);
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  &.is-active {
+    background: linear-gradient(180deg, #F3F7FF, #fff);
+    .au-role__icon { background: var(--au-accent); }
+    .au-role__icon mat-icon { color: #fff; }
+    .au-role__check { opacity: 1; transform: scale(1); }
+  }
+}
+
+/* Force du mot de passe */
+.au-strength {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bt-muted);
+
+  --lvl: #F04438;
+  &[data-level='2'] { --lvl: #F79009; }
+  &[data-level='3'] { --lvl: #2F6BFF; }
+  &[data-level='4'] { --lvl: #12B76A; }
+
+  span { color: var(--lvl); }
+}
+
+.au-strength__bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  flex: 1;
+  max-width: 180px;
+
+  i {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(11, 27, 63, 0.08);
+    transition: background 0.2s ease;
+  }
+}
+.au-strength[data-level='1'] i:nth-child(-n + 1),
+.au-strength[data-level='2'] i:nth-child(-n + 2),
+.au-strength[data-level='3'] i:nth-child(-n + 3),
+.au-strength[data-level='4'] i:nth-child(-n + 4) { background: var(--lvl); }
+
+/* Garanties sous la carte */
+.au-trust {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--bt-muted);
+  animation: auRise 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+
+  li { display: inline-flex; align-items: center; gap: 6px; }
+  mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--au-accent); }
+}
+
+@media (max-width: 1023px) {
+  .au-card { padding: 26px 20px 22px; }
+}
+
+@media (max-width: 480px) {
+  .au-role .au-role__check { top: 50%; margin-top: -9px; }
+  .au-trust { gap: 6px 12px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-trust { animation: none !important; }
+}

@@ -32,6 +32,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
         <div class="au-body">
           <div class="au-card">
+            <span class="au-badge"><mat-icon>{{ resetDone ? 'task_alt' : 'password' }}</mat-icon></span>
             <ng-container *ngIf="validating">
               <h1 class="au-title">Vérification du lien…</h1>
               <div class="bt-skeleton" style="height: 42px; margin-top: 28px; border-radius: 10px"></div>

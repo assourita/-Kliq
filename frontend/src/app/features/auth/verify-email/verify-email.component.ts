@@ -32,6 +32,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
         <div class="au-body">
           <div class="au-card">
+            <span class="au-badge"><mat-icon>mark_email_read</mat-icon></span>
             <ng-container *ngIf="verifying">
               <h1 class="au-title">Vérification en cours…</h1>
               <div class="bt-skeleton" style="height: 42px; margin-top: 28px; border-radius: 10px"></div>

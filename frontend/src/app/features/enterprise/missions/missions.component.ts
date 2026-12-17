@@ -42,15 +42,18 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
       <app-enterprise-missions-nav [showRefresh]="true" (refresh)="load()" />
 
       <div class="stats-grid" *ngIf="!loading">
-        <div class="stat-card" *ngFor="let stat of stats">
-          <div class="stat-icon" [style.background]="stat.bg">
-            <mat-icon [style.color]="stat.color">{{ stat.icon }}</mat-icon>
+        <button type="button" class="stat-card" *ngFor="let stat of stats"
+                [class.is-active]="activeFilter === stat.filter"
+                [style.--tone]="stat.color" [style.--tone-bg]="stat.bg"
+                (click)="activeFilter = stat.filter">
+          <div class="stat-icon">
+            <mat-icon>{{ stat.icon }}</mat-icon>
           </div>
           <div class="stat-info">
             <span class="stat-value">{{ stat.value }}</span>
             <span class="stat-label">{{ stat.label }}</span>
           </div>
-        </div>
+        </button>
       </div>
 
       <div class="filters-bar" *ngIf="!loading && missions.length">
@@ -122,62 +125,50 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
         </h2>
 
         <div class="missions-list" *ngIf="filteredMissions.length; else emptyMissions">
-          <mat-card class="mission-card" *ngFor="let m of filteredMissions" (click)="openMission(m)">
-            <div class="status-badge" [class]="'status-' + m.status">
-              <mat-icon>{{ statusIcon(m.status) }}</mat-icon>
-              {{ statusLabel(m.status) }}
+          <article *ngFor="let m of filteredMissions" [class]="'mission-card tone-' + statusTone(m.status)"
+                   tabindex="0" (click)="openMission(m)" (keydown.enter)="openMission(m)">
+            <div class="mc-top">
+              <span class="status-badge">
+                <mat-icon>{{ statusIcon(m.status) }}</mat-icon>
+                {{ statusLabel(m.status) }}
+              </span>
+              <span class="tag" *ngIf="m.category?.name"><mat-icon>sell</mat-icon>{{ m.category?.name }}</span>
+              <span class="tag apps" *ngIf="missionTab === 'ordered' && m.application_count">
+                <mat-icon>group</mat-icon>
+                {{ m.application_count }} candidat{{ m.application_count > 1 ? 's' : '' }}
+              </span>
+              <span class="mc-created"><mat-icon>schedule</mat-icon>Créée le {{ m.created_at | date:'dd/MM/yyyy' }}</span>
             </div>
 
             <div class="card-body">
               <div class="card-main">
                 <h3>{{ m.title }}</h3>
                 <p class="desc" *ngIf="m.description">
-                  {{ m.description | slice:0:140 }}{{ (m.description.length || 0) > 140 ? '…' : '' }}
+                  {{ m.description | slice:0:160 }}{{ (m.description.length || 0) > 160 ? '…' : '' }}
                 </p>
-
-                <div class="tags" *ngIf="m.category?.name">
-                  <span class="tag">
-                    <mat-icon>folder</mat-icon>
-                    {{ m.category?.name }}
-                  </span>
-                  <span class="tag apps" *ngIf="missionTab === 'ordered' && m.application_count">
-                    <mat-icon
-                      aria-hidden="false"
-                      [matBadge]="m.application_count"
-                      matBadgeColor="accent"
-                      matBadgeSize="small"
-                    >group</mat-icon>
-                    {{ m.application_count }} candidat{{ m.application_count > 1 ? 's' : '' }}
-                  </span>
-                </div>
 
                 <div class="route" *ngIf="m.pickup_address || m.delivery_address">
                   <div class="route-line" *ngIf="m.pickup_address">
                     <span class="dot pickup"></span>
-                    <mat-icon>trip_origin</mat-icon>
-                    <span>{{ m.pickup_address | slice:0:42 }}{{ (m.pickup_address.length || 0) > 42 ? '…' : '' }}</span>
+                    <small>Départ</small>
+                    <span class="addr">{{ m.pickup_address }}</span>
                   </div>
                   <div class="route-line" *ngIf="m.delivery_address">
                     <span class="dot delivery"></span>
-                    <mat-icon>flag</mat-icon>
-                    <span>{{ m.delivery_address | slice:0:42 }}{{ (m.delivery_address.length || 0) > 42 ? '…' : '' }}</span>
+                    <small>Arrivée</small>
+                    <span class="addr">{{ m.delivery_address }}</span>
                   </div>
                 </div>
               </div>
 
               <div class="card-meta">
                 <div class="budget-box">
-                  <mat-icon>payments</mat-icon>
-                  <span class="amount">{{ m.budget | number:'1.0-0' }}</span>
-                  <span class="currency">{{ m.currency || 'XOF' }}</span>
+                  <span class="budget-label">Budget</span>
+                  <span class="amount">{{ m.budget | number:'1.0-0' }} <em>{{ m.currency || 'XOF' }}</em></span>
                 </div>
                 <div class="meta-line" *ngIf="m.deadline">
                   <mat-icon>event</mat-icon>
-                  <span>{{ m.deadline | date:'dd MMM yyyy HH:mm' }}</span>
-                </div>
-                <div class="meta-line muted">
-                  <mat-icon>schedule</mat-icon>
-                  <span>Créée {{ m.created_at | date:'dd/MM/yyyy' }}</span>
+                  <span>Échéance {{ m.deadline | date:'dd MMM yyyy, HH:mm' }}</span>
                 </div>
                 <div class="meta-line client" *ngIf="missionTab === 'received' && m.client">
                   <mat-icon>person</mat-icon>
@@ -190,35 +181,35 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
               <div class="footer-left">
                 <ng-container *ngIf="missionTab === 'ordered'">
                   <div class="counterparty" *ngIf="m.provider; else noProvider">
-                    <mat-icon>engineering</mat-icon>
-                    <span>{{ m.provider.first_name }} {{ m.provider.last_name }}</span>
+                    <span class="cp-avatar">{{ initials(m.provider.first_name, m.provider.last_name) }}</span>
+                    <span class="cp-text"><small>Prestataire</small>{{ m.provider.first_name }} {{ m.provider.last_name }}</span>
                   </div>
                   <ng-template #noProvider>
                     <div class="counterparty pending">
-                      <mat-icon>hourglass_empty</mat-icon>
-                      <span>En attente de prestataire</span>
+                      <span class="cp-avatar"><mat-icon>hourglass_empty</mat-icon></span>
+                      <span class="cp-text"><small>Prestataire</small>En attente d'attribution</span>
                     </div>
                   </ng-template>
                 </ng-container>
                 <ng-container *ngIf="missionTab === 'received'">
-                  <div class="counterparty" *ngIf="m.deposit_paid; else depositPending">
-                    <mat-icon>verified</mat-icon>
-                    <span>Caution versée</span>
+                  <div class="counterparty ok" *ngIf="m.deposit_paid; else depositPending">
+                    <span class="cp-avatar"><mat-icon>verified</mat-icon></span>
+                    <span class="cp-text"><small>Caution</small>Versée</span>
                   </div>
                   <ng-template #depositPending>
                     <div class="counterparty warn">
-                      <mat-icon>warning</mat-icon>
-                      <span>Caution à verser</span>
+                      <span class="cp-avatar"><mat-icon>warning</mat-icon></span>
+                      <span class="cp-text"><small>Caution</small>À verser</span>
                     </div>
                   </ng-template>
                 </ng-container>
               </div>
-              <button mat-stroked-button color="primary" type="button" (click)="openMission(m, $event)">
-                <mat-icon>visibility</mat-icon>
-                Voir
+              <button class="mc-open" type="button" (click)="openMission(m, $event)">
+                Voir la mission
+                <mat-icon>arrow_forward</mat-icon>
               </button>
             </div>
-          </mat-card>
+          </article>
         </div>
 
         <ng-template #emptyMissions>
@@ -242,7 +233,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
         </h2>
 
         <div class="assignments-grid" *ngIf="assignments.length; else emptyAssignments">
-          <mat-card class="assignment-card" *ngFor="let a of assignments">
+          <article class="assignment-card" *ngFor="let a of assignments">
             <div class="assignment-top">
               <mat-icon class="assignment-icon">badge</mat-icon>
               <div>
@@ -267,7 +258,7 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
                 Confirmer
               </button>
             </div>
-          </mat-card>
+          </article>
         </div>
 
         <ng-template #emptyAssignments>
@@ -277,245 +268,297 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     </div>
   `,
   styles: [`
+    :host {
+      --ink: #0B1B3F;
+      --accent: #2F6BFF;
+      --muted: #64748b;
+      --line: rgba(11, 27, 63, 0.08);
+    }
     .bt-page { gap: 16px; }
 
+    /* Statistiques = filtres */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .stat-card {
-      background: #fff;
-      border-radius: 14px;
-      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       gap: 14px;
-      border: 1px solid #f3f4f6;
-      box-shadow: var(--bt-shadow-soft);
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 10px 24px -22px rgba(11, 27, 63, 0.45);
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      &::after {
+        content: '';
+        position: absolute;
+        right: -26px; top: -26px;
+        width: 84px; height: 84px;
+        border-radius: 50%;
+        background: var(--tone-bg);
+        opacity: 0.7;
+        transition: transform 0.25s;
+      }
+      &:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -22px rgba(11, 27, 63, 0.5); }
+      &:hover::after { transform: scale(1.15); }
+      &:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.22); }
+      &.is-active { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone), 0 16px 30px -24px var(--tone); }
     }
     .stat-icon {
-      width: 44px; height: 44px; border-radius: 18px;
+      position: relative;
+      z-index: 1;
+      width: 44px; height: 44px; border-radius: 12px;
       display: flex; align-items: center; justify-content: center;
-      mat-icon { font-size: 22px; width: 22px; height: 22px; }
+      background: var(--tone-bg);
+      mat-icon { font-size: 22px; width: 22px; height: 22px; color: var(--tone); }
     }
-    .stat-value { font-size: 22px; font-weight: 700; color: #111827; display: block; line-height: 1.1; }
-    .stat-label { font-size: 12px; color: #6b7280; }
+    .stat-info { position: relative; z-index: 1; min-width: 0; }
+    .stat-value { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--ink); letter-spacing: -0.02em; }
+    .stat-label { font-size: 12.5px; color: var(--muted); }
 
-    .filters-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
+    /* Filtres */
+    .filters-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .filter-chip {
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid #E6E8EE;
+      border: 1px solid var(--line);
       background: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      color: #6b7280;
+      font: inherit; font-size: 13px; font-weight: 600;
+      color: var(--muted);
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.2s;
-      &:hover { border-color: #10b981; color: #047857; }
-      &.active { background: #047857; color: #fff; border-color: #047857; }
-      .count { background: rgba(0,0,0,0.12); padding: 1px 7px; border-radius: 999px; font-size: 11px; }
-      &.active .count { background: rgba(255,255,255,0.25); }
+      transition: all 0.18s;
+      &:hover { border-color: rgba(47, 107, 255, 0.4); color: var(--accent); }
+      &.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+      .count { background: rgba(11, 27, 63, 0.08); padding: 1px 7px; border-radius: 999px; font-size: 11px; }
+      &.active .count { background: rgba(255, 255, 255, 0.2); }
     }
 
+    /* Formulaire d'affectation */
     .assign-card {
       padding: 20px;
       margin-bottom: 16px;
-      border-radius: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(47, 107, 255, 0.18);
+      background: linear-gradient(180deg, #F5F8FF, #fff 70%);
       .assign-header {
-        display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
-        h3 { margin: 0; font-size: 16px; font-weight: 600; }
-        mat-icon { color: #047857; }
+        display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+        h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+        mat-icon { color: var(--accent); }
       }
     }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
     .field {
-      padding: 10px 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 14px;
-      font-size: 14px;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid rgba(11, 27, 63, 0.14);
+      border-radius: 12px;
+      font: inherit; font-size: 14px;
       background: #fff;
+      &:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.15); }
     }
     .form-actions, .toolbar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 16px; }
     .toolbar { justify-content: flex-start; }
-
-    .section-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 17px;
-      font-weight: 700;
-      color: #111827;
-      margin: 0 0 14px;
-    }
-    .section-count {
-      font-size: 12px;
-      font-weight: 700;
-      background: #ecfdf5;
-      color: #047857;
-      padding: 2px 10px;
-      border-radius: 999px;
-    }
-
-    .missions-list { display: flex; flex-direction: column; gap: 14px; }
-    .mission-card {
-      position: relative;
-      padding: 22px 24px;
-      border-radius: 16px;
-      cursor: pointer;
-      transition: box-shadow 0.2s, transform 0.2s;
-      border: 1px solid #f3f4f6;
-      &:hover {
-        box-shadow: 0 10px 28px rgba(4,120,87,0.12);
-        transform: translateY(-2px);
+    .mode-toggle {
+      display: flex; gap: 8px; margin-bottom: 12px;
+      button {
+        border: 1px solid var(--line); background: #fff; border-radius: 999px;
+        padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; color: var(--muted);
+        &.active { background: #EEF3FF; border-color: #C9D8FF; color: #163FB0; }
       }
     }
-    .status-badge {
-      position: absolute;
-      top: 18px;
-      right: 18px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-      mat-icon { font-size: 14px; width: 14px; height: 14px; }
-      &.status-pending { background: #fef3c7; color: #92400e; }
-      &.status-funded { background: #dbeafe; color: #1e40af; }
-      &.status-accepted { background: #E8EFFF; color: #5b21b6; }
-      &.status-in_progress { background: #d1fae5; color: #065f46; }
-      &.status-submitted { background: #cffafe; color: #155e75; }
-      &.status-completed { background: #d1fae5; color: #065f46; }
-      &.status-cancelled, &.status-disputed { background: #fee2e2; color: #991b1b; }
-      &.status-draft { background: #f3f4f6; color: #6b7280; }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
+
+    /* Titres de section */
+    .section-title {
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 14px;
+      font-size: 17px; font-weight: 750; color: var(--ink); letter-spacing: -0.01em;
+    }
+    .section-count {
+      font-size: 12px; font-weight: 700;
+      background: #EEF3FF; color: var(--accent);
+      padding: 2px 10px; border-radius: 999px;
     }
 
-    .card-body {
-      display: flex;
-      gap: 28px;
-      padding-right: 120px;
+    /* Cartes mission */
+    .missions-list { display: flex; flex-direction: column; gap: 14px; }
+    .mission-card {
+      --tone: #F79009; --tone-bg: #FFF6E8; --tone-ink: #93370D;
+      position: relative;
+      overflow: hidden;
+      padding: 18px 22px 0 26px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      box-shadow: 0 12px 26px -24px rgba(11, 27, 63, 0.5);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 5px;
+        background: var(--tone);
+      }
+      &:hover {
+        transform: translateY(-2px);
+        border-color: rgba(47, 107, 255, 0.22);
+        box-shadow: 0 20px 36px -26px rgba(11, 27, 63, 0.55);
+      }
+      &:hover .mc-open { background: var(--accent); color: #fff; border-color: var(--accent); }
+      &:hover .mc-open mat-icon { transform: translateX(3px); }
+      &:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.22); }
+      &.tone-active { --tone: #7A5AF8; --tone-bg: #F4F1FF; --tone-ink: #4A1FB8; }
+      &.tone-success { --tone: #12B76A; --tone-bg: #ECFDF3; --tone-ink: #05603A; }
+      &.tone-danger { --tone: #F04438; --tone-bg: #FEF3F2; --tone-ink: #912018; }
+      &.tone-muted { --tone: #98A2B3; --tone-bg: #F2F4F7; --tone-ink: #475467; }
     }
+    .mc-top {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px; font-weight: 700;
+      background: var(--tone-bg); color: var(--tone-ink);
+      mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    }
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px; font-weight: 600;
+      background: #F3F5F9; color: #344054;
+      mat-icon { font-size: 13px; width: 13px; height: 13px; color: #98A2B3; }
+      &.apps { background: #EEF3FF; color: #163FB0; mat-icon { color: var(--accent); } }
+    }
+    .mc-created {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; color: #98A2B3;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    }
+
+    .card-body { display: flex; gap: 24px; padding: 0; }
     .card-main { flex: 1; min-width: 0; }
     .card-main h3 {
-      margin: 0 0 8px;
-      font-size: 18px;
-      font-weight: 700;
-      color: #111827;
+      margin: 0 0 6px;
+      font-size: 18px; font-weight: 750; letter-spacing: -0.015em;
+      color: var(--ink);
       text-align: left;
     }
     .desc {
-      margin: 0 0 12px;
-      color: #6b7280;
-      font-size: 14px;
-      line-height: 1.5;
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px; line-height: 1.55;
       text-align: left;
     }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: #ecfdf5;
-      color: #047857;
-      mat-icon { font-size: 14px; width: 14px; height: 14px; }
-      &.apps { background: #eff6ff; color: #1d4ed8; }
-    }
-
     .route {
-      background: #F7F8FA;
-      border: 1px solid #E6E8EE;
-      border-radius: 18px;
+      position: relative;
+      display: grid; gap: 10px;
       padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      border-radius: 14px;
+      background: #F7F8FA;
+      border: 1px solid var(--line);
     }
     .route-line {
-      display: flex;
+      position: relative;
+      display: grid;
+      grid-template-columns: 10px 52px minmax(0, 1fr);
       align-items: center;
       gap: 8px;
-      font-size: 13px;
-      color: #374151;
+      font-size: 13px; color: #344054;
       text-align: left;
-      mat-icon { font-size: 16px; width: 16px; height: 16px; color: #9ca3af; }
+      small { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #98A2B3; }
+      .addr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
+    .route-line + .route-line::before {
+      content: '';
+      position: absolute;
+      left: 4px; top: -16px;
+      height: 20px;
+      border-left: 2px dashed #C9D3E6;
     }
     .dot {
-      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-      &.pickup { background: #047857; }
-      &.delivery { background: #2563eb; }
+      width: 10px; height: 10px; border-radius: 50%;
+      &.pickup { background: #fff; border: 3px solid var(--accent); box-sizing: border-box; }
+      &.delivery { background: var(--ink); }
     }
 
     .card-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 130px;
-      align-items: flex-end;
-      text-align: right;
+      display: flex; flex-direction: column; gap: 10px;
+      min-width: 190px;
+      align-items: stretch;
     }
     .budget-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 14px 18px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #F3F6FF, #E8EFFF);
-      mat-icon { color: #047857; font-size: 20px; width: 20px; height: 20px; }
-      .amount { font-size: 20px; font-weight: 800; color: #111827; line-height: 1.1; }
-      .currency { font-size: 11px; font-weight: 700; color: #047857; }
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #13254D, #0B1B3F);
+      color: #fff;
+      box-shadow: 0 14px 26px -20px rgba(11, 27, 63, 0.8);
+      .budget-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #8FB0FF; }
+      .amount { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      em { font-style: normal; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.7); }
     }
     .meta-line {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: #6b7280;
-      mat-icon { font-size: 15px; width: 15px; height: 15px; }
-      &.muted { color: #9ca3af; }
-      &.client { color: #374151; font-weight: 600; }
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12.5px; color: var(--muted);
+      mat-icon { font-size: 15px; width: 15px; height: 15px; color: #98A2B3; }
+      &.client { color: #344054; font-weight: 600; }
     }
 
     .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid #f3f4f6;
-      gap: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin: 16px -22px 0 -26px;
+      padding: 12px 22px 12px 26px;
+      border-top: 1px dashed rgba(11, 27, 63, 0.1);
+      background: #FBFCFE;
     }
     .counterparty {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #374151;
-      mat-icon { font-size: 18px; width: 18px; height: 18px; color: #047857; }
-      &.pending mat-icon { color: #d97706; }
-      &.pending { color: #92400e; }
-      &.warn mat-icon { color: #dc2626; }
-      &.warn { color: #991b1b; }
+      display: flex; align-items: center; gap: 10px;
+      --cp: var(--accent); --cp-bg: #EEF3FF;
+      &.pending { --cp: #F79009; --cp-bg: #FFF6E8; }
+      &.ok { --cp: #12B76A; --cp-bg: #ECFDF3; }
+      &.warn { --cp: #F04438; --cp-bg: #FEF3F2; }
+    }
+    .cp-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--cp-bg); color: var(--cp);
+      font-size: 12.5px; font-weight: 800;
+      mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    }
+    .cp-text {
+      display: flex; flex-direction: column;
+      font-size: 13.5px; font-weight: 650; color: var(--ink);
+      small { font-size: 11px; font-weight: 600; color: #98A2B3; }
+    }
+    .mc-open {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 36px; padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(47, 107, 255, 0.3);
+      background: #fff; color: var(--accent);
+      font: inherit; font-size: 13px; font-weight: 650;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s, border-color 0.18s;
+      mat-icon { font-size: 16px; width: 16px; height: 16px; transition: transform 0.18s; }
     }
 
+    /* Affectations */
     .assignments-section { margin-top: 32px; }
     .assignments-grid {
       display: grid;
@@ -524,76 +567,84 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
     }
     .assignment-card {
       padding: 16px 18px;
-      border-radius: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 10px 24px -22px rgba(11, 27, 63, 0.45);
+      transition: transform 0.18s, box-shadow 0.18s;
+      &:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -22px rgba(11, 27, 63, 0.5); }
     }
-    .assignment-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 12px;
+    .assignment-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .assignment-icon {
+      flex-shrink: 0;
+      width: 38px !important; height: 38px !important;
+      padding: 9px; box-sizing: border-box;
+      border-radius: 10px;
+      background: #EEF3FF; color: var(--accent);
+      font-size: 20px;
     }
-    .assignment-icon { color: #047857; margin-top: 2px; }
-    .assignment-top h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; text-align: left; }
-    .assignment-employee { font-size: 12px; color: #6b7280; }
+    .assignment-top h4 { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--ink); text-align: left; }
+    .assignment-employee { font-size: 12.5px; color: var(--muted); }
     .assignment-status {
       margin-left: auto;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 11px; font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
-      &.st-pending { background: #fef3c7; color: #92400e; }
-      &.st-accepted { background: #d1fae5; color: #065f46; }
-      &.st-rejected { background: #fee2e2; color: #991b1b; }
-      &.st-completed { background: #dbeafe; color: #1e40af; }
+      &.st-pending { background: #FFF6E8; color: #93370D; }
+      &.st-accepted { background: #ECFDF3; color: #05603A; }
+      &.st-rejected { background: #FEF3F2; color: #912018; }
+      &.st-completed { background: #EEF3FF; color: #163FB0; }
     }
     .assignment-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(11, 27, 63, 0.1);
     }
     .assignment-date {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      color: #9ca3af;
+      display: flex; align-items: center; gap: 4px;
+      font-size: 12px; color: #98A2B3;
       mat-icon { font-size: 14px; width: 14px; height: 14px; }
     }
 
+    /* États vides */
     .empty-state {
       text-align: center;
       padding: 56px 24px;
-      background: #fff;
-      border-radius: 16px;
-      border: 1px dashed #d1d5db;
-      mat-icon { font-size: 56px; width: 56px; height: 56px; color: #d1d5db; margin-bottom: 12px; }
-      h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #111827; }
-      p { margin: 0 0 20px; color: #6b7280; font-size: 14px; }
+      border-radius: 18px;
+      border: 1px dashed rgba(47, 107, 255, 0.3);
+      background: radial-gradient(420px 160px at 50% 0%, rgba(47, 107, 255, 0.08), transparent 70%), #fff;
+      mat-icon {
+        font-size: 30px; width: 64px; height: 64px;
+        display: inline-flex !important; align-items: center; justify-content: center;
+        border-radius: 18px;
+        background: #EEF3FF; color: var(--accent);
+        margin-bottom: 14px;
+      }
+      a mat-icon { width: auto; height: auto; font-size: 18px; background: none; color: inherit; margin: 0; }
+      h3 { margin: 0 0 8px; font-size: 18px; font-weight: 750; color: var(--ink); }
+      p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
     }
-    .empty-inline { text-align: center; color: #9ca3af; padding: 20px; font-size: 14px; }
+    .empty-inline {
+      text-align: center; color: #98A2B3; padding: 22px; font-size: 14px;
+      border: 1px dashed var(--line); border-radius: 14px; background: #fff;
+    }
 
     @media (max-width: 900px) {
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .card-body { flex-direction: column; padding-right: 0; gap: 16px; }
-      .card-meta { align-items: flex-start; text-align: left; flex-direction: row; flex-wrap: wrap; }
-      .status-badge { position: static; margin-bottom: 10px; width: fit-content; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card-body { flex-direction: column; gap: 14px; }
+      .card-meta { min-width: 0; }
       .form-grid { grid-template-columns: 1fr; }
     }
-    .mode-toggle {
-      display: flex; gap: 8px; margin-bottom: 12px;
-      button {
-        border: 1px solid #E6E8EE; background: #fff; border-radius: 999px;
-        padding: 6px 14px; font-weight: 600; cursor: pointer; color: #64748b;
-        &.active { background: #ecfdf5; border-color: #D6E2FF; color: #163FB0; }
-      }
-    }
-    .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
     @media (max-width: 480px) {
       .bt-page { gap: 12px; }
-      .stats-grid { grid-template-columns: 1fr 1fr; }
-      .card-footer { flex-direction: column; align-items: stretch; }
+      .mission-card { padding: 16px 16px 0 20px; }
+      .card-footer { margin: 14px -16px 0 -20px; padding: 12px 16px 12px 20px; }
+      .mc-created { margin-left: 0; width: 100%; }
+      .mc-open span, .mc-open { padding: 0 12px; }
+      .stat-card { padding: 12px; gap: 10px; }
+      .stat-icon { width: 36px; height: 36px; }
+      .stat-value { font-size: 20px; }
     }
   `]
 })
@@ -612,10 +663,10 @@ export class EnterpriseMissionsComponent implements OnInit {
   selectedTeamMembers: { employee_id: string; first_name: string; last_name: string }[] = [];
 
   stats = [
-    { icon: 'assignment', label: 'Total', value: 0, color: '#047857', bg: '#ecfdf5', filter: 'all' },
-    { icon: 'pending_actions', label: 'En cours', value: 0, color: '#2563eb', bg: '#eff6ff', filter: 'active' },
-    { icon: 'schedule', label: 'En attente', value: 0, color: '#d97706', bg: '#fffbeb', filter: 'pending' },
-    { icon: 'check_circle', label: 'Terminées', value: 0, color: '#059669', bg: '#ecfdf5', filter: 'completed' },
+    { icon: 'assignment', label: 'Toutes les missions', value: 0, color: '#2F6BFF', bg: '#EEF3FF', filter: 'all' },
+    { icon: 'directions_run', label: 'En cours', value: 0, color: '#7A5AF8', bg: '#F4F1FF', filter: 'active' },
+    { icon: 'hourglass_empty', label: 'En attente', value: 0, color: '#F79009', bg: '#FFF6E8', filter: 'pending' },
+    { icon: 'check_circle', label: 'Terminées', value: 0, color: '#12B76A', bg: '#ECFDF3', filter: 'completed' },
   ];
 
   filters = [
@@ -802,6 +853,18 @@ export class EnterpriseMissionsComponent implements OnInit {
       completed: 'check_circle', cancelled: 'cancel', disputed: 'gavel',
     };
     return m[s] || 'info';
+  }
+
+  statusTone(s: string): string {
+    if (s === 'completed') return 'success';
+    if (['accepted', 'in_progress', 'submitted'].includes(s)) return 'active';
+    if (['cancelled', 'disputed'].includes(s)) return 'danger';
+    if (s === 'draft') return 'muted';
+    return 'pending';
+  }
+
+  initials(first?: string, last?: string): string {
+    return `${(first || '').charAt(0)}${(last || '').charAt(0)}`.toUpperCase() || '?';
   }
 
   assignmentLabel(s: string): string {
