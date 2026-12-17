@@ -77,3 +77,6 @@ typechain/
 *.p12
 *.key
 *.mobileprovision
+
+# Sauvegardes de bases (Render / local)
+/backups/

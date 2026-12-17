@@ -16,26 +16,22 @@ class NotificationTemplateAdmin(admin.ModelAdmin):
     
     list_display = ['name', 'notification_type', 'channel', 'is_active', 'created_at']
     list_filter = ['notification_type', 'channel', 'is_active', 'created_at']
-    search_fields = ['name', 'subject', 'content']
+    search_fields = ['name', 'subject', 'title_template', 'message_template']
     ordering = ['name']
     
     fieldsets = (
         ('Informations', {
-            'fields': ('name', 'notification_type', 'channel')
+            'fields': ('name', 'notification_type', 'channel', 'language')
         }),
         ('Contenu', {
-            'fields': ('subject', 'content', 'action_url')
-        }),
-        ('Variables', {
-            'fields': ('variables',),
-            'classes': ('collapse',)
+            'fields': ('subject', 'title_template', 'message_template')
         }),
         ('Statut', {
-            'fields': ('is_active', 'created_at')
+            'fields': ('is_active', 'created_at', 'updated_at')
         }),
     )
     
-    readonly_fields = ['created_at']
+    readonly_fields = ['created_at', 'updated_at']
 
 
 # ==================== NOTIFICATION ADMIN ====================

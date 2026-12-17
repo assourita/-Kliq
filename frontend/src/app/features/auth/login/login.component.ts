@@ -154,6 +154,9 @@ export class LoginComponent implements OnInit {
       if (params['returnUrl']) {
         this.returnUrl = params['returnUrl'];
       }
+      if (params['email'] && !this.loginForm.value.email) {
+        this.loginForm.patchValue({ email: params['email'] });
+      }
     });
   }
 

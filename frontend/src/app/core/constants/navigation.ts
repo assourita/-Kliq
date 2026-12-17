@@ -210,6 +210,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
         label: 'Plateforme',
         items: [
           { path: '/admin/categories', label: 'Catégories', icon: 'category' },
+          { path: '/admin/data', label: 'Base de données', icon: 'storage', keywords: 'admin django tables crud données modèles' },
           { path: '/admin/settings', label: 'Paramètres', icon: 'tune' },
           { path: '/admin/profile', label: 'Mon profil', icon: 'person_outline' },
         ],

@@ -108,7 +108,8 @@ class User(AbstractUser):
     two_factor_enabled = models.BooleanField(default=False)
     two_factor_secret = models.CharField(max_length=255, blank=True, null=True)
     last_login_ip = models.GenericIPAddressField(blank=True, null=True)
-    email_verified = models.BooleanField(default=False)
+    # Vérification email désactivée : tout compte est considéré vérifié dès sa création.
+    email_verified = models.BooleanField(default=True)
     phone_verified = models.BooleanField(default=False)
     google_id = models.CharField(max_length=255, blank=True, null=True, unique=True)
     

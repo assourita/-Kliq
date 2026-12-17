@@ -259,11 +259,15 @@ export class RegisterComponent implements OnInit {
         this.isLoading = false;
         const email = res?.email || formData.email;
         this.snackBar.open(
-          res?.message || 'Compte créé. Vérifiez votre email pour activer votre compte.',
+          res?.message || 'Compte créé avec succès. Vous pouvez vous connecter.',
           'Fermer',
           { duration: 6000 }
         );
-        this.router.navigate(['/verify-email'], { queryParams: { email } });
+        if (res?.email_verification_required) {
+          this.router.navigate(['/verify-email'], { queryParams: { email } });
+        } else {
+          this.router.navigate(['/login'], { queryParams: { email } });
+        }
       },
       error: (error) => {
         this.isLoading = false;

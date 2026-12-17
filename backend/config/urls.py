@@ -41,6 +41,9 @@ urlpatterns = [
     path('api/notifications/', include('apps.notifications.urls')),
     path('api/analytics/', include('apps.analytics.urls')),
     path('api/chat/', include('apps.chat.urls')),
+
+    # Admin générique : miroir de l'admin Django pour l'espace admin Angular
+    path('api/admin-data/', include('apps.common.admin_api_urls')),
 ]
 
 if settings.DEBUG:

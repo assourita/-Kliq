@@ -77,7 +77,12 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       const res = await register({ ...form, user_type: role });
-      router.replace({ pathname: '/verify-email', params: { email: res.email || form.email } });
+      if (res.email_verification_required) {
+        router.replace({ pathname: '/verify-email', params: { email: res.email || form.email } });
+      } else {
+        Alert.alert('Compte créé', res.message || 'Vous pouvez maintenant vous connecter.');
+        router.replace('/login');
+      }
     } catch (e) {
       Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Inscription impossible');
     } finally {

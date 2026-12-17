@@ -78,7 +78,7 @@ def verify_email(uid: str, token: str) -> tuple[bool, str, User | None]:
 
 
 def email_verification_required(user) -> bool:
-    if not getattr(settings, 'REQUIRE_EMAIL_VERIFICATION', True):
+    if not getattr(settings, 'REQUIRE_EMAIL_VERIFICATION', False):
         return False
     if user.is_staff or getattr(user, 'user_type', '') == 'admin':
         return False

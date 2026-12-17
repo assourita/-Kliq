@@ -48,6 +48,8 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         user_type = validated_data.get('user_type', User.UserType.CLIENT)
         if user_type != User.UserType.ADMIN:
             validated_data['kyc_status'] = User.KYCStatus.PENDING
+        # Email vérifié automatiquement à l'inscription (pas de mail de confirmation)
+        validated_data['email_verified'] = True
         user = User.objects.create_user(**validated_data)
         return user
 

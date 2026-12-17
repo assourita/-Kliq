@@ -396,6 +396,19 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('./features/admin/profile/profile.component').then(m => m.AdminProfileComponent)
       },
+      // Base de données : miroir générique de l'admin Django (toutes les tables)
+      {
+        path: 'data',
+        loadComponent: () => import('./features/admin/data/data-home.component').then(m => m.AdminDataHomeComponent)
+      },
+      {
+        path: 'data/:app/:model',
+        loadComponent: () => import('./features/admin/data/model-list.component').then(m => m.AdminModelListComponent)
+      },
+      {
+        path: 'data/:app/:model/:pk',
+        loadComponent: () => import('./features/admin/data/model-form.component').then(m => m.AdminModelFormComponent)
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
   },

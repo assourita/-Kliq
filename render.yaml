@@ -69,7 +69,7 @@ services:
       - key: MOBILE_MONEY_SANDBOX
         value: "true"
       - key: REQUIRE_EMAIL_VERIFICATION
-        value: "true"
+        value: "false"
       - key: EMAIL_BACKEND
         value: "django.core.mail.backends.console.EmailBackend"
       - key: EMAIL_TIMEOUT

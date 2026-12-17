@@ -62,7 +62,7 @@ class ReputationScoreAdmin(admin.ModelAdmin):
         """Taux de succès coloré"""
         rate = obj.success_rate
         color = 'green' if rate >= 90 else 'orange' if rate >= 70 else 'red'
-        return format_html('<span style="color: {}; font-weight: bold;">{:.1f}%</span>', color, rate)
+        return format_html('<span style="color: {}; font-weight: bold;">{}%</span>', color, f'{rate:.1f}')
     success_rate_display.short_description = 'Taux de succès'
 
 
@@ -82,7 +82,7 @@ class ReputationHistoryAdmin(admin.ModelAdmin):
     def change_amount_colored(self, obj):
         """Changement coloré"""
         color = 'green' if obj.change_amount > 0 else 'red' if obj.change_amount < 0 else 'gray'
-        return format_html('<span style="color: {}; font-weight: bold;">{:+.1f}</span>', color, obj.change_amount)
+        return format_html('<span style="color: {}; font-weight: bold;">{}</span>', color, f'{obj.change_amount:+.1f}')
     change_amount_colored.short_description = 'Changement'
 
 
