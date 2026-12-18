@@ -176,27 +176,19 @@ interface ProviderProfile {
             <form [formGroup]="providerForm" (ngSubmit)="saveProviderProfile()">
               <h3 class="section-title"><mat-icon>work</mat-icon> Compétences & véhicule</h3>
               <div class="form-grid">
-                <div class="field-wrap full-row" [class.field-missing]="isMissing('skills')" data-profile-field="skills">
-                  <label class="field-label">Compétences <span class="req" *ngIf="isMissing('skills')">*</span></label>
-                  <mat-form-field appearance="outline" class="select-field">
-                    <mat-select formControlName="skills" multiple placeholder="Sélectionnez vos compétences">
-                      <mat-option *ngFor="let skill of skillOptions" [value]="skill.value">
-                        {{ skill.label }}
-                      </mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                  <p class="field-hint">Choisissez une ou plusieurs compétences.</p>
-                </div>
                 <div class="field-wrap full-row" [class.field-missing]="isMissing('categories')" data-profile-field="categories">
-                  <label class="field-label">Catégories de missions <span class="req" *ngIf="isMissing('categories')">*</span></label>
+                  <label class="field-label">Mes compétences <span class="req">*</span></label>
                   <mat-form-field appearance="outline" class="select-field">
-                    <mat-select formControlName="categories" multiple placeholder="Types de missions acceptées">
+                    <mat-select formControlName="categories" multiple placeholder="Choisissez les types de missions que vous savez faire">
                       <mat-option *ngFor="let cat of missionCategories" [value]="cat.slug">
                         {{ cat.name }}
                       </mat-option>
                     </mat-select>
                   </mat-form-field>
-                  <p class="field-hint">Missions que vous souhaitez recevoir sur la plateforme.</p>
+                  <p class="field-hint">
+                    Choisissez parmi les catégories de missions de la plateforme. Vous serez recommandé en priorité
+                    aux clients qui créent une mission dans ces catégories.
+                  </p>
                 </div>
                 <div class="field-wrap">
                   <label class="field-label">Type de véhicule</label>
@@ -1203,11 +1195,8 @@ export class ProviderProfileComponent implements OnInit {
     }
   }
 
-  private mergeLegacyCategoryOptions(values: string[]): void {
-    for (const value of values) {
-      if (!value || this.missionCategories.some((c) => c.slug === value)) continue;
-      this.missionCategories.push({ id: 0, name: value, slug: value });
-    }
+  private mergeLegacyCategoryOptions(_values: string[]): void {
+    // Les anciennes valeurs libres ne sont plus proposées : seules les catégories de missions comptent.
   }
 
   loadProfile(): void {
@@ -1230,7 +1219,9 @@ export class ProviderProfileComponent implements OnInit {
           this.mergeLegacyCategoryOptions(this.providerProfile.categories || []);
           this.providerForm.patchValue({
             skills: this.providerProfile.skills || [],
-            categories: this.providerProfile.categories || [],
+            categories: (this.providerProfile.categories || []).filter(
+              (slug: string) => this.missionCategories.some((c) => c.slug === slug),
+            ),
             vehicle_type: this.providerProfile.vehicle_type || '',
             vehicle_plate: this.providerProfile.vehicle_plate || '',
             working_hours_start: this.providerProfile.working_hours_start || '08:00',
@@ -1281,7 +1272,7 @@ export class ProviderProfileComponent implements OnInit {
     this.savingProvider = true;
     const v = this.providerForm.value;
     const payload = {
-      skills: v.skills || [],
+      // Les compétences sont dérivées des catégories choisies (côté serveur)
       categories: v.categories || [],
       vehicle_type: v.vehicle_type || '',
       vehicle_plate: v.vehicle_plate || '',
@@ -1301,7 +1292,7 @@ export class ProviderProfileComponent implements OnInit {
 
   private updateOnboardingState(u: any): void {
     this.showOnboarding = u.can_access_platform === false;
-    const providerFields = ['skills', 'categories', 'payment_method'];
+    const providerFields = ['categories', 'payment_method'];
     if (this.showOnboarding && this.missingFields.some((f) => this.kycFields.includes(f))) {
       this.activeTabIndex = 1;
     } else if (this.showOnboarding && this.missingFields.some((f) => providerFields.includes(f))) {

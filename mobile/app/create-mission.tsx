@@ -158,6 +158,7 @@ export default function CreateMissionScreen() {
   const [categorySchema, setCategorySchema] = useState<CategorySchema | null>(null);
   const [schemaLoading, setSchemaLoading] = useState(false);
   const [suggestedProviders, setSuggestedProviders] = useState<LandingProvider[]>([]);
+  const [selectedProviderId, setSelectedProviderId] = useState<string | null>(null);
   const [requirements, setRequirements] = useState({
     requires_vehicle: false,
     requires_photo: true,
@@ -263,7 +264,10 @@ export default function CreateMissionScreen() {
       available_only: true,
     })
       .then((list) => {
-        if (!cancelled) setSuggestedProviders(list);
+        if (!cancelled) {
+          setSuggestedProviders(list);
+          setSelectedProviderId((cur) => (cur && list.some((p) => p.id === cur) ? cur : null));
+        }
       })
       .catch(() => {
         if (!cancelled) setSuggestedProviders([]);
@@ -543,7 +547,8 @@ export default function CreateMissionScreen() {
         escrow_amount: computed.escrowAmount,
         platform_fee: computed.platformFee,
         custom_data: serializableCustom,
-        listing_mode: isEnterprise ? listingMode : 'open',
+        listing_mode: selectedProviderId ? 'invite_only' : (isEnterprise ? listingMode : 'open'),
+        preferred_provider_id: selectedProviderId,
       });
 
       let failedUploads = 0;
@@ -950,11 +955,14 @@ export default function CreateMissionScreen() {
             {suggestedProviders.length > 0 ? (
               <View style={styles.matchBox}>
                 <Text style={styles.matchTitle}>Prestataires suggérés près de vous</Text>
-                <Text style={styles.hint}>Classement automatique : catégorie, distance, note, disponibilité.</Text>
+                <Text style={styles.hint}>
+                  Classement automatique : catégorie, distance, note, disponibilité. Choisissez un prestataire pour lui
+                  proposer la mission dès qu’elle sera payée, ou laissez-la ouverte à tous.
+                </Text>
                 {suggestedProviders.map((p) => (
                   <Pressable
                     key={p.id}
-                    style={styles.matchRow}
+                    style={[styles.matchRow, selectedProviderId === p.id && styles.matchRowSelected]}
                     onPress={() => router.push(`/provider/${p.id}`)}
                   >
                     <Text style={styles.matchName}>{p.first_name} {p.last_name}</Text>
@@ -965,8 +973,17 @@ export default function CreateMissionScreen() {
                         {(p.match_reasons || []).slice(0, 2).join(' · ')}
                       </Text>
                     ) : null}
+                    <Pressable
+                      style={styles.matchPick}
+                      onPress={() => setSelectedProviderId((cur) => (cur === p.id ? null : p.id))}
+                    >
+                      <Text style={styles.matchPickText}>{selectedProviderId === p.id ? '✓ Choisi' : 'Choisir'}</Text>
+                    </Pressable>
                   </Pressable>
                 ))}
+                {selectedProviderId ? (
+                  <Text style={styles.hint}>La mission sera proposée directement à ce prestataire dès que le paiement sera confirmé.</Text>
+                ) : null}
                 <Pressable onPress={() => router.push('/providers')}>
                   <Text style={styles.matchLink}>Voir tous les prestataires</Text>
                 </Pressable>
@@ -1215,6 +1232,16 @@ const styles = StyleSheet.create({
   matchScore: { fontWeight: '800', color: colors.primary, fontSize: 12 },
   matchMeta: { color: colors.textMuted, fontSize: 12 },
   matchLink: { marginTop: 6, color: colors.primary, fontWeight: '700', fontSize: 13 },
+  matchRowSelected: { backgroundColor: '#EEF4FF', borderRadius: 8, paddingHorizontal: 6 },
+  matchPick: {
+    marginLeft: 'auto',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  matchPickText: { color: colors.primary, fontWeight: '700', fontSize: 12 },
   rulesBox: {
     backgroundColor: colors.primarySoft,
     borderColor: colors.primaryLight,

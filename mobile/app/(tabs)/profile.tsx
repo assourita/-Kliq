@@ -25,7 +25,7 @@ import {
   type IconName,
 } from '../../src/components/premium';
 import { DEFAULT_ID_LABEL, DEFAULT_PHONE_PREFIX, MOBILE_MONEY_OPERATORS, formatXOF } from '../../src/constants/africa';
-import { PROVIDER_SKILL_OPTIONS, profileFieldLabel, KYC_FIELDS } from '../../src/constants/profileFields';
+import { profileFieldLabel, KYC_FIELDS } from '../../src/constants/profileFields';
 import { colors, gradients, radius, shadow, shadowHero, spacing } from '../../src/constants/theme';
 import { ApiError } from '../../src/api/client';
 import { mediaUrl } from '../../src/constants/config';
@@ -66,7 +66,6 @@ export default function ProfileScreen() {
 
   // ── Prestataire (skills / catégories / paiement) ──
   const [categories, setCategories] = useState<Category[]>([]);
-  const [skills, setSkills] = useState<string[]>(user?.provider_profile?.skills || []);
   const [selectedCategories, setSelectedCategories] = useState<string[]>(user?.provider_profile?.categories || []);
   const [operator, setOperator] = useState('orange');
   const [payPhone, setPayPhone] = useState('');
@@ -132,7 +131,7 @@ export default function ProfileScreen() {
   const focusFirstMissing = () => {
     if (missing.some((f) => ['phone_number', 'city', 'address'].includes(f))) {
       setTab('info');
-    } else if (missing.some((f) => ['skills', 'categories', 'payment_method'].includes(f))) {
+    } else if (missing.some((f) => ['categories', 'payment_method'].includes(f))) {
       setTab('provider');
     } else if (missing.some((f) => KYC_FIELDS.includes(f))) {
       setTab('identity');
@@ -167,8 +166,9 @@ export default function ProfileScreen() {
   const saveProvider = async () => {
     setSavingProvider(true);
     try {
-      if (skills.length > 0 || selectedCategories.length > 0) {
-        await updateProviderProfile({ skills, categories: selectedCategories });
+      if (selectedCategories.length > 0) {
+        // Les compétences sont dérivées des catégories choisies (côté serveur)
+        await updateProviderProfile({ categories: selectedCategories });
       }
       if (!hasPaymentMethod && payPhone.trim()) {
         const digits = payPhone.replace(/\s/g, '');
@@ -515,14 +515,11 @@ export default function ProfileScreen() {
       {tab === 'provider' && isProvider && (
         <SoftCard>
           <Text style={styles.section}>Compétences & missions</Text>
-          <Field label="Compétences" required missing={isFieldMissing('skills')}>
-            <MultiChipGroup
-              options={PROVIDER_SKILL_OPTIONS.map((s) => ({ id: s.value, label: s.label }))}
-              values={skills}
-              onToggle={(id) => toggle(skills, setSkills, id)}
-            />
-          </Field>
-          <Field label="Catégories de missions" required missing={isFieldMissing('categories')}>
+          <Text style={styles.hint}>
+            Choisissez les types de missions que vous savez faire : vous serez recommandé en priorité aux clients
+            qui créent une mission dans ces catégories.
+          </Text>
+          <Field label="Mes compétences" required missing={isFieldMissing('categories')}>
             <MultiChipGroup
               options={categories.map((c) => ({ id: c.slug || c.id, label: c.name }))}
               values={selectedCategories}
@@ -840,6 +837,7 @@ function ShortcutRow({
 }
 
 const styles = StyleSheet.create({
+  hint: { color: colors.textMuted, fontSize: 12, marginBottom: 8, lineHeight: 17 },
   banner: {
     borderRadius: 26,
     padding: spacing.lg,

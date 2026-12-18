@@ -345,6 +345,19 @@ class MobileMoneyService:
             from apps.escrow.services import escrow_service
             escrow_service.confirm_escrow_deposit(mission, tx_hash=tx_id)
 
+        direct = (locked.metadata or {}).get('direct_assignment') or {}
+        if direct.get('provider_id') or direct.get('enterprise_id'):
+            try:
+                from apps.missions.services import solicit_preferred_target
+                mission.refresh_from_db()
+                solicit_preferred_target(
+                    mission,
+                    provider_id=direct.get('provider_id'),
+                    enterprise_id=direct.get('enterprise_id'),
+                )
+            except Exception:
+                logger.exception('Attribution directe impossible (mission %s)', mission.pk)
+
         try:
             from apps.notifications.services import notify_mission_event
             notify_mission_event(

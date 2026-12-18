@@ -232,6 +232,31 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
 
+    def validate_categories(self, value):
+        """
+        Les compétences du prestataire sont choisies parmi les catégories de missions actives.
+        Les anciennes valeurs libres (ex. « delivery ») sont ignorées à l'enregistrement.
+        """
+        from apps.missions.models import Category
+        slugs = []
+        for raw in value or []:
+            slug = str(raw).strip()
+            if slug and slug not in slugs:
+                slugs.append(slug)
+        known = set(Category.objects.filter(slug__in=slugs, is_active=True).values_list('slug', flat=True))
+        kept = [slug for slug in slugs if slug in known]
+        if slugs and not kept:
+            raise serializers.ValidationError('Choisissez au moins une catégorie de missions existante.')
+        return kept
+
+    def update(self, instance, validated_data):
+        # Les compétences affichées reprennent le nom des catégories choisies.
+        if 'categories' in validated_data:
+            from apps.missions.models import Category
+            names = dict(Category.objects.filter(slug__in=validated_data['categories']).values_list('slug', 'name'))
+            validated_data['skills'] = [names[s] for s in validated_data['categories'] if s in names]
+        return super().update(instance, validated_data)
+
 
 class EnterpriseProfileSerializer(serializers.ModelSerializer):
     """Sérialiseur profil entreprise"""

@@ -1195,3 +1195,59 @@ def purge_all_mission_related_data(*, dry_run: bool = False, reset_balances: boo
         stats['after_missions'] = Mission.objects.count()
 
     return stats
+
+
+def solicit_preferred_target(mission, *, provider_id=None, enterprise_id=None, message: str = ''):
+    """
+    Attribution directe choisie dans le formulaire de création : une fois la mission
+    financée, on sollicite automatiquement le prestataire (ou l'entreprise) choisi.
+    Retourne la sollicitation, ou None si la cible n'est plus valable.
+    """
+    import logging
+    from apps.notifications.services import create_notification
+    from apps.users.models import EnterpriseProfile, User
+    from apps.users.roles import can_act_as_provider
+
+    logger = logging.getLogger(__name__)
+    if mission.status != Mission.Status.FUNDED or mission.provider_id:
+        return None
+    client = mission.client
+    client_name = client.get_full_name()
+    message = message or 'Mission proposée dès sa création.'
+
+    if enterprise_id:
+        enterprise = EnterpriseProfile.objects.select_related('user').filter(
+            user_id=enterprise_id, user__is_active=True,
+        ).first()
+        if not enterprise:
+            logger.warning('Attribution directe : entreprise %s introuvable (mission %s)', enterprise_id, mission.pk)
+            return None
+        solicitation, _ = MissionSolicitation.objects.get_or_create(
+            mission=mission, enterprise=enterprise,
+            target_type=MissionSolicitation.TargetType.ENTERPRISE,
+            status=MissionSolicitation.Status.PENDING,
+            defaults={'client': client, 'message': message},
+        )
+        create_notification(
+            enterprise.user, 'mission_created', 'Nouvelle sollicitation entreprise',
+            f'{client_name} souhaite confier la mission « {mission.title} » à {enterprise.company_name}.',
+            mission=mission, action_url='/enterprise/solicitations',
+        )
+        return solicitation
+
+    provider = User.objects.filter(pk=provider_id, is_active=True).first() if provider_id else None
+    if not provider or not can_act_as_provider(provider) or provider.pk == client.pk:
+        logger.warning('Attribution directe : prestataire %s non valable (mission %s)', provider_id, mission.pk)
+        return None
+    solicitation, _ = MissionSolicitation.objects.get_or_create(
+        mission=mission, provider=provider,
+        target_type=MissionSolicitation.TargetType.PROVIDER,
+        status=MissionSolicitation.Status.PENDING,
+        defaults={'client': client, 'message': message},
+    )
+    create_notification(
+        provider, 'mission_created', 'Nouvelle sollicitation',
+        f'{client_name} souhaite vous confier la mission « {mission.title} ».',
+        mission=mission, action_url='/provider/missions/solicitations',
+    )
+    return solicitation

@@ -516,14 +516,25 @@ interface CategoryConfig {
 
                 <div class="match-box" *ngIf="suggestedProviders.length">
                   <h3><mat-icon>person_search</mat-icon> Prestataires suggérés près de vous</h3>
-                  <p class="hint-text">Classement automatique : catégorie, distance, note, disponibilité.</p>
-                  <div class="match-row" *ngFor="let p of suggestedProviders">
+                  <p class="hint-text">
+                    Classement automatique : catégorie, distance, note, disponibilité.
+                    Choisissez un prestataire pour lui proposer la mission dès qu'elle sera payée, ou laissez la mission ouverte à tous.
+                  </p>
+                  <div class="match-row" *ngFor="let p of suggestedProviders" [class.selected]="selectedProvider?.id === p.id">
                     <strong>{{ p.first_name }} {{ p.last_name }}</strong>
                     <span>{{ p.match_score }}/100</span>
                     <span *ngIf="p.distance_km != null">{{ p.distance_km }} km</span>
                     <span class="muted">{{ (p.match_reasons || []).slice(0, 2).join(' · ') }}</span>
+                    <button mat-stroked-button type="button" class="match-pick" (click)="toggleSelectedProvider(p)">
+                      <mat-icon>{{ selectedProvider?.id === p.id ? 'check_circle' : 'person_add' }}</mat-icon>
+                      {{ selectedProvider?.id === p.id ? 'Choisi' : 'Choisir' }}
+                    </button>
                   </div>
-                  <a class="match-link" [routerLink]="assignProvidersLink">Voir et attribuer</a>
+                  <p class="hint-text" *ngIf="selectedProvider">
+                    <mat-icon>send</mat-icon>
+                    La mission sera proposée directement à {{ selectedProvider.first_name }} dès que le paiement sera confirmé.
+                  </p>
+                  <a class="match-link" [routerLink]="assignProvidersLink" target="_blank">Voir tous les prestataires</a>
                 </div>
 
                 </div>
@@ -778,6 +789,10 @@ interface CategoryConfig {
                     </div>
 
                     <div class="summary-lines">
+                      <div class="summary-line" *ngIf="selectedProvider">
+                        <span>Proposée directement à</span>
+                        <strong>{{ selectedProvider.first_name }} {{ selectedProvider.last_name }}</strong>
+                      </div>
                       <div class="summary-line">
                         <span>Budget mission (service)</span>
                         <strong>{{ paymentBudget | number:'1.0-0' }} FCFA</strong>
@@ -2474,6 +2489,8 @@ interface CategoryConfig {
       padding: 8px 0; border-top: 1px solid #E6E8EE; font-size: 13px;
     }
     .match-row strong { color: #0B1B3F; }
+    .match-row.selected { background: #EEF4FF; border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+    .match-pick { margin-left: auto; }
     .match-row span { color: #2F6BFF; font-weight: 700; }
     .match-row .muted { color: #64748b; font-weight: 500; }
     .match-link { display: inline-block; margin-top: 8px; color: #2F6BFF; font-weight: 700; text-decoration: none; }
@@ -2658,6 +2675,12 @@ export class CreateMissionComponent implements OnInit {
   loadingCategories = false;
   selectedCategory: Category | null = null;
   suggestedProviders: LandingProvider[] = [];
+  /** Attribution directe : sollicité automatiquement une fois la mission financée. */
+  selectedProvider: LandingProvider | null = null;
+
+  toggleSelectedProvider(p: LandingProvider): void {
+    this.selectedProvider = this.selectedProvider?.id === p.id ? null : p;
+  }
   categorySchema: CategorySchema | null = null;
   schemaLoading = false;
   customData: Record<string, any> = {};
@@ -2810,7 +2833,12 @@ export class CreateMissionComponent implements OnInit {
       limit: 5,
       available_only: true,
     }).subscribe({
-      next: (list) => { this.suggestedProviders = list; },
+      next: (list) => {
+        this.suggestedProviders = list;
+        if (this.selectedProvider && !list.some((p) => p.id === this.selectedProvider?.id)) {
+          this.selectedProvider = null;
+        }
+      },
       error: () => { this.suggestedProviders = []; },
     });
   }
@@ -3766,7 +3794,8 @@ export class CreateMissionComponent implements OnInit {
       platform_fee: fees.platformFee,
       // Custom data from category schema (texte uniquement ; fichiers uploadés après création)
       custom_data: this.buildSerializableCustomData(),
-      listing_mode: this.isEnterprise ? this.listingMode : 'open',
+      listing_mode: this.selectedProvider ? 'invite_only' : (this.isEnterprise ? this.listingMode : 'open'),
+      preferred_provider_id: this.selectedProvider?.id || null,
     };
 
     console.log('Creating mission with payment data:', missionData);

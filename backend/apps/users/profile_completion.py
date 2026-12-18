@@ -41,8 +41,7 @@ def get_profile_missing_fields(user, role: str | None = None) -> list[str]:
         if profile is None:
             missing.append('provider_profile')
         else:
-            if not profile.skills:
-                missing.append('skills')
+            # Compétences = catégories de missions choisies (les « skills » en sont dérivés)
             if not profile.categories:
                 missing.append('categories')
 

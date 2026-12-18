@@ -537,6 +537,10 @@ class MissionCreateSerializer(serializers.ModelSerializer):
     phone_number = serializers.CharField(required=False, allow_blank=True)
     operator = serializers.CharField(required=False, allow_blank=True)
 
+    # Attribution directe choisie dans le formulaire : sollicitée dès que la mission est financée
+    preferred_provider_id = serializers.UUIDField(required=False, allow_null=True, write_only=True)
+    preferred_enterprise_id = serializers.UUIDField(required=False, allow_null=True, write_only=True)
+
     # Dynamic custom fields from category schema
     custom_data = serializers.JSONField(required=False, default=dict)
     listing_mode = serializers.ChoiceField(
@@ -563,7 +567,29 @@ class MissionCreateSerializer(serializers.ModelSerializer):
             'start_time', 'end_time', 'estimated_duration',
             'payment_method', 'country_code', 'phone_number', 'operator',
             'custom_data', 'listing_mode',
+            'preferred_provider_id', 'preferred_enterprise_id',
         ]
+
+    def validate_preferred_provider_id(self, value):
+        if not value:
+            return None
+        from apps.users.models import User
+        from apps.users.roles import can_act_as_provider
+        provider = User.objects.filter(pk=value, is_active=True).first()
+        if not provider or not can_act_as_provider(provider):
+            raise serializers.ValidationError('Prestataire introuvable.')
+        request = self.context.get('request')
+        if request and provider.pk == request.user.pk:
+            raise serializers.ValidationError('Vous ne pouvez pas vous attribuer votre propre mission.')
+        return value
+
+    def validate_preferred_enterprise_id(self, value):
+        if not value:
+            return None
+        from apps.users.models import EnterpriseProfile
+        if not EnterpriseProfile.objects.filter(user_id=value, user__is_active=True).exists():
+            raise serializers.ValidationError('Entreprise introuvable.')
+        return value
 
     def to_internal_value(self, data):
         """Convert empty strings to None for coordinate fields"""
@@ -762,6 +788,8 @@ class MissionCreateSerializer(serializers.ModelSerializer):
         country_code = validated_data.pop('country_code', '+223')
         phone_number = validated_data.pop('phone_number', '')
         operator = validated_data.pop('operator', '')
+        preferred_provider_id = validated_data.pop('preferred_provider_id', None)
+        preferred_enterprise_id = validated_data.pop('preferred_enterprise_id', None)
         from decimal import Decimal
         # Montants financiers calculés côté serveur uniquement : les valeurs envoyées
         # par le client (escrow_amount, platform_fee) sont ignorées.
@@ -835,6 +863,10 @@ class MissionCreateSerializer(serializers.ModelSerializer):
                     'service_budget': str(budget),
                     'shopping_advance': str(shopping),
                     'client_funds_purchase': bool(rule.client_funds_purchase),
+                    **({'direct_assignment': {
+                        'provider_id': str(preferred_provider_id) if preferred_provider_id else None,
+                        'enterprise_id': str(preferred_enterprise_id) if preferred_enterprise_id and not preferred_provider_id else None,
+                    }} if (preferred_provider_id or preferred_enterprise_id) else {}),
                 },
             )
         except Exception as e:

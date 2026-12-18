@@ -112,6 +112,8 @@ export interface CreateMissionWithPaymentPayload extends CreateMissionPayload {
   end_time?: string | null;
   custom_data?: Record<string, unknown>;
   listing_mode?: 'open' | 'invite_only';
+  /** Attribution directe : prestataire sollicité dès que la mission est financée. */
+  preferred_provider_id?: string | null;
 }
 
 /** Crée une mission ET le paiement associé (renvoie payment_id à confirmer). */

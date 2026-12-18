@@ -63,14 +63,16 @@ def score_provider(
     cats = [_norm(str(c)) for c in (profile.categories or [])]
     skills = [_norm(str(s)) for s in (profile.skills or [])]
     haystack = set(cats + skills)
-    if tokens and haystack.intersection(tokens):
-        score += 25
-        reasons.append('Compétence / catégorie adaptée')
+    if category_slug and _norm(category_slug) in cats:
+        # Le prestataire a choisi exactement cette catégorie dans son dossier
+        score += 35
+        reasons.insert(0, f'Spécialiste {category_name or category_slug}')
+    elif tokens and haystack.intersection(tokens):
+        score += 15
+        reasons.append('Compétence proche')
     elif tokens and not cats and not skills:
-        score += 6
-        reasons.append('Profil généraliste')
-    elif tokens:
-        score += 2
+        score += 3
+        reasons.append('Compétences non renseignées')
 
     if city and _norm(user.city) == _norm(city):
         score += 10
@@ -191,5 +193,15 @@ def suggest_providers(
         payload['categories'] = user.provider_profile.categories or []
         ranked.append((score, payload))
 
-    ranked.sort(key=lambda item: (-item[0], item[1].get('first_name') or ''))
+    # Les prestataires qui ont choisi cette catégorie passent toujours devant les autres.
+    wanted = _norm(category_slug)
+
+    def specialist(payload: dict) -> bool:
+        return bool(wanted) and wanted in [_norm(str(c)) for c in payload.get('categories') or []]
+
+    for _, payload in ranked:
+        payload['is_category_specialist'] = specialist(payload)
+    ranked.sort(key=lambda item: (
+        not item[1]['is_category_specialist'], -item[0], item[1].get('first_name') or '',
+    ))
     return [item[1] for item in ranked[: max(1, min(limit, 50))]]
