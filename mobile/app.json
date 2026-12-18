@@ -28,9 +28,9 @@
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.CAMERA",
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -57,7 +57,8 @@
         "expo-image-picker",
         {
           "cameraPermission": "BlockTask utilise la caméra pour les preuves de mission.",
-          "photosPermission": "BlockTask accède à vos photos pour les preuves."
+          "photosPermission": "BlockTask accède à vos photos pour les preuves.",
+          "microphonePermission": false
         }
       ],
       "expo-asset",

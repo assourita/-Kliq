@@ -1,4 +1,5 @@
-﻿import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -8,8 +9,8 @@ import { Mission, MissionMediaItem, MissionService } from '../../../core/service
 const EDITABLE_STATUSES = ['draft', 'pending', 'funded', 'accepted'];
 
 /**
- * Photos / documents fournis par le client (objet Ã  rÃ©parer, piÃ¨ce Ã  nettoyerâ€¦).
- * Le client peut en ajouter ou en retirer tant que la mission n'a pas dÃ©marrÃ©.
+ * Photos / documents fournis par le client (objet à réparer, pièce à nettoyer…).
+ * Le client peut en ajouter ou en retirer tant que la mission n'a pas démarré.
  */
 @Component({
   selector: 'bt-mission-media',
@@ -20,12 +21,12 @@ const EDITABLE_STATUSES = ['draft', 'pending', 'funded', 'accepted'];
       <header class="mm__head">
         <div>
           <h3><mat-icon>photo_library</mat-icon> {{ title }}</h3>
-          <p *ngIf="media.length">{{ media.length }} fichier{{ media.length > 1 ? 's' : '' }} Â· cliquez pour agrandir</p>
+          <p *ngIf="media.length">{{ media.length }} fichier{{ media.length > 1 ? 's' : '' }} · cliquez pour agrandir</p>
           <p *ngIf="!media.length && expectedFields.length">Attendu : {{ expectedLabels }}</p>
         </div>
         <label class="bt-btn" *ngIf="canEdit" [class.is-disabled]="uploading">
           <mat-icon>{{ uploading ? 'hourglass_top' : 'add_a_photo' }}</mat-icon>
-          {{ uploading ? 'Envoiâ€¦' : 'Ajouter' }}
+          {{ uploading ? 'Envoi…' : 'Ajouter' }}
           <input type="file" accept="image/*,application/pdf" multiple hidden
                  [disabled]="uploading" (change)="onFiles($event)">
         </label>
@@ -50,7 +51,7 @@ const EDITABLE_STATUSES = ['draft', 'pending', 'funded', 'accepted'];
       <ng-template #emptyTpl>
         <div class="mm__empty">
           <mat-icon>hide_image</mat-icon>
-          <span *ngIf="canEdit">Ajoutez des photos pour aider le prestataire Ã  Ã©valuer la mission.</span>
+          <span *ngIf="canEdit">Ajoutez des photos pour aider le prestataire à évaluer la mission.</span>
           <span *ngIf="!canEdit">Le client n'a pas fourni de photos pour cette mission.</span>
         </div>
       </ng-template>
@@ -59,13 +60,13 @@ const EDITABLE_STATUSES = ['draft', 'pending', 'funded', 'accepted'];
     <div class="mm-viewer" *ngIf="current as m" (click)="close()" role="dialog" aria-modal="true">
       <button type="button" class="mm-viewer__close" (click)="close()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
       <button type="button" class="mm-viewer__nav is-prev" *ngIf="media.length > 1"
-              (click)="step(-1); $event.stopPropagation()" aria-label="PrÃ©cÃ©dent"><mat-icon>chevron_left</mat-icon></button>
+              (click)="step(-1); $event.stopPropagation()" aria-label="Précédent"><mat-icon>chevron_left</mat-icon></button>
       <div class="mm-viewer__body" (click)="$event.stopPropagation()">
         <img *ngIf="isImage(m)" [src]="m.url" [alt]="m.label || m.file_name">
         <a *ngIf="!isImage(m)" class="mm-viewer__doc" [href]="m.url" target="_blank" rel="noopener">
           <mat-icon>description</mat-icon> Ouvrir {{ m.file_name }}
         </a>
-        <p>{{ m.label || m.field_name }} Â· {{ viewerIndex! + 1 }} / {{ media.length }}
+        <p>{{ m.label || m.field_name }} · {{ viewerIndex! + 1 }} / {{ media.length }}
           <a [href]="m.url" target="_blank" rel="noopener">Ouvrir l'original</a></p>
       </div>
       <button type="button" class="mm-viewer__nav is-next" *ngIf="media.length > 1"
@@ -114,6 +115,7 @@ const EDITABLE_STATUSES = ['draft', 'pending', 'funded', 'accepted'];
   `],
 })
 export class MissionMediaComponent {
+  private ui = inject(UiDialogService);
   @Input({ required: true }) mission!: Mission;
   @Input() editable = false;
   @Input() title = 'Photos / documents';
@@ -184,18 +186,18 @@ export class MissionMediaComponent {
         await lastValueFrom(this.missionService.uploadMissionMedia(this.mission.id, file, field.name, field.label));
         sent += 1;
       }
-      this.snackBar.open(`${sent} fichier${sent > 1 ? 's' : ''} ajoutÃ©${sent > 1 ? 's' : ''}`, 'Fermer', { duration: 3000 });
+      this.snackBar.open(`${sent} fichier${sent > 1 ? 's' : ''} ajouté${sent > 1 ? 's' : ''}`, 'Fermer', { duration: 3000 });
     } catch (err: any) {
       const msg = err?.error?.error || 'Envoi impossible';
-      this.snackBar.open(sent ? `${sent} envoyÃ©(s) â€” ${msg}` : msg, 'Fermer', { duration: 5000 });
+      this.snackBar.open(sent ? `${sent} envoyé(s) — ${msg}` : msg, 'Fermer', { duration: 5000 });
     } finally {
       this.uploading = false;
       if (sent) this.changed.emit();
     }
   }
 
-  remove(m: MissionMediaItem): void {
-    if (!confirm(`Retirer Â« ${m.file_name} Â» ?`)) return;
+  async remove(m: MissionMediaItem): Promise<void> {
+    if (!(await this.ui.confirm(`Retirer « ${m.file_name} » ?`, { danger: true }))) return;
     this.missionService.deleteMissionMedia(this.mission.id, m.id).subscribe({
       next: () => this.changed.emit(),
       error: (err) => this.snackBar.open(err?.error?.error || 'Suppression impossible', 'Fermer', { duration: 4000 }),

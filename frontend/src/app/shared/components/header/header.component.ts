@@ -1,4 +1,5 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { Router, NavigationEnd } from '@angular/router';
 import { Observable, filter, map } from 'rxjs';
 import { AuthService, User } from '../../../core/services/auth.service';
@@ -313,6 +314,7 @@ import { BrandMarkComponent } from '../brand/brand-mark.component';
   `]
 })
 export class HeaderComponent implements OnInit, OnDestroy {
+  private ui = inject(UiDialogService);
   currentUser$: Observable<User | null>;
   wallet$: Observable<WalletInfo | null>;
   notifCount = 0;
@@ -472,12 +474,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
       await this.web3Service.connectWallet();
     } catch (error: any) {
       console.error('Failed to connect wallet:', error);
-      alert(error.message || 'Impossible de connecter le wallet');
+      void this.ui.alert(error.message || 'Impossible de connecter le wallet');
     }
   }
 
-  disconnectWallet(): void {
-    if (confirm('Déconnecter le wallet ?')) {
+  async disconnectWallet(): Promise<void> {
+    if ((await this.ui.confirm('Déconnecter le wallet ?', { danger: true }))) {
       this.web3Service.disconnectWallet();
     }
   }

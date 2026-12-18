@@ -1,4 +1,5 @@
 import { Component, HostListener, OnInit } from '@angular/core';
+import { CurrencyLabelPipe } from '../../shared/pipes/currency-label.pipe';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -29,6 +30,7 @@ import { BrandMarkComponent } from '../../shared/components/brand/brand-mark.com
   selector: 'app-landing',
   standalone: true,
   imports: [
+    CurrencyLabelPipe,
     CommonModule,
     RouterModule,
     FormsModule,

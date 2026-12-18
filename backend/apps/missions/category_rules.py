@@ -221,22 +221,22 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         requires_gps_tracking=True, show_contacts=True, mission_type='delivery',
         location_label='Magasin & livraison',
         deposit_reason=(
-            'Caution prestataire fixe 1 000 XOF (restituée à la fin). '
+            'Caution prestataire fixe 1 000 FCFA (restituée à la fin). '
             'Le client bloque séparément le montant des courses ; '
             'le prestataire avance les achats et est remboursé à la livraison.'
         ),
-        requirement_labels=['Véhicule', 'Photo ticket', 'GPS', 'Montant courses bloqué', 'Caution 1 000 XOF'],
+        requirement_labels=['Véhicule', 'Photo ticket', 'GPS', 'Montant courses bloqué', 'Caution 1 000 FCFA'],
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation'],
         custom_fields=[
             FieldDefinition('shopping_list', 'textarea', 'Liste des articles', True),
             FieldDefinition('store_name', 'text', 'Magasin', True),
             FieldDefinition(
                 'estimated_amount', 'number',
-                'Montant des courses à bloquer (XOF)', True,
+                'Montant des courses à bloquer (FCFA)', True,
                 help_text='Somme bloquée par le client pour rembourser les achats du prestataire.',
                 validation={'min': 1000},
             ),
-            FieldDefinition('receipt_required', 'boolean', 'Ticket obligatoire ?', True, default=True),
+            FieldDefinition('receipt_required', 'boolean', 'Ticket de caisse exigé ?', False, default=True),
         ],
     ),
     'import-export': _rule(
@@ -300,8 +300,8 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
             FieldDefinition('truck_included', 'boolean', 'Camion inclus ?', False, default=True),
             FieldDefinition('packing_included', 'boolean', 'Emballage inclus ?', False, default=False),
             FieldDefinition(
-                'inventory_notes', 'textarea', 'Inventaire des biens', True,
-                help_text='Listez les meubles, cartons et objets fragiles à transporter.',
+                'inventory_notes', 'textarea', 'Inventaire des biens', False,
+                help_text='Listez les meubles, cartons et objets fragiles, ou indiquez au moins un nombre de cartons / meubles.',
             ),
         ],
     ),
@@ -376,7 +376,7 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
             FieldDefinition('schedule', 'text', 'Horaires', True),
             FieldDefinition('allergies', 'textarea', 'Allergies', False),
             FieldDefinition('special_needs', 'textarea', 'Besoins spécifiques', False),
-            FieldDefinition('parental_authorization', 'file', 'Autorisation parentale', True, validation={'mime_types': ['application/pdf', 'image/*']}),
+            FieldDefinition('parental_authorization', 'file', 'Autorisation parentale', False, validation={'mime_types': ['application/pdf', 'image/*']}, help_text='Facultatif : utile si la personne qui confie l’enfant n’est pas son parent.'),
         ],
     ),
     'gardiennage': _rule(
@@ -440,11 +440,11 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
             FieldDefinition('brand', 'text', 'Marque', False),
             FieldDefinition('model', 'text', 'Modèle', False),
             FieldDefinition('age', 'number', 'Ancienneté (années)', False, validation={'min': 0}),
-            FieldDefinition('symptom', 'textarea', 'Symptôme de la panne', True),
+            FieldDefinition('symptom', 'textarea', 'Symptôme de la panne', False),
             FieldDefinition('problem_description', 'textarea', 'Description du problème', True),
             FieldDefinition('appearance_date', 'date', 'Date d\'apparition', False),
             FieldDefinition('parts_replacement', 'boolean', 'Pièces à remplacer ?', False, default=False),
-            FieldDefinition('estimated_quote', 'number', 'Devis estimé (XOF)', False, validation={'min': 0}),
+            FieldDefinition('estimated_quote', 'number', 'Devis estimé (FCFA)', False, validation={'min': 0}),
             FieldDefinition(
                 'context_photos', 'file', 'Photos de l’appareil / panne', True,
                 validation={'max_files': 8, 'mime_types': ['image/*']},
@@ -787,7 +787,7 @@ CATEGORY_RULES: dict[str, CategoryRule] = {
         location_label='Lieu de mission',
         enabled_blocks=['localisation', 'planification', 'medias', 'securite', 'financier', 'validation', 'exigences_prestataire'],
         custom_fields=[
-            FieldDefinition('agent_count', 'number', 'Nombre d\'agents', False, validation={'min': 1}),
+            FieldDefinition('agent_count', 'number', 'Nombre d\'agents', True, validation={'min': 1}),
             FieldDefinition(
                 'context_photos', 'file', 'Photos du site à sécuriser', True,
                 validation={'max_files': 8, 'mime_types': ['image/*']},
@@ -995,7 +995,7 @@ def get_custom_field_details(mission) -> list[dict[str, Any]]:
 
     extra_labels = {
         'special_instructions': 'Instructions sp\u00e9ciales',
-        'merchandise_value': 'Valeur marchandise (XOF)',
+        'merchandise_value': 'Valeur marchandise (FCFA)',
         'start_time': 'Heure de d\u00e9but',
         'end_time': 'Heure de fin',
         'estimated_duration': 'Dur\u00e9e estim\u00e9e (min)',

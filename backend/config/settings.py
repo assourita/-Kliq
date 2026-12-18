@@ -406,6 +406,23 @@ MOBILE_MONEY_CONFIG = {
     'PAYMENT_WEBHOOK_URL': os.getenv('PAYMENT_WEBHOOK_URL', ''),
 }
 
+# Passerelle de paiement : 'simulated' (OTP 1234, aucun appel externe) ou 'jemenipay'.
+PAYMENT_GATEWAY = os.getenv('PAYMENT_GATEWAY', 'simulated').lower()
+
+# Jɛmɛnipay (https://jemeni.net/docs) : MODE=sandbox avec une clé pk_test_, live avec pk_live_.
+JEMENIPAY_CONFIG = {
+    'MODE': os.getenv('JEMENIPAY_MODE', 'sandbox').lower(),
+    'API_KEY': os.getenv('JEMENIPAY_API_KEY', ''),
+    'SECRET_KEY': os.getenv('JEMENIPAY_SECRET_KEY', ''),
+    'TOKEN': os.getenv('JEMENIPAY_TOKEN', ''),
+    'WEBHOOK_SECRET': os.getenv('JEMENIPAY_WEBHOOK_SECRET', ''),
+    'BASE_URL': os.getenv('JEMENIPAY_BASE_URL', 'https://jemeni.net/api'),
+    # Seul numéro accepté par le sandbox Jɛmɛnipay
+    'SANDBOX_PHONE': os.getenv('JEMENIPAY_SANDBOX_PHONE', '98745632'),
+    # checkout : page hébergée (tout payeur) ; direct : push, réservé aux payeurs ayant un compte Jɛmɛnipay
+    'FLOW': os.getenv('JEMENIPAY_FLOW', 'checkout').lower(),
+}
+
 AUTH_USER_MODEL = 'users.User'
 
 _LOG_DIR = BASE_DIR / 'logs'

@@ -214,7 +214,7 @@ export default function SolicitationDetailScreen() {
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.budget}>
-          {formatXOF(Number(mission.budget))} {mission.currency || 'XOF'}
+          {formatXOF(Number(mission.budget))}
         </Text>
 
         {solicitation.status === 'pending' ? (

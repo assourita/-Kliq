@@ -15,7 +15,7 @@ import {
 import { submitOffer } from '../../src/api/offers';
 import { createAssignment } from '../../src/api/enterprise';
 import { AssignEmployeeModal } from '../../src/components/AssignEmployeeModal';
-import { confirmPayment } from '../../src/api/payments';
+import { confirmAndWait, getPaymentGateway } from '../../src/api/payments';
 import { sendLocation } from '../../src/api/tracking';
 import { ProofSection } from '../../src/components/ProofSection';
 import { MissionChat } from '../../src/components/MissionChat';
@@ -140,6 +140,11 @@ export default function MissionDetailScreen() {
   const [gpsSending, setGpsSending] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [otp, setOtp] = useState('1234');
+  const [phoneValidation, setPhoneValidation] = useState(false);
+  const [paymentWaiting, setPaymentWaiting] = useState(false);
+  useEffect(() => {
+    getPaymentGateway().then((g) => setPhoneValidation(g === 'jemenipay'));
+  }, []);
   const [showExtendForm, setShowExtendForm] = useState(false);
   const [extendDate, setExtendDate] = useState(defaultExtendDate);
   const [extendTime, setExtendTime] = useState('18:00');
@@ -360,19 +365,20 @@ export default function MissionDetailScreen() {
 
   const confirmMissionPayment = async () => {
     if (!mission?.payment_id) return;
-    if (!otp.trim()) {
+    if (!phoneValidation && !otp.trim()) {
       Alert.alert('Code requis', 'Saisissez le code de confirmation (test : 1234).');
       return;
     }
     setActing(true);
     try {
-      await confirmPayment(mission.payment_id, otp.trim());
+      await confirmAndWait(mission.payment_id, otp.trim(), () => setPaymentWaiting(true));
       Alert.alert('Mission financée', 'Les fonds sont bloqués en escrow. La mission est publiée et visible par les prestataires.');
       await load();
     } catch (e) {
-      Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Paiement impossible');
+      Alert.alert('Erreur', e instanceof Error ? e.message : 'Paiement impossible');
     } finally {
       setActing(false);
+      setPaymentWaiting(false);
     }
   };
 
@@ -970,6 +976,14 @@ export default function MissionDetailScreen() {
           </Card>
         ) : null}
 
+        {mission.status === 'in_progress' && mission.revision_requested ? (
+          <View style={styles.revisionBanner}>
+            <Text style={styles.revisionTitle}>Correction demandée par le client</Text>
+            {mission.revision_reason ? <Text style={styles.revisionText}>{mission.revision_reason}</Text> : null}
+            <Text style={styles.revisionHint}>Corrigez puis soumettez à nouveau vos preuves.</Text>
+          </View>
+        ) : null}
+
         {showProofs && id ? (
           <ProofSection
             missionId={id}
@@ -1116,12 +1130,20 @@ export default function MissionDetailScreen() {
             <Text style={styles.payHint}>
               Financez la mission pour la publier et la rendre visible aux prestataires.
             </Text>
-            <Input
-              placeholder="Code de confirmation (test : 1234)"
-              keyboardType="number-pad"
-              value={otp}
-              onChangeText={setOtp}
-            />
+            {phoneValidation ? (
+              <Text style={styles.payHint}>
+                {paymentWaiting
+                  ? 'En attente du paiement sur la page Jɛmɛnipay…'
+                  : 'La page de paiement sécurisée Jɛmɛnipay va s’ouvrir (Orange Money ou Moov Money).'}
+              </Text>
+            ) : (
+              <Input
+                placeholder="Code de confirmation (test : 1234)"
+                keyboardType="number-pad"
+                value={otp}
+                onChangeText={setOtp}
+              />
+            )}
             <PrimaryButton
               label="Confirmer le paiement"
               loading={acting}
@@ -1340,6 +1362,13 @@ export default function MissionDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  revisionBanner: {
+    backgroundColor: '#FFFAEB', borderColor: '#FEDF89', borderWidth: 1, borderRadius: 14,
+    padding: 14, marginBottom: 12,
+  },
+  revisionTitle: { color: '#7A2E0E', fontWeight: '800', fontSize: 14 },
+  revisionText: { color: '#7A2E0E', fontSize: 13, marginTop: 4, lineHeight: 18 },
+  revisionHint: { color: '#93370D', fontSize: 12, marginTop: 6 },
   hero: {
     borderRadius: 26,
     padding: spacing.lg,

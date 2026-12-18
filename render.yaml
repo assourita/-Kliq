@@ -68,6 +68,18 @@ services:
         sync: false
       - key: MOBILE_MONEY_SANDBOX
         value: "true"
+      - key: PAYMENT_GATEWAY
+        value: "jemenipay"
+      - key: JEMENIPAY_MODE
+        value: "sandbox"
+      - key: JEMENIPAY_API_KEY
+        sync: false
+      - key: JEMENIPAY_SECRET_KEY
+        sync: false
+      - key: JEMENIPAY_TOKEN
+        sync: false
+      - key: JEMENIPAY_WEBHOOK_SECRET
+        sync: false
       - key: REQUIRE_EMAIL_VERIFICATION
         value: "false"
       - key: EMAIL_BACKEND
@@ -145,6 +157,18 @@ services:
           property: connectionString
       - key: MOBILE_MONEY_SANDBOX
         value: "true"
+      - key: PAYMENT_GATEWAY
+        value: "jemenipay"
+      - key: JEMENIPAY_MODE
+        value: "sandbox"
+      - key: JEMENIPAY_API_KEY
+        sync: false
+      - key: JEMENIPAY_SECRET_KEY
+        sync: false
+      - key: JEMENIPAY_TOKEN
+        sync: false
+      - key: JEMENIPAY_WEBHOOK_SECRET
+        sync: false
       - key: CHAIN_ID
         value: "11155111"
       - key: ETHEREUM_RPC_URL
@@ -219,6 +243,8 @@ services:
       test -n "$H" && echo "Backend: https://$H" &&
       sed -i -E "s#apiUrl: '[^']*'#apiUrl: 'https://$H/api'#; s#wsUrl: '[^']*'#wsUrl: 'wss://$H'#"
       src/environments/environment.prod.ts &&
+      { [ -z "$GOOGLE_CLIENT_ID" ] || sed -i -E "s#googleClientId: '[^']*'#googleClientId: '$GOOGLE_CLIENT_ID'#"
+      src/environments/environment.prod.ts; } &&
       npm ci && npm run build -- --configuration production
     staticPublishPath: dist/blocktask
     routes:
@@ -227,6 +253,8 @@ services:
         destination: /index.html
     envVars:
       - key: BACKEND_HOST
+        sync: false
+      - key: GOOGLE_CLIENT_ID   # optionnel : affiche « Continuer avec Google » sur le web
         sync: false
       - key: NODE_VERSION
         value: "20"

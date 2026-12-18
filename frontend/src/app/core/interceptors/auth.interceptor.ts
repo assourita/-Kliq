@@ -28,11 +28,16 @@ export class AuthInterceptor implements HttpInterceptor {
     const token = this.authService.getToken();
     
     if (token) {
+      // Remplace aussi les en-têtes posés à la main par les composants : on envoie
+      // toujours le jeton courant (celui rafraîchi par TokenRefreshInterceptor).
       req = req.clone({
         setHeaders: {
           Authorization: `Bearer ${token}`
         }
       });
+    } else if (/^Bearer\s*(null|undefined)?\s*$/i.test(req.headers.get('Authorization') || 'x')) {
+      // « Bearer null » construit à partir d'un localStorage vide : inutile et source de 401.
+      req = req.clone({ headers: req.headers.delete('Authorization') });
     }
     
     return next.handle(req);

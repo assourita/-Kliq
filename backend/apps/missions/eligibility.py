@@ -19,6 +19,17 @@ def mission_is_open_for_applications(mission) -> bool:
     return True
 
 
+def meets_min_reputation(user, mission) -> bool:
+    """Score de réputation minimum exigé par la mission (garde d'enfants, médical, urgent…)."""
+    required = float(getattr(mission, 'min_reputation_score', 0) or 0)
+    if required <= 0:
+        return True
+    try:
+        return float(user.provider_profile.reputation_score or 0) >= required
+    except Exception:
+        return False
+
+
 def provider_can_apply_to_mission(user, mission) -> bool:
     if not user or not user.is_authenticated:
         return False
@@ -37,6 +48,8 @@ def provider_can_apply_to_mission(user, mission) -> bool:
     if mission.requires_verified_provider and user.kyc_status != User.KYCStatus.VERIFIED:
         return False
     if mission_requires_id_verification(mission) and user.kyc_status != User.KYCStatus.VERIFIED:
+        return False
+    if not meets_min_reputation(user, mission):
         return False
     try:
         return user.provider_profile.is_available
@@ -73,6 +86,8 @@ def get_apply_block_reason(user, mission) -> str | None:
         return 'kyc_required'
     if mission_requires_id_verification(mission) and user.kyc_status != User.KYCStatus.VERIFIED:
         return 'kyc_required'
+    if not meets_min_reputation(user, mission):
+        return 'reputation_too_low'
     try:
         if not user.provider_profile.is_available:
             return 'unavailable'

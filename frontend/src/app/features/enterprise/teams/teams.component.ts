@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -208,6 +209,7 @@ interface MemberDraft {
   `],
 })
 export class EnterpriseTeamsComponent implements OnInit {
+  private ui = inject(UiDialogService);
   teams: EnterpriseTeam[] = [];
   employees: EnterpriseEmployee[] = [];
   loading = true;
@@ -347,8 +349,8 @@ export class EnterpriseTeamsComponent implements OnInit {
     });
   }
 
-  remove(team: EnterpriseTeam): void {
-    if (!confirm(`Supprimer l'équipe « ${team.name} » ?`)) return;
+  async remove(team: EnterpriseTeam): Promise<void> {
+    if (!(await this.ui.confirm(`Supprimer l'équipe « ${team.name} » ?`, { danger: true }))) return;
     this.enterpriseService.deleteTeam(team.id).subscribe({
       next: () => {
         this.snack.open('Équipe supprimée', 'Fermer', { duration: 2500 });

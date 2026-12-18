@@ -40,6 +40,21 @@ def client_user(db):
     )
 
 
+def complete_provider_profile(user):
+    """Rend le profil prestataire complet (compétences, catégories, moyen de paiement),
+    comme l'exige profile_completion pour accéder à la plateforme."""
+    from apps.payments.models import UserPaymentMethod
+    ProviderProfile.objects.filter(user=user).update(
+        skills=['livraison'], categories=['delivery'], is_available=True,
+    )
+    UserPaymentMethod.objects.get_or_create(
+        user=user, type=UserPaymentMethod.Type.MOBILE_MONEY,
+        defaults={'phone_number': user.phone_number or '+22370000000', 'operator': 'orange', 'is_default': True},
+    )
+    user.refresh_from_db()  # vide le cache provider_profile
+    return user
+
+
 @pytest.fixture
 def provider_user(db):
     tiny_png = SimpleUploadedFile(
@@ -64,7 +79,7 @@ def provider_user(db):
         email_verified=True,
     )
     ProviderProfile.objects.filter(user=user).update(deposit_balance=Decimal('100000'))
-    return user
+    return complete_provider_profile(user)
 
 
 @pytest.fixture
@@ -133,3 +148,17 @@ def funded_mission(db, client_user, category):
         phone_number='+22370000000',
     )
     return mission
+
+
+@pytest.fixture(autouse=True)
+def _no_real_emails(settings):
+    """Aucun appel réseau vers Resend / SendGrid pendant les tests : e-mails en mémoire."""
+    settings.RESEND_API_KEY = ''
+    settings.SENDGRID_API_KEY = ''
+    settings.EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+
+
+@pytest.fixture(autouse=True)
+def _simulated_payments(settings):
+    """Les tests n'appellent jamais Jɛmɛnipay, même si backend/.env contient de vraies clés."""
+    settings.PAYMENT_GATEWAY = 'simulated'

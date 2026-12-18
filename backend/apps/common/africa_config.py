@@ -58,6 +58,24 @@ def get_operators_for_country(country_code: str | None = None) -> list[dict]:
     ]
 
 
+def _blockchain_enabled() -> bool:
+    from django.conf import settings
+    return bool((getattr(settings, 'BLOCKCHAIN_CONFIG', {}) or {}).get('ESCROW_CONTRACT_ADDRESS'))
+
+
+def _payment_gateway() -> str:
+    from apps.payments import jemenipay
+    return 'jemenipay' if jemenipay.is_enabled() else 'simulated'
+
+
+def _payments_sandbox() -> bool:
+    from django.conf import settings
+    from apps.payments import jemenipay
+    if jemenipay.is_enabled():
+        return jemenipay.is_sandbox()
+    return bool((getattr(settings, 'MOBILE_MONEY_CONFIG', {}) or {}).get('SANDBOX', True))
+
+
 def get_market_config() -> dict:
     """Configuration marché exposée via l'API (Mali)."""
     return {
@@ -73,6 +91,10 @@ def get_market_config() -> dict:
         'mobile_money_operators': MOBILE_MONEY_OPERATORS,
         'payment_methods': ['mobile_money'],
         'blockchain_mode': 'hybrid',
+        'blockchain_enabled': _blockchain_enabled(),
+        'payments_sandbox': _payments_sandbox(),
+        # 'jemenipay' : validation sur le téléphone, pas de code OTP à saisir dans l'app
+        'payment_gateway': _payment_gateway(),
         'blockchain_note': (
             'Paiement en FCFA via Orange/Moov Money, '
             'ancrage escrow optionnel sur Sepolia (testnet).'

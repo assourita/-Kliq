@@ -31,6 +31,10 @@ export interface Mission {
   applications_count?: number;
   mission_contract_id?: number;
   blockchain_status?: string;
+  blockchain_enabled?: boolean;
+  revision_requested?: boolean;
+  revision_reason?: string;
+  revision_count?: number;
   escrow_tx_hash?: string;
   deposit_amount?: number;
   required_deposit?: number;
@@ -253,6 +257,13 @@ export class MissionService {
 
   deleteMissionMedia(missionId: string, mediaId: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${missionId}/media/${mediaId}/`, { headers: this.headers() });
+  }
+
+  /** Le client demande une correction des preuves soumises (avant un litige). */
+  requestRevision(id: string, reason: string): Observable<{ ok: boolean; revision_count: number; status: string }> {
+    return this.http.post<{ ok: boolean; revision_count: number; status: string }>(
+      `${this.apiUrl}/${id}/request-revision/`, { reason }, { headers: this.headers() },
+    );
   }
 
   validateMission(id: string): Observable<unknown> {

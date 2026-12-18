@@ -100,8 +100,8 @@ type MissionFilter = 'all' | 'in_progress' | 'completed' | 'other';
           <div class="cta-left">
             <h2><mat-icon>payments</mat-icon> Mes salaires chez cette entreprise</h2>
             <p>
-              En attente <strong>{{ pay.employee.earnings_pending | number:'1.0-0' }} XOF</strong>
-              · Payé <strong>{{ pay.employee.earnings_paid | number:'1.0-0' }} XOF</strong>
+              En attente <strong>{{ pay.employee.earnings_pending | number:'1.0-0' }} FCFA</strong>
+              · Payé <strong>{{ pay.employee.earnings_paid | number:'1.0-0' }} FCFA</strong>
               · {{ pay.employee.solo_missions }} solo / {{ pay.employee.team_missions }} équipe
             </p>
           </div>

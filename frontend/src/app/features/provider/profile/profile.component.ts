@@ -109,7 +109,7 @@ interface ProviderProfile {
                 <span class="stat-label">Missions</span>
               </div>
               <div class="stat-item">
-                <span class="stat-value">{{ providerProfile.total_earnings }} XOF</span>
+                <span class="stat-value">{{ providerProfile.total_earnings }} FCFA</span>
                 <span class="stat-label">Gains</span>
               </div>
             </div>
@@ -260,12 +260,12 @@ interface ProviderProfile {
             <div class="deposit-grid" *ngIf="providerProfile">
               <div class="deposit-card">
                 <mat-icon>account_balance</mat-icon>
-                <span class="dep-value">{{ providerProfile.deposit_balance | number:'1.0-0' }} XOF</span>
+                <span class="dep-value">{{ providerProfile.deposit_balance | number:'1.0-0' }} FCFA</span>
                 <span class="dep-label">Solde caution</span>
               </div>
               <div class="deposit-card locked">
                 <mat-icon>lock</mat-icon>
-                <span class="dep-value">{{ providerProfile.deposit_locked | number:'1.0-0' }} XOF</span>
+                <span class="dep-value">{{ providerProfile.deposit_locked | number:'1.0-0' }} FCFA</span>
                 <span class="dep-label">Caution bloquée</span>
               </div>
               <button mat-stroked-button color="primary" routerLink="/provider/deposit">
@@ -376,7 +376,7 @@ interface ProviderProfile {
               <div class="act-card">
                 <mat-icon style="color:#10B981">payments</mat-icon>
                 <span class="act-value">{{ stats.total_earned | number:'1.0-0' }}</span>
-                <span class="act-label">Revenus (XOF)</span>
+                <span class="act-label">Revenus (FCFA)</span>
               </div>
             </div>
 

@@ -33,7 +33,8 @@ def _make_provider(username: str, email: str):
         email_verified=True,
     )
     ProviderProfile.objects.filter(user=user).update(is_available=True, deposit_balance=Decimal('50000'))
-    return user
+    from tests.conftest import complete_provider_profile
+    return complete_provider_profile(user)
 
 
 @pytest.mark.django_db

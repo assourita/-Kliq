@@ -10,7 +10,10 @@ from typing import Optional
 
 import requests
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
+
+from . import jemenipay
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +166,72 @@ class MobileMoneyService:
             )
         return provider
 
+    @staticmethod
+    def uses_jemenipay() -> bool:
+        return jemenipay.is_enabled()
+
+    @staticmethod
+    def _jemenipay_phone(phone_number: str) -> str:
+        """En sandbox, Jɛmɛnipay n'accepte que son numéro de test."""
+        cfg = jemenipay.get_config()
+        if jemenipay.is_sandbox() and cfg.get('SANDBOX_PHONE'):
+            return cfg['SANDBOX_PHONE']
+        return phone_number
+
+    @classmethod
+    def _jemenipay_collect(cls, *, amount, phone_number: str, reference: str, metadata: dict,
+                           description: str = '') -> dict:
+        """
+        Démarre un paiement Jɛmɛnipay.
+        Par défaut « checkout » : page hébergée où le client choisit Orange/Moov et valide.
+        Le mode « direct » (push sur le téléphone) exige que le payeur ait un compte Jɛmɛnipay.
+        """
+        cfg = getattr(settings, 'MOBILE_MONEY_CONFIG', {})
+        client = jemenipay.JemenipayClient()
+        flow = (jemenipay.get_config().get('FLOW') or 'checkout').lower()
+        try:
+            if flow == 'direct':
+                data = client.create_payment(
+                    amount=amount,
+                    phone=cls._jemenipay_phone(phone_number),
+                    reference=reference,
+                    return_url=cfg.get('PAYMENT_RETURN_URL', ''),
+                    metadata=metadata,
+                )
+                tx = data
+                checkout_url = ''
+            else:
+                data = client.create_checkout(
+                    amount=amount,
+                    reference=reference,
+                    description=description or 'Paiement BlockTask',
+                    return_url=cfg.get('PAYMENT_RETURN_URL', ''),
+                    metadata=metadata,
+                )
+                tx = data.get('transaction') or {}
+                checkout_url = data.get('checkout_url', '')
+        except jemenipay.JemenipayError as exc:
+            raise MobileMoneyError(str(exc), exc.code) from exc
+        tx_id = tx.get('id') or ''
+        if not tx_id:
+            raise MobileMoneyError('Réponse Jɛmɛnipay sans identifiant de transaction', 'jemenipay_invalid_response')
+        return {
+            'success': True,
+            'pending': True,
+            'gateway': 'jemenipay',
+            'transaction_id': tx_id,
+            'checkout_url': checkout_url,
+            'expires_at': data.get('expires_at', ''),
+            'payment_reference': tx.get('reference') or (tx.get('payment') or {}).get('payment_reference', ''),
+            'state': tx.get('state'),
+            'message': (
+                'Finalisez le paiement sur la page Jɛmɛnipay (Orange Money ou Moov Money).'
+                if checkout_url else
+                'Validez le paiement sur votre téléphone (Orange Money ou Moov Money).'
+            ),
+            'sandbox': jemenipay.is_sandbox(),
+        }
+
     @classmethod
     def charge_deposit(
         cls,
@@ -185,6 +254,14 @@ class MobileMoneyService:
             mission_id=reference or 'deposit-fund',
             payment_method='mobile_money',
         )
+        if cls.uses_jemenipay():
+            return cls._jemenipay_collect(
+                amount=amount,
+                phone_number=phone_number,
+                reference=f'BT-{payment.mission_id}-{payment.id.hex[:8]}',
+                metadata={'kind': 'deposit_funding', 'reference': str(payment.mission_id)},
+                description='Alimentation de la caution BlockTask',
+            )
         provider = cls.get_provider(operator)
         return provider.initiate_payment(payment, otp=otp)
 
@@ -198,40 +275,128 @@ class MobileMoneyService:
         if not payment.operator:
             raise MobileMoneyError('Opérateur Mobile Money requis (orange ou moov)')
 
+        if cls.uses_jemenipay():
+            # Paiement réel (ou sandbox Jɛmɛnipay) : asynchrone, confirmé par webhook ou par sync_payment().
+            result = cls._jemenipay_collect(
+                amount=payment.amount,
+                phone_number=payment.phone_number,
+                reference=f'BT-{payment.id}',
+                metadata={'kind': 'mission_payment', 'payment_id': str(payment.id), 'mission_id': str(payment.mission_id)},
+                description=f'Mission BlockTask : {payment.mission.title}'[:255],
+            )
+            payment.external_transaction_id = result['transaction_id']
+            payment.external_reference = f'BT-{payment.id}'
+            payment.status = payment.Status.PROCESSING
+            payment.processed_at = timezone.now()
+            payment.error_message = ''
+            payment.metadata = {
+                **(payment.metadata or {}),
+                'gateway': 'jemenipay',
+                'jemenipay_initiation': result,
+            }
+            payment.save()
+            return result
+
         provider = cls.get_provider(payment.operator)
         result = provider.initiate_payment(payment, otp=otp)
-
-        payment.external_transaction_id = result.get('transaction_id', '')
         payment.external_reference = f'BT-{payment.id}'
-        payment.status = payment.Status.COMPLETED
-        payment.processed_at = timezone.now()
-        payment.completed_at = timezone.now()
         payment.metadata = {
             **(payment.metadata or {}),
             'mobile_money_result': result,
             'operator_name': provider.operator_name,
         }
-        payment.save()
-
-        mission = payment.mission
-        mission.status = mission.Status.FUNDED
-        mission.escrow_tx_hash = result.get('transaction_id', '')
-        mission.save(update_fields=['status', 'escrow_tx_hash', 'updated_at'])
-
-        from apps.escrow.services import escrow_service
-        escrow_service.confirm_escrow_deposit(
-            mission,
-            tx_hash=result.get('transaction_id', ''),
-        )
-
-        from apps.notifications.services import notify_mission_event
-        notify_mission_event(
-            mission, 'accepted', payment.client,
-            'Mission financée',
-            f'Votre paiement de {payment.amount} {payment.currency} est confirmé. La mission est publiée.'
-        )
-
+        payment.save(update_fields=['external_reference', 'metadata'])
+        cls.finalize_payment(payment, result.get('transaction_id', ''))
         return result
+
+    @classmethod
+    def finalize_payment(cls, payment, transaction_id: str = '', gateway_data: Optional[dict] = None) -> bool:
+        """
+        Marque le paiement comme réussi et finance la mission (escrow).
+        Idempotent : un webhook rejoué ou un double polling ne finance qu'une fois.
+        Retourne True si le paiement vient d'être finalisé.
+        """
+        from apps.payments.models import Payment
+
+        with transaction.atomic():
+            locked = Payment.objects.select_for_update().select_related('mission', 'client').get(pk=payment.pk)
+            if locked.status == Payment.Status.COMPLETED:
+                return False
+            if locked.status not in (Payment.Status.PENDING, Payment.Status.PROCESSING):
+                logger.warning('Paiement %s finalisé alors qu\'il est %s : ignoré', locked.pk, locked.status)
+                return False
+
+            tx_id = transaction_id or locked.external_transaction_id
+            now = timezone.now()
+            locked.external_transaction_id = tx_id
+            locked.status = Payment.Status.COMPLETED
+            locked.processed_at = locked.processed_at or now
+            locked.completed_at = now
+            locked.error_message = ''
+            if gateway_data:
+                locked.metadata = {**(locked.metadata or {}), 'gateway_confirmation': gateway_data}
+            locked.save()
+
+            mission = locked.mission
+            mission.status = mission.Status.FUNDED
+            mission.escrow_tx_hash = (tx_id or '')[:66]
+            mission.save(update_fields=['status', 'escrow_tx_hash', 'updated_at'])
+
+            from apps.escrow.services import escrow_service
+            escrow_service.confirm_escrow_deposit(mission, tx_hash=tx_id)
+
+        try:
+            from apps.notifications.services import notify_mission_event
+            notify_mission_event(
+                mission, 'accepted', locked.client,
+                'Mission financée',
+                f'Votre paiement de {locked.amount} {locked.currency} est confirmé. La mission est publiée.'
+            )
+        except Exception:
+            logger.exception('Notification de paiement impossible (paiement %s)', locked.pk)
+
+        payment.refresh_from_db()
+        return True
+
+    @classmethod
+    def fail_payment(cls, payment, reason: str = 'Paiement refusé ou annulé', gateway_data: Optional[dict] = None) -> bool:
+        from apps.payments.models import Payment
+
+        with transaction.atomic():
+            locked = Payment.objects.select_for_update().get(pk=payment.pk)
+            if locked.status not in (Payment.Status.PENDING, Payment.Status.PROCESSING):
+                return False
+            locked.status = Payment.Status.FAILED
+            locked.error_message = reason
+            if gateway_data:
+                locked.metadata = {**(locked.metadata or {}), 'gateway_failure': gateway_data}
+            locked.save(update_fields=['status', 'error_message', 'metadata'])
+        payment.refresh_from_db()
+        return True
+
+    @classmethod
+    def sync_payment(cls, payment) -> str:
+        """Interroge Jɛmɛnipay et applique le résultat. Retourne le statut interne du paiement."""
+        if payment.status != payment.Status.PROCESSING or not payment.external_transaction_id:
+            return payment.status
+        if (payment.metadata or {}).get('gateway') != 'jemenipay':
+            return payment.status
+        try:
+            data = jemenipay.JemenipayClient().get_payment(payment.external_transaction_id)
+        except jemenipay.JemenipayError as exc:
+            logger.warning('Statut Jɛmɛnipay indisponible pour %s : %s', payment.pk, exc)
+            return payment.status
+        cls.apply_gateway_state(payment, data)
+        payment.refresh_from_db()
+        return payment.status
+
+    @classmethod
+    def apply_gateway_state(cls, payment, data: dict) -> None:
+        outcome = jemenipay.map_state(data.get('state'))
+        if outcome == 'completed':
+            cls.finalize_payment(payment, data.get('id') or payment.external_transaction_id, gateway_data=data)
+        elif outcome == 'failed':
+            cls.fail_payment(payment, 'Paiement refusé ou annulé sur le téléphone.', gateway_data=data)
 
     @classmethod
     def release_to_provider(cls, payment) -> dict:

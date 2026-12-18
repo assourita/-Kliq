@@ -128,6 +128,12 @@ function isNetworkError(err: unknown): boolean {
 
 function networkErrorMessage(): string {
   const isRender = /onrender\.com/i.test(API_URL);
+  if (!__DEV__) {
+    return (
+      'Impossible de joindre BlockTask. Vérifiez votre connexion internet, '
+      + 'patientez quelques secondes puis réessayez.'
+    );
+  }
   if (isRender) {
     return (
       `Impossible de joindre le serveur (${API_URL}). `
@@ -146,6 +152,34 @@ function networkErrorMessage(): string {
 const FETCH_TIMEOUT_MS = /onrender\.com/i.test(API_URL) ? 90000 : 25000;
 const FORM_FETCH_TIMEOUT_MS = /onrender\.com/i.test(API_URL) ? 120000 : 60000;
 
+/* ── Réveil du serveur (Render gratuit : ~1 min après une période d'inactivité) ── */
+export type ServerWakeState = 'idle' | 'waking' | 'unreachable';
+let wakeState: ServerWakeState = 'idle';
+let slowRequests = 0;
+const wakeListeners = new Set<(s: ServerWakeState) => void>();
+/** Au-delà de ce délai sans réponse, on prévient l'utilisateur que le serveur démarre. */
+const SLOW_REQUEST_MS = 4000;
+
+function setWakeState(next: ServerWakeState): void {
+  if (wakeState === next) return;
+  wakeState = next;
+  wakeListeners.forEach((fn) => {
+    try { fn(next); } catch { /* ignore */ }
+  });
+}
+
+export function onServerWakeChange(listener: (s: ServerWakeState) => void): () => void {
+  wakeListeners.add(listener);
+  listener(wakeState);
+  return () => wakeListeners.delete(listener);
+}
+
+/** Ping léger au démarrage de l'app pour réveiller le backend avant le premier écran utile. */
+export function warmUpServer(): void {
+  const base = API_URL.replace(/\/api\/?$/, '');
+  safeFetch(`${base}/api/config/health/`, { method: 'GET' }).catch(() => { /* bandeau déjà géré */ });
+}
+
 async function safeFetch(
   url: string,
   options?: RequestInit,
@@ -153,15 +187,27 @@ async function safeFetch(
 ): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let counted = false;
+  const slowTimer = setTimeout(() => {
+    counted = true;
+    slowRequests += 1;
+    setWakeState('waking');
+  }, SLOW_REQUEST_MS);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    // Une réponse 502/503 de Render pendant le démarrage = toujours en réveil.
+    if (res.status !== 502 && res.status !== 503) setWakeState('idle');
+    return res;
   } catch (err) {
     if (isNetworkError(err)) {
+      setWakeState('unreachable');
       throw new ApiError(networkErrorMessage(), 0);
     }
     throw err;
   } finally {
     clearTimeout(timeoutId);
+    clearTimeout(slowTimer);
+    if (counted) slowRequests = Math.max(0, slowRequests - 1);
   }
 }
 

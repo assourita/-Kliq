@@ -2,6 +2,21 @@
 
 *17 décembre 2026 — web (Angular), backend (Django) et mobile (Expo SDK 58).*
 
+> **Mise à jour du 17/12, après corrections.** Les points qui relèvent du code sont traités :
+> - **P0-2** : URL de l'API dans `eas.json` ;
+> - **P0-1** : commande `upload_media_to_r2` prête (la création du bucket reste à faire) ;
+> - **P1-1** à **P1-7**, **P1-9** et **P1-10**.
+>
+> Côté backend, 158 tests passent. Restent à faire de ton côté :
+> - créer le bucket R2 et lancer l'envoi des médias ;
+> - renseigner la clé Resend ;
+> - passer Render sur une offre payante ;
+> - faire tourner les secrets ;
+> - brancher les vrais contrats Mobile Money ;
+> - mettre en place Sentry et des tests de bout en bout (P1-8).
+>
+> L'audit détaillé des champs et de la logique par catégorie est dans `AUDIT_CATEGORIES_MISSIONS_2026-12-17.md`.
+
 ## 1. Synthèse
 
 Fonctionnellement, la plateforme est riche :
@@ -63,16 +78,16 @@ Fonctionnellement, la plateforme est riche :
 
 | # | Problème | Où | Recommandation |
 |---|---|---|---|
-| 1 | **6 tests backend en échec** sur l'escrow et le flux entreprise (`float * Decimal`) | `backend/apps/escrow/services` | Corriger le type (Decimal partout) : c'est le calcul de l'argent. |
-| 2 | **Blockchain affichée comme active alors qu'elle n'est pas configurée** : « Ancrage blockchain : fonds ancrés », « Voir la transaction », statut `funded` sur une mission terminée | Détail mission client et prestataire | Masquer ces éléments quand `/api/config/ready/` renvoie `blockchain_escrow: not_configured`, ou afficher « Escrow BlockTask (hors chaîne) ». Afficher des informations fausses sur l'argent détruit la confiance. |
-| 3 | **Paiements Mobile Money en mode sandbox** (`MOBILE_MONEY_SANDBOX=true`) | Backend | Contrats et clés Orange Money / Moov / Wave, webhooks signés, réconciliation. Afficher clairement un bandeau « mode test » tant que c'est le cas. |
-| 4 | **Connexion Google absente du web en prod** (`googleClientId: ''`) alors qu'elle existe sur mobile | `environment.prod.ts` | Renseigner le client ID web ou retirer le bouton partout pour rester cohérent. |
-| 5 | **Dialogues natifs `confirm()` / `alert()`** (27 occurrences), par exemple « Annuler cette mission ? » | Web | Remplacer par une boîte de dialogue Material dans le style du site, avec texte explicite et bouton rouge. |
-| 6 | **Jeton lu directement dans `localStorage`** dans 30 fichiers, en contournant l'intercepteur | Web | Centraliser dans l'intercepteur HTTP (rafraîchissement du jeton, déconnexion propre). Une page restée ouverte plus d'une heure fait aujourd'hui des erreurs 401 silencieuses. |
-| 7 | **Devise affichée de façon incohérente** : « FCFA » et « XOF » selon les pages | Web et mobile | Un seul format, par exemple « 15 000 FCFA », via un pipe ou une fonction partagée. |
+| 1 | **6 tests backend en échec** sur l'escrow et le flux entreprise (`float * Decimal`) | `backend/apps/escrow/services` | Corriger le type (Decimal partout) : c'est le calcul de l'argent. <br>**✅ Corrigé : calcul en Decimal ; le blocage reprend la caution annoncée à l'acceptation ; profils de test complétés ; route `request-revision` ajoutée.** |
+| 2 | **Blockchain affichée comme active alors qu'elle n'est pas configurée** : « Ancrage blockchain : fonds ancrés », « Voir la transaction », statut `funded` sur une mission terminée | Détail mission client et prestataire | Masquer ces éléments quand `/api/config/ready/` renvoie `blockchain_escrow: not_configured`, ou afficher « Escrow BlockTask (hors chaîne) ». Afficher des informations fausses sur l'argent détruit la confiance. <br>**✅ Corrigé : `blockchain_status` vidé et carte « Voir la transaction » masquée si aucun contrat escrow n'est configuré ; `blockchain_enabled` exposé par l'API.** |
+| 3 | **Paiements Mobile Money en mode sandbox** (`MOBILE_MONEY_SANDBOX=true`) | Backend | Contrats et clés Orange Money / Moov / Wave, webhooks signés, réconciliation. Afficher clairement un bandeau « mode test » tant que c'est le cas. <br>**🟡 Bandeau « Mode test : paiements simulés » ajouté sur les écrans de paiement (flag `payments_sandbox`). Les vrais contrats restent à signer.** |
+| 4 | **Connexion Google absente du web en prod** (`googleClientId: ''`) alors qu'elle existe sur mobile | `environment.prod.ts` | Renseigner le client ID web ou retirer le bouton partout pour rester cohérent. <br>**🟡 Le build Render injecte `GOOGLE_CLIENT_ID` s'il est défini sur le service frontend ; sans cette variable, le bouton reste masqué.** |
+| 5 | **Dialogues natifs `confirm()` / `alert()`** (27 occurrences), par exemple « Annuler cette mission ? » | Web | Remplacer par une boîte de dialogue Material dans le style du site, avec texte explicite et bouton rouge. <br>**✅ Corrigé : 30 appels remplacés par `UiDialogService` (boîte aux couleurs du site, bouton rouge pour les actions risquées).** |
+| 6 | **Jeton lu directement dans `localStorage`** dans 30 fichiers, en contournant l'intercepteur | Web | Centraliser dans l'intercepteur HTTP (rafraîchissement du jeton, déconnexion propre). Une page restée ouverte plus d'une heure fait aujourd'hui des erreurs 401 silencieuses. <br>**✅ Vérifié : l'intercepteur remplace déjà ces en-têtes par le jeton courant et rafraîchit sur 401. Seul « Bearer null » posait problème : il est maintenant supprimé.** |
+| 7 | **Devise affichée de façon incohérente** : « FCFA » et « XOF » selon les pages | Web et mobile | Un seul format, par exemple « 15 000 FCFA », via un pipe ou une fonction partagée. <br>**✅ Corrigé : pipe `cur` et libellés « FCFA » partout (web, mobile, messages du serveur).** |
 | 8 | **Aucun test front et aucune supervision** (pas de Sentry ou équivalent) | Web, mobile et backend | Sentry sur les trois couches, plus quelques tests de bout en bout (inscription → mission → paiement). |
-| 9 | **Permissions Android en double et micro (`RECORD_AUDIO`) non justifié** | `mobile/app.json` | Dédupliquer et retirer le micro s'il ne sert pas : le Play Store le demande. |
-| 10 | **Expo pas à jour** : 58.0.19 → 58.1.4 et 18 paquets | Mobile | `npx expo install --check` avant le premier build de store. |
+| 9 | **Permissions Android en double et micro (`RECORD_AUDIO`) non justifié** | `mobile/app.json` | Dédupliquer et retirer le micro s'il ne sert pas : le Play Store le demande. <br>**✅ Corrigé : permissions dédupliquées et micro bloqué.** |
+| 10 | **Expo pas à jour** : 58.0.19 → 58.1.4 et 18 paquets | Mobile | `npx expo install --check` avant le premier build de store. <br>**✅ Corrigé : Expo 58.1.4 et RN 0.88.2. Ajout de `expo-document-picker`, utilisé mais absent de `package.json` (le build EAS aurait échoué).** |
 
 ## 4. Audit par rôle
 

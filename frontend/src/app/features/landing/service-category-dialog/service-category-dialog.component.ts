@@ -153,15 +153,15 @@ interface CategorySchema {
               </li>
               <li *ngIf="rule.deposit_fixed">
                 <mat-icon>payments</mat-icon>
-                <span>Montant fixe : {{ rule.deposit_fixed | number:'1.0-0' }} XOF</span>
+                <span>Montant fixe : {{ rule.deposit_fixed | number:'1.0-0' }} FCFA</span>
               </li>
               <li *ngIf="rule.deposit_floor">
                 <mat-icon>vertical_align_bottom</mat-icon>
-                <span>Plancher : {{ rule.deposit_floor | number:'1.0-0' }} XOF</span>
+                <span>Plancher : {{ rule.deposit_floor | number:'1.0-0' }} FCFA</span>
               </li>
               <li *ngIf="rule.deposit_cap">
                 <mat-icon>vertical_align_top</mat-icon>
-                <span>Plafond : {{ rule.deposit_cap | number:'1.0-0' }} XOF</span>
+                <span>Plafond : {{ rule.deposit_cap | number:'1.0-0' }} FCFA</span>
               </li>
               <li *ngIf="rule.requires_merchandise_value">
                 <mat-icon>inventory_2</mat-icon>
@@ -177,17 +177,17 @@ interface CategorySchema {
               <p class="preview-title">Simulateur rapide</p>
               <div class="preview-fields">
                 <label>
-                  Budget mission (XOF)
+                  Budget mission (FCFA)
                   <input type="number" [(ngModel)]="budgetPreview" (ngModelChange)="refreshPreview()" min="0" />
                 </label>
                 <label *ngIf="rule.requires_merchandise_value">
-                  Valeur marchandise (XOF)
+                  Valeur marchandise (FCFA)
                   <input type="number" [(ngModel)]="merchandisePreview" (ngModelChange)="refreshPreview()" min="0" />
                 </label>
               </div>
               <p class="preview-result" *ngIf="estimatedDeposit != null">
                 Caution estimée :
-                <strong>{{ estimatedDeposit | number:'1.0-0' }} XOF</strong>
+                <strong>{{ estimatedDeposit | number:'1.0-0' }} FCFA</strong>
               </p>
             </div>
           </div>

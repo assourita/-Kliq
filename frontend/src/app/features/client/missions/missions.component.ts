@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -250,6 +251,7 @@ interface Mission {
   `]
 })
 export class ClientMissionsComponent implements OnInit {
+  private ui = inject(UiDialogService);
   private apiUrl = environment.apiUrl;
   missions: Mission[] = [];
   loading = true;
@@ -396,9 +398,9 @@ export class ClientMissionsComponent implements OnInit {
     return 'Échéance dépassée — décision requise';
   }
 
-  cancelMission(mission: Mission, event: Event): void {
+  async cancelMission(mission: Mission, event: Event): Promise<void> {
     event.stopPropagation();
-    if (!confirm('Annuler cette mission ?')) return;
+    if (!(await this.ui.confirm('Annuler cette mission ?', { danger: true }))) return;
     
     this.http.post(`${this.apiUrl}/missions/${mission.id}/cancel/`, {}, { headers: this.h() }).subscribe({
       next: () => {

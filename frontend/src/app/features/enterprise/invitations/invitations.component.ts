@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -113,6 +114,7 @@ type InviteFilter = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired
   `],
 })
 export class EnterpriseInvitationsComponent implements OnInit {
+  private ui = inject(UiDialogService);
   invites: EnterpriseInvite[] = [];
   loading = true;
   actionId: string | null = null;
@@ -187,8 +189,8 @@ export class EnterpriseInvitationsComponent implements OnInit {
     return inv.status;
   }
 
-  cancel(inv: EnterpriseInvite): void {
-    if (!confirm(`Annuler l'invitation pour ${inv.email} ?`)) return;
+  async cancel(inv: EnterpriseInvite): Promise<void> {
+    if (!(await this.ui.confirm(`Annuler l'invitation pour ${inv.email} ?`, { danger: true }))) return;
     this.actionId = inv.id;
     this.enterpriseService.cancelEnterpriseInvite(inv.id).subscribe({
       next: () => {

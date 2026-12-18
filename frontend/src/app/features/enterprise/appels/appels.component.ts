@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -212,6 +213,7 @@ type CallFilter = 'open' | 'closed' | 'cancelled' | 'all';
   `],
 })
 export class EnterpriseAppelsComponent implements OnInit {
+  private ui = inject(UiDialogService);
   calls: RecruitmentCall[] = [];
   applications: RecruitmentApplication[] = [];
   loading = true;
@@ -329,9 +331,9 @@ export class EnterpriseAppelsComponent implements OnInit {
     });
   }
 
-  setStatus(call: RecruitmentCall, status: string): void {
+  async setStatus(call: RecruitmentCall, status: string): Promise<void> {
     const label = status === 'closed' ? 'clôturer' : 'annuler';
-    if (!confirm(`Voulez-vous ${label} « ${call.title} » ?`)) return;
+    if (!(await this.ui.confirm(`Voulez-vous ${label} « ${call.title} » ?`))) return;
     this.actionId = call.id;
     this.enterpriseService.updateRecruitmentCall(call.id, { status }).subscribe({
       next: () => {
@@ -366,9 +368,9 @@ export class EnterpriseAppelsComponent implements OnInit {
     });
   }
 
-  review(app: RecruitmentApplication, action: 'accept' | 'reject'): void {
+  async review(app: RecruitmentApplication, action: 'accept' | 'reject'): Promise<void> {
     const name = `${app.provider?.first_name || ''} ${app.provider?.last_name || ''}`.trim() || 'ce candidat';
-    if (action === 'accept' && !confirm(`Accepter ${name} dans l'entreprise ?`)) return;
+    if (action === 'accept' && !(await this.ui.confirm(`Accepter ${name} dans l'entreprise ?`))) return;
     this.actionId = app.id;
     this.enterpriseService.reviewRecruitmentApplication(app.id, action).subscribe({
       next: () => {

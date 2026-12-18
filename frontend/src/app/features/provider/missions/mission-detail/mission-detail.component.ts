@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -288,6 +289,15 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
             </div>
 
             <!-- Proof section -->
+            <div class="revision-banner" *ngIf="mission.status === 'in_progress' && mission.revision_requested">
+              <mat-icon>edit_note</mat-icon>
+              <div>
+                <strong>Correction demandée par le client</strong>
+                <p>{{ mission.revision_reason }}</p>
+                <small>Corrigez puis soumettez à nouveau vos preuves ci-dessous.</small>
+              </div>
+            </div>
+
             <mat-card class="section-card" id="proofs-section" *ngIf="mission.status === 'in_progress'">
               <mat-card-header>
                 <mat-card-title><mat-icon>photo_camera</mat-icon> Preuves de mission</mat-card-title>
@@ -568,13 +578,13 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
             </mat-card>
 
             <!-- Ancrage blockchain -->
-            <mat-card class="side-card escrow-card" *ngIf="mission.escrow_tx_hash">
+            <mat-card class="side-card escrow-card" *ngIf="mission.blockchain_enabled && mission.escrow_tx_hash?.startsWith('0x')">
               <mat-card-content>
                 <div class="escrow-row" *ngIf="mission.blockchain_status">
                   <span>Blockchain</span>
                   <strong>{{ blockchainLabel(mission.blockchain_status) }}</strong>
                 </div>
-                <a class="tx-link" [href]="explorerUrl(mission.escrow_tx_hash)" target="_blank" rel="noopener">
+                <a class="tx-link" [href]="explorerUrl(mission.escrow_tx_hash || '')" target="_blank" rel="noopener">
                   <mat-icon>open_in_new</mat-icon> Voir la transaction
                 </a>
               </mat-card-content>
@@ -606,6 +616,13 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
     </ng-template>
   `,
   styles: [`
+    .revision-banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 16px;
+      border-radius: 14px; background: #FFFAEB; border: 1px solid #FEDF89; color: #7A2E0E; }
+    .revision-banner mat-icon { color: #F79009; flex: none; }
+    .revision-banner strong { display: block; font-weight: 800; }
+    .revision-banner p { margin: 4px 0; white-space: pre-line; }
+    .revision-banner small { color: #93370D; }
+
     :host { display: block; }
     .pmd {
       --pmd-ink: #0B1B3F;
@@ -1031,6 +1048,7 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
   `]
 })
 export class ProviderMissionDetailComponent implements OnInit {
+  private ui = inject(UiDialogService);
   missionId = '';
   mission: Mission | null = null;
   pageLoading = true;
@@ -1082,12 +1100,12 @@ export class ProviderMissionDetailComponent implements OnInit {
     });
   }
 
-  respondCancel(accept: boolean): void {
+  async respondCancel(accept: boolean): Promise<void> {
     let message = '';
     if (accept) {
-      if (!confirm('Accepter l\'annulation ? Le client est remboursé et 20 % de votre caution sont retenus.')) return;
+      if (!(await this.ui.confirm('Accepter l\'annulation ? Le client est remboursé et 20 % de votre caution sont retenus.'))) return;
     } else {
-      const answer = prompt('Refuser l\'annulation ? Un litige sera ouvert.\n\nExpliquez votre position (optionnel) :', '');
+      const answer = (await this.ui.prompt('Refuser l\'annulation ? Un litige sera ouvert.\n\nExpliquez votre position (optionnel) :', '', { multiline: true }));
       if (answer === null) return;
       message = answer.trim();
     }
@@ -1280,6 +1298,14 @@ export class ProviderMissionDetailComponent implements OnInit {
         return 'Activez votre disponibilité dans votre profil prestataire.';
       case 'profile_incomplete':
         return 'Complétez votre profil prestataire pour postuler.';
+      case 'reputation_too_low':
+        return `Cette mission exige un score de réputation d'au moins ${this.mission?.min_reputation_score ?? ''}. Terminez d'autres missions pour y accéder.`;
+      case 'enterprise_only':
+        return 'Cette mission est réservée aux entreprises.';
+      case 'invite_only':
+        return 'Cette mission est sur invitation uniquement.';
+      case 'own_mission':
+        return 'Vous ne pouvez pas postuler à votre propre mission.';
       default:
         return 'Candidature indisponible (profil incomplet, KYC ou disponibilité).';
     }
@@ -1634,11 +1660,9 @@ export class ProviderMissionDetailComponent implements OnInit {
     });
   }
 
-  providerCancelMission(): void {
-    const ok = confirm(
-      'Abandonner cette mission en cours ?\n\n'
-      + 'Les fonds seront remboursés au client et votre caution sera confisquée.',
-    );
+  async providerCancelMission(): Promise<void> {
+    const ok = (await this.ui.confirm('Abandonner cette mission en cours ?\n\n'
+      + 'Les fonds seront remboursés au client et votre caution sera confisquée.', { danger: true }));
     if (!ok) return;
     this.actionLoading = true;
     this.missionService.cancelMission(

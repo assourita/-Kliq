@@ -1,4 +1,5 @@
 import { Component, Inject, OnInit } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -25,7 +26,7 @@ export interface AssignMissionDialogData {
 @Component({
   selector: 'app-assign-mission-dialog',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     CommonModule, FormsModule, RouterModule,
     MatDialogModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule,
@@ -62,7 +63,7 @@ export interface AssignMissionDialogData {
           <mat-label>Mission à confier</mat-label>
           <mat-select [(ngModel)]="selectedMissionId" name="mission" required>
             <mat-option *ngFor="let m of missions" [value]="m.id">
-              {{ m.title }} — {{ m.budget | number:'1.0-0' }} {{ m.currency }}
+              {{ m.title }} — {{ m.budget | number:'1.0-0' }} {{ m.currency | cur }}
             </mat-option>
           </mat-select>
         </mat-form-field>

@@ -15,6 +15,22 @@ _TEXT_CLEAN_KEYS = (
 )
 
 
+def blockchain_escrow_enabled() -> bool:
+    """Ancrage blockchain réellement configuré (contrat escrow renseigné) ?"""
+    from django.conf import settings
+    return bool((getattr(settings, 'BLOCKCHAIN_CONFIG', {}) or {}).get('ESCROW_CONTRACT_ADDRESS'))
+
+
+def _apply_blockchain_visibility(data):
+    """Sans contrat escrow configuré, ne pas annoncer un statut blockchain fictif aux utilisateurs."""
+    if isinstance(data, dict):
+        enabled = blockchain_escrow_enabled()
+        data['blockchain_enabled'] = enabled
+        if not enabled and 'blockchain_status' in data:
+            data['blockchain_status'] = None
+    return data
+
+
 def _clean_repr_strings(data: dict) -> dict:
     for key in _TEXT_CLEAN_KEYS:
         if key in data and isinstance(data[key], str):
@@ -60,7 +76,7 @@ class UserBasicSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        return _clean_repr_strings(data)
+        return _apply_blockchain_visibility(_clean_repr_strings(data))
 
 
 class MissionCounterpartySerializer(serializers.ModelSerializer):
@@ -270,7 +286,7 @@ class MissionListSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        return _clean_repr_strings(data)
+        return _apply_blockchain_visibility(_clean_repr_strings(data))
 
 
 class MissionDetailSerializer(serializers.ModelSerializer):
@@ -483,7 +499,7 @@ class MissionDetailSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        return _clean_repr_strings(data)
+        return _apply_blockchain_visibility(_clean_repr_strings(data))
 
 
 class MissionCreateSerializer(serializers.ModelSerializer):
@@ -595,7 +611,7 @@ class MissionCreateSerializer(serializers.ModelSerializer):
             if mv is None or Decimal(str(mv)) <= 0:
                 raise serializers.ValidationError({
                     'merchandise_value': (
-                        f'Pour « {rule.label} », indiquez la valeur de la marchandise confiée (XOF).'
+                        f'Pour « {rule.label} », indiquez la valeur de la marchandise confiée (FCFA).'
                     ),
                 })
 
@@ -604,8 +620,16 @@ class MissionCreateSerializer(serializers.ModelSerializer):
         for name in file_field_names:
             custom_data.pop(name, None)
 
+        # Cases à cocher non cochées : la valeur par défaut de la catégorie s'applique.
+        for field_def in rule.custom_fields:
+            if field_def.type == 'boolean' and custom_data.get(field_def.name) in (None, ''):
+                custom_data[field_def.name] = bool(field_def.default)
+
         remote = is_remote_mission(rule, custom_data)
         route = is_route_mission(rule, custom_data)
+        if remote:
+            # Cours en ligne, intervention à distance… : pas de suivi GPS à exiger du prestataire.
+            data['requires_gps_tracking'] = False
 
         if remote:
             data['pickup_address'] = data.get('pickup_address') or ''
@@ -624,9 +648,11 @@ class MissionCreateSerializer(serializers.ModelSerializer):
                 contact_errors['pickup_contact_name'] = 'Nom du contact au départ requis.'
             if not (data.get('pickup_contact_phone') or '').strip():
                 contact_errors['pickup_contact_phone'] = 'Téléphone du contact au départ requis.'
-            if not (data.get('delivery_contact_name') or '').strip():
+            # Transport de personnes : le passager est le contact, pas de destinataire à l'arrivée.
+            needs_arrival_contact = rule.mission_type != 'transport'
+            if needs_arrival_contact and not (data.get('delivery_contact_name') or '').strip():
                 contact_errors['delivery_contact_name'] = 'Nom du contact à l’arrivée requis.'
-            if not (data.get('delivery_contact_phone') or '').strip():
+            if needs_arrival_contact and not (data.get('delivery_contact_phone') or '').strip():
                 contact_errors['delivery_contact_phone'] = 'Téléphone du contact à l’arrivée requis.'
             if contact_errors:
                 raise serializers.ValidationError(contact_errors)
@@ -638,7 +664,7 @@ class MissionCreateSerializer(serializers.ModelSerializer):
 
         missing_fields = {}
         for field_def in rule.custom_fields:
-            if field_def.type == 'file' or not field_def.required:
+            if field_def.type in ('file', 'boolean') or not field_def.required:
                 continue
             value = custom_data.get(field_def.name)
             if value is None or value == '':
@@ -674,7 +700,7 @@ class MissionCreateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'custom_data': {
                         'estimated_amount': (
-                            'Indiquez le montant des courses à bloquer (minimum 1 000 XOF).'
+                            'Indiquez le montant des courses à bloquer (minimum 1 000 FCFA).'
                         ),
                     },
                 })
@@ -696,7 +722,10 @@ class MissionCreateSerializer(serializers.ModelSerializer):
         )
         deposit = calculate_category_deposit(preview_mission)
         data['required_deposit'] = deposit
-        data['deposit_amount'] = data.get('escrow_amount', deposit)
+        # Jamais une valeur envoyée par le client : la caution découle de la règle de catégorie.
+        data['deposit_amount'] = deposit
+        from apps.common.africa_config import DEFAULT_CURRENCY
+        data['currency'] = DEFAULT_CURRENCY
         data['requirements'] = json.dumps(requirements_dict)
 
         from apps.common.geocoding import enrich_mission_coordinates
@@ -733,9 +762,14 @@ class MissionCreateSerializer(serializers.ModelSerializer):
         country_code = validated_data.pop('country_code', '+223')
         phone_number = validated_data.pop('phone_number', '')
         operator = validated_data.pop('operator', '')
-        escrow_amount = validated_data.pop('escrow_amount', validated_data.get('budget', 0))
         from decimal import Decimal
-        platform_fee = validated_data.pop('platform_fee', validated_data.get('budget', 0) * Decimal('0.05'))
+        # Montants financiers calculés côté serveur uniquement : les valeurs envoyées
+        # par le client (escrow_amount, platform_fee) sont ignorées.
+        validated_data.pop('escrow_amount', None)
+        validated_data.pop('platform_fee', None)
+        from apps.common.models import PlatformSettings
+        fee_percent = Decimal(str(PlatformSettings.get_solo().service_fee_percent or 5))
+        platform_fee = (Decimal(str(validated_data.get('budget', 0))) * fee_percent / Decimal('100')).quantize(Decimal('1'))
         
         validated_data['client'] = request.user
         validated_data['status'] = Mission.Status.PENDING

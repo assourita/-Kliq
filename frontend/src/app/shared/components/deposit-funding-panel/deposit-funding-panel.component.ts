@@ -7,6 +7,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BlockchainService } from '../../../core/services/blockchain.service';
 import { PaymentService } from '../../../core/services/payment.service';
+import { SandboxNoticeComponent } from '../sandbox-notice/sandbox-notice.component';
 import { DEFAULT_PHONE_PREFIX } from '../../../core/constants/africa.constants';
 
 export interface DepositFundResult {
@@ -21,12 +22,13 @@ export interface DepositFundResult {
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatSnackBarModule,
+    MatProgressSpinnerModule, MatSnackBarModule, SandboxNoticeComponent,
   ],
   template: `
     <div class="panel">
       <h3 *ngIf="title">{{ title }}</h3>
       <p class="hint" *ngIf="hint">{{ hint }}</p>
+      <app-sandbox-notice></app-sandbox-notice>
 
       <div class="form">
         <label class="lbl">

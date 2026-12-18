@@ -1,4 +1,6 @@
-import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit, inject } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -83,7 +85,7 @@ interface MissionDossier {
 @Component({
   selector: 'app-admin-disputes',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     CommonModule, RouterModule, FormsModule, ReactiveFormsModule,
     MatCardModule, MatButtonModule, MatIconModule, MatChipsModule,
     MatTableModule, MatPaginatorModule, MatSortModule,
@@ -169,7 +171,7 @@ interface MissionDossier {
                 <td mat-cell *matCellDef="let d">
                   <div class="mission-cell">
                     <span class="mission-title">{{ d.mission_title }}</span>
-                    <span class="mission-budget" *ngIf="d.mission_budget">{{ d.mission_budget | number:'1.0-0' }} {{ d.mission_currency }}</span>
+                    <span class="mission-budget" *ngIf="d.mission_budget">{{ d.mission_budget | number:'1.0-0' }} {{ d.mission_currency | cur }}</span>
                   </div>
                 </td>
               </ng-container>
@@ -292,7 +294,7 @@ interface MissionDossier {
               <div>
                 <span class="info-label">Mission</span>
                 <span class="info-val">{{ selectedDispute.mission_title }}</span>
-                <span class="info-sub" *ngIf="selectedDispute.mission_budget">{{ selectedDispute.mission_budget | number:'1.0-0' }} {{ selectedDispute.mission_currency }}</span>
+                <span class="info-sub" *ngIf="selectedDispute.mission_budget">{{ selectedDispute.mission_budget | number:'1.0-0' }} {{ selectedDispute.mission_currency | cur }}</span>
               </div>
             </div>
 
@@ -363,8 +365,8 @@ interface MissionDossier {
               <p class="desc-text" *ngIf="selectedDispute.decision_reason">{{ selectedDispute.decision_reason }}</p>
               <p class="info-sub" *ngIf="selectedDispute.decided_by">Par {{ selectedDispute.decided_by.first_name }} {{ selectedDispute.decided_by.last_name }} — {{ selectedDispute.decided_at | date:'dd/MM/yyyy HH:mm' }}</p>
               <div class="amounts" *ngIf="(selectedDispute.client_refund_amount || 0) > 0 || (selectedDispute.provider_payment_amount || 0) > 0">
-                <span class="amount-chip client">Remboursement client : {{ selectedDispute.client_refund_amount | number:'1.0-0' }} {{ selectedDispute.mission_currency }}</span>
-                <span class="amount-chip provider">Paiement prestataire : {{ selectedDispute.provider_payment_amount | number:'1.0-0' }} {{ selectedDispute.mission_currency }}</span>
+                <span class="amount-chip client">Remboursement client : {{ selectedDispute.client_refund_amount | number:'1.0-0' }} {{ selectedDispute.mission_currency | cur }}</span>
+                <span class="amount-chip provider">Paiement prestataire : {{ selectedDispute.provider_payment_amount | number:'1.0-0' }} {{ selectedDispute.mission_currency | cur }}</span>
               </div>
             </div>
 
@@ -435,11 +437,11 @@ interface MissionDossier {
               </div>
               <div class="amounts-row">
                 <div class="form-group">
-                  <label>Remboursement client ({{ resolveTarget?.mission_currency }})</label>
+                  <label>Remboursement client ({{ resolveTarget?.mission_currency | cur }})</label>
                   <input type="number" class="form-input" formControlName="client_refund_amount" min="0" />
                 </div>
                 <div class="form-group">
-                  <label>Paiement prestataire ({{ resolveTarget?.mission_currency }})</label>
+                  <label>Paiement prestataire ({{ resolveTarget?.mission_currency | cur }})</label>
                   <input type="number" class="form-input" formControlName="provider_payment_amount" min="0" />
                 </div>
                 <div class="form-group">
@@ -451,7 +453,7 @@ interface MissionDossier {
                 <mat-icon>{{ allocatedTotal() > (resolveTarget?.mission_budget || 0) ? 'warning' : 'account_balance_wallet' }}</mat-icon>
                 <span>
                   Réparti : <strong>{{ allocatedTotal() | number:'1.0-0' }}</strong>
-                  sur {{ resolveTarget?.mission_budget | number:'1.0-0' }} {{ resolveTarget?.mission_currency }} gelés en escrow
+                  sur {{ resolveTarget?.mission_budget | number:'1.0-0' }} {{ resolveTarget?.mission_currency | cur }} gelés en escrow
                   <ng-container *ngIf="allocatedTotal() > (resolveTarget?.mission_budget || 0)"> — le total dépasse le montant disponible.</ng-container>
                 </span>
               </div>
@@ -697,6 +699,7 @@ interface MissionDossier {
   `]
 })
 export class AdminDisputesComponent implements OnInit, AfterViewInit {
+  private ui = inject(UiDialogService);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -926,8 +929,8 @@ export class AdminDisputesComponent implements OnInit, AfterViewInit {
     });
   }
 
-  closeDispute(dispute: Dispute): void {
-    if (!confirm('Fermer définitivement ce litige ?')) return;
+  async closeDispute(dispute: Dispute): Promise<void> {
+    if (!(await this.ui.confirm('Fermer définitivement ce litige ?', { danger: true }))) return;
     this.http.post(`${this.apiUrl}/disputes/${dispute.id}/close/`, {}, { headers: this.getHeaders() }).subscribe({
       next: () => {
         dispute.status = 'closed';

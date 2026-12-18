@@ -75,6 +75,10 @@ export interface Mission {
   payment_id?: string;
   payment_status?: string;
   blockchain_status?: string;
+  blockchain_enabled?: boolean;
+  revision_requested?: boolean;
+  revision_reason?: string;
+  revision_count?: number;
   escrow_tx_hash?: string;
   pickup_latitude?: number;
   pickup_longitude?: number;

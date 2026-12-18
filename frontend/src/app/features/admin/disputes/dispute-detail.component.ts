@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -12,7 +13,7 @@ import { statusMeta } from '../../../core/utils/category-visual';
 @Component({
   selector: 'app-admin-dispute-detail',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     CommonModule, RouterModule, FormsModule, ReactiveFormsModule,
     MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
   ],
@@ -84,7 +85,7 @@ import { statusMeta } from '../../../core/utils/category-visual';
         <section class="grid-mid">
           <article class="card">
             <h2>Mission — détails</h2>
-            <div class="kv"><span>Budget</span><strong>{{ d.mission?.budget | number:'1.0-0' }} {{ d.mission?.currency }}</strong></div>
+            <div class="kv"><span>Budget</span><strong>{{ d.mission?.budget | number:'1.0-0' }} {{ d.mission?.currency | cur }}</strong></div>
             <div class="kv"><span>Départ</span><strong>{{ d.mission?.pickup_address || '—' }}</strong></div>
             <div class="kv"><span>Arrivée / lieu</span><strong>{{ d.mission?.delivery_address || '—' }}</strong></div>
             <div class="kv"><span>Échéance</span><strong>{{ d.mission?.deadline | date:'medium' }}</strong></div>

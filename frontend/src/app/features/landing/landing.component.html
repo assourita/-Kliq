@@ -247,7 +247,7 @@
             <img *ngIf="missionImage(mission) as mimg" [src]="mimg" [alt]="" loading="lazy" />
             <mat-icon *ngIf="!missionImage(mission)">{{ missionIcon(mission) }}</mat-icon>
             <span class="lp-card__chip">{{ mission.category_name || 'Mission' }}</span>
-            <span class="lp-card__price">{{ mission.budget | number:'1.0-0' }} {{ mission.currency }}</span>
+            <span class="lp-card__price">{{ mission.budget | number:'1.0-0' }} {{ mission.currency | cur }}</span>
           </div>
           <div class="lp-card__body">
             <p class="lp-card__meta"><span class="lp-status"><mat-icon>lock</mat-icon>Financée</span></p>

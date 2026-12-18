@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -142,6 +143,7 @@ import {
   `],
 })
 export class AdminModelListComponent implements OnInit, OnDestroy {
+  private ui = inject(UiDialogService);
   app = '';
   model = '';
   params: Record<string, string> = {};
@@ -267,10 +269,10 @@ export class AdminModelListComponent implements OnInit, OnDestroy {
     if (checked) this.data?.rows.forEach((r) => this.selected.add(r.pk));
   }
 
-  runAction(): void {
+  async runAction(): Promise<void> {
     if (!this.action || !this.selected.size) return;
     const label = this.data?.actions.find((a) => a.name === this.action)?.description || this.action;
-    if (!confirm(`${label}\n\nAppliquer à ${this.selected.size} élément(s) ?`)) return;
+    if (!(await this.ui.confirm(`${label}\n\nAppliquer à ${this.selected.size} élément(s) ?`))) return;
     this.running = true;
     this.api.runAction(this.app, this.model, this.action, Array.from(this.selected)).subscribe({
       next: (res) => {

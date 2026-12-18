@@ -37,11 +37,11 @@ import { DEFAULT_PHONE_PREFIX } from '../../../../core/constants/africa.constant
       <div class="summary-grid" *ngIf="mission">
         <mat-card class="summary-card">
           <span class="label">Caution requise</span>
-          <strong class="value">{{ requiredDeposit | number:'1.0-0' }} XOF</strong>
+          <strong class="value">{{ requiredDeposit | number:'1.0-0' }} FCFA</strong>
         </mat-card>
         <mat-card class="summary-card" [class.insufficient]="needsTopUp">
           <span class="label">Solde entreprise</span>
-          <strong class="value">{{ balance | number:'1.0-0' }} XOF</strong>
+          <strong class="value">{{ balance | number:'1.0-0' }} FCFA</strong>
         </mat-card>
       </div>
 
@@ -56,7 +56,7 @@ import { DEFAULT_PHONE_PREFIX } from '../../../../core/constants/africa.constant
         <h3><mat-icon>phone_android</mat-icon> Alimenter via Mobile Money</h3>
         <p class="hint">Solde insuffisant — complétez le montant via Mobile Money.</p>
         <div class="form">
-          <label>Montant (XOF)</label>
+          <label>Montant (FCFA)</label>
           <input class="field" type="number" min="1000" step="1000" [(ngModel)]="topUpAmount" />
           <label>Opérateur</label>
           <select class="field" [(ngModel)]="operator">
@@ -197,7 +197,7 @@ export class EnterpriseMissionDepositComponent implements OnInit {
     if (this.needsTopUp) {
       const amount = Number(this.topUpAmount);
       if (!amount || amount < 1000) {
-        this.snackBar.open('Montant minimum 1 000 XOF', 'Fermer', { duration: 3000 });
+        this.snackBar.open('Montant minimum 1 000 FCFA', 'Fermer', { duration: 3000 });
         return;
       }
       if (!this.phone.trim()) {

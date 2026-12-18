@@ -42,8 +42,8 @@ interface TrendDay { day: string; created: number; completed: number; }
           </div>
           <div class="bt-kpi">
             <div class="bt-kpi__label"><mat-icon>payments</mat-icon> Volume de paiements</div>
-            <div class="bt-kpi__value">{{ (stats.payments?.total_volume || 0) | number:'1.0-0' }}<small>XOF</small></div>
-            <div class="bt-kpi__hint">{{ (stats.payments?.this_month || 0) | number:'1.0-0' }} XOF ce mois</div>
+            <div class="bt-kpi__value">{{ (stats.payments?.total_volume || 0) | number:'1.0-0' }}<small>FCFA</small></div>
+            <div class="bt-kpi__hint">{{ (stats.payments?.this_month || 0) | number:'1.0-0' }} FCFA ce mois</div>
           </div>
           <div class="bt-kpi">
             <div class="bt-kpi__label"><mat-icon>star_outline</mat-icon> Réputation moyenne</div>
@@ -63,28 +63,28 @@ interface TrendDay { day: string; created: number; completed: number; }
           <div class="an-fin__grid">
             <div class="an-fin__cell is-main">
               <span>Fonds bloqués au total</span>
-              <strong>{{ (f.total_funds_blocked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <strong>{{ (f.total_funds_blocked || 0) | number:'1.0-0' }} <em>FCFA</em></strong>
               <small>{{ f.active_in_progress_missions || 0 }} mission(s) en cours</small>
             </div>
             <div class="an-fin__cell">
               <span>Escrow des missions</span>
-              <strong>{{ (f.escrow_locked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
+              <strong>{{ (f.escrow_locked || 0) | number:'1.0-0' }} <em>FCFA</em></strong>
               <small>{{ f.active_funded_missions || 0 }} mission(s) financée(s)</small>
             </div>
             <div class="an-fin__cell">
               <span>Cautions prestataires</span>
-              <strong>{{ (f.provider_deposits_locked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
-              <small>{{ (f.provider_deposits_available || 0) | number:'1.0-0' }} XOF disponibles</small>
+              <strong>{{ (f.provider_deposits_locked || 0) | number:'1.0-0' }} <em>FCFA</em></strong>
+              <small>{{ (f.provider_deposits_available || 0) | number:'1.0-0' }} FCFA disponibles</small>
             </div>
             <div class="an-fin__cell">
               <span>Cautions entreprises</span>
-              <strong>{{ (f.enterprise_deposits_locked || 0) | number:'1.0-0' }} <em>XOF</em></strong>
-              <small>{{ (f.enterprise_deposits_available || 0) | number:'1.0-0' }} XOF disponibles</small>
+              <strong>{{ (f.enterprise_deposits_locked || 0) | number:'1.0-0' }} <em>FCFA</em></strong>
+              <small>{{ (f.enterprise_deposits_available || 0) | number:'1.0-0' }} FCFA disponibles</small>
             </div>
             <div class="an-fin__cell">
               <span>Revenus (frais de service)</span>
-              <strong class="is-pos">{{ (f.platform_fees_total || 0) | number:'1.0-0' }} <em>XOF</em></strong>
-              <small>{{ (f.platform_fees_this_month || 0) | number:'1.0-0' }} XOF ce mois</small>
+              <strong class="is-pos">{{ (f.platform_fees_total || 0) | number:'1.0-0' }} <em>FCFA</em></strong>
+              <small>{{ (f.platform_fees_this_month || 0) | number:'1.0-0' }} FCFA ce mois</small>
             </div>
             <div class="an-fin__cell">
               <span>Paiements en attente / échoués</span>

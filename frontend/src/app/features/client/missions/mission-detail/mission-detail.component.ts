@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../../shared/pipes/currency-label.pipe';
+import { UiDialogService } from '../../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +18,7 @@ import { MissionService, Mission } from '../../../../core/services/mission.servi
 import { MissionThumbComponent } from '../../../../shared/components/premium/premium.components';
 import { EscrowFlowComponent } from '../../../../shared/components/escrow-flow/escrow-flow.component';
 import { MissionMediaComponent } from '../../../../shared/components/mission-media/mission-media.component';
+import { MarketService } from '../../../../core/services/market.service';
 import { PaymentService } from '../../../../core/services/payment.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ProofService, MissionProof } from '../../../../core/services/proof.service';
@@ -29,7 +32,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
 @Component({
   selector: 'app-mission-detail',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     MissionThumbComponent,
     EscrowFlowComponent,
     MissionMediaComponent,
@@ -73,15 +76,15 @@ import { mediaUrl } from '../../../../core/utils/media-url';
           <div class="md-kpis">
             <div class="md-kpi highlight">
               <span class="md-kpi__label">Budget</span>
-              <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+              <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency | cur }}</small></strong>
             </div>
             <div class="md-kpi" *ngIf="mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit">
               <span class="md-kpi__label">Caution</span>
-              <strong>{{ (mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit) | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+              <strong>{{ (mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit) | number:'1.0-0' }} <small>{{ mission.currency | cur }}</small></strong>
             </div>
             <div class="md-kpi" *ngIf="merchandiseValue != null">
               <span class="md-kpi__label">Marchandise</span>
-              <strong>{{ merchandiseValue | number:'1.0-0' }} <small>{{ mission.currency }}</small></strong>
+              <strong>{{ merchandiseValue | number:'1.0-0' }} <small>{{ mission.currency | cur }}</small></strong>
             </div>
             <div class="md-kpi" *ngIf="mission.deadline" [class.is-overdue]="isDeadlineOverdue()">
               <span class="md-kpi__label">Échéance</span>
@@ -405,7 +408,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
               <mat-card-header>
                 <mat-card-title><mat-icon>gavel</mat-icon> Décision client</mat-card-title>
                 <mat-card-subtitle>
-                  Valider libère 95 % au prestataire. Un litige bloque le paiement jusqu’à résolution.
+                  Valider libère le paiement au prestataire. Si quelque chose ne va pas, demandez d’abord une correction ; le litige bloque le paiement jusqu’à résolution.
                 </mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="decision-actions">
@@ -413,6 +416,10 @@ import { mediaUrl } from '../../../../core/utils/media-url';
                   (click)="validateMission()" [disabled]="validating || !proofs.length">
                   <mat-icon>check_circle</mat-icon>
                   {{ validating ? 'Validation…' : 'Valider et libérer le paiement' }}
+                </button>
+                <button mat-stroked-button class="decision-btn" (click)="requestRevision()" [disabled]="validating">
+                  <mat-icon>edit_note</mat-icon>
+                  Demander une correction
                 </button>
                 <button mat-stroked-button color="warn" class="decision-btn" (click)="openDispute()">
                   <mat-icon>report_problem</mat-icon>
@@ -480,12 +487,16 @@ import { mediaUrl } from '../../../../core/utils/media-url';
               <mat-card-content class="action-list">
                 <mat-card class="payment-inline" *ngIf="mission.status === 'pending' && mission.payment_id">
                   <p><mat-icon>payments</mat-icon> Paiement Mobile Money requis</p>
-                  <mat-form-field appearance="outline" class="full-width">
+                  <mat-form-field appearance="outline" class="full-width" *ngIf="!phoneValidation">
                     <mat-label>Code OTP</mat-label>
                     <input matInput [(ngModel)]="paymentOtp" placeholder="1234">
                     <mat-hint>Mode test : 1234</mat-hint>
                   </mat-form-field>
-                  <button mat-raised-button color="primary" class="full-width" (click)="confirmPayment()">
+                  <p *ngIf="phoneValidation && !paymentWaiting">La page de paiement sécurisée Jɛmɛnipay va s'ouvrir.</p>
+                  <p *ngIf="paymentWaiting"><mat-icon>hourglass_top</mat-icon> En attente du paiement sur la page Jɛmɛnipay…
+                    <a *ngIf="checkoutUrl" [href]="checkoutUrl" target="_blank" rel="noopener">Ouvrir la page de paiement</a>
+                  </p>
+                  <button mat-raised-button color="primary" class="full-width" (click)="confirmPayment()" [disabled]="paymentWaiting">
                     <mat-icon>lock</mat-icon> Confirmer le paiement
                   </button>
                 </mat-card>
@@ -982,6 +993,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
   `]
 })
 export class MissionDetailComponent implements OnInit {
+  private ui = inject(UiDialogService);
   mission: (Mission & {
     pickup_contact_name?: string;
     pickup_contact_phone?: string;
@@ -997,6 +1009,9 @@ export class MissionDetailComponent implements OnInit {
   loading = true;
   missionId = '';
   paymentOtp = '1234';
+  phoneValidation = false;
+  paymentWaiting = false;
+  checkoutUrl = '';
   rated = false;
   showExtendForm = false;
   extendDeadlineLocal = '';
@@ -1016,9 +1031,11 @@ export class MissionDetailComponent implements OnInit {
     private proofService: ProofService,
     private dialog: MatDialog,
     private authService: AuthService,
+    private market: MarketService,
   ) {}
 
   ngOnInit(): void {
+    this.market.loadConfig().subscribe((cfg) => { this.phoneValidation = cfg.payment_gateway === 'jemenipay'; });
     this.missionId = this.route.snapshot.paramMap.get('id') || '';
     this.loadMission();
   }
@@ -1367,7 +1384,7 @@ export class MissionDetailComponent implements OnInit {
     });
   }
 
-  cancelAfterExpiry(mode: string = 'not_started'): void {
+  async cancelAfterExpiry(mode: string = 'not_started'): Promise<void> {
     const questions: Record<string, string> = {
       no_provider: 'Être remboursé et clôturer cette mission ?',
       not_started:
@@ -1377,10 +1394,10 @@ export class MissionDetailComponent implements OnInit {
     };
     let reason = '';
     if (mode === 'late') {
-      const answer = prompt(`${questions['late']}\n\nMotif (optionnel) :`, '');
+      const answer = (await this.ui.prompt(`${questions['late']}\n\nMotif (optionnel) :`, '', { multiline: true }));
       if (answer === null) return;
       reason = answer.trim();
-    } else if (!confirm(questions[mode] || questions['not_started'])) {
+    } else if (!(await this.ui.confirm(questions[mode] || questions['not_started']))) {
       return;
     }
     this.expiryLoading = true;
@@ -1402,8 +1419,8 @@ export class MissionDetailComponent implements OnInit {
     });
   }
 
-  cancelMission(): void {
-    if (!confirm('Annuler cette mission ?')) return;
+  async cancelMission(): Promise<void> {
+    if (!(await this.ui.confirm('Annuler cette mission ?', { danger: true }))) return;
     this.missionService.cancelMission(this.missionId).subscribe({
       next: () => {
         if (this.mission) this.mission.status = 'cancelled';
@@ -1416,12 +1433,43 @@ export class MissionDetailComponent implements OnInit {
 
   confirmPayment(): void {
     if (!this.mission?.payment_id) return;
-    this.paymentService.confirmPayment(this.mission.payment_id, this.paymentOtp).subscribe({
+    this.paymentService.confirmAndWait(this.mission.payment_id, this.paymentOtp, (_detail, url) => {
+      this.paymentWaiting = true;
+      this.checkoutUrl = url;
+    }).subscribe({
       next: () => {
+        this.paymentWaiting = false;
         this.snackBar.open('Paiement confirmé — mission publiée', 'Fermer', { duration: 3000 });
         this.loadMission();
       },
-      error: (e) => this.snackBar.open(e.error?.detail || 'Erreur paiement', 'Fermer', { duration: 4000 }),
+      error: (e) => {
+        this.paymentWaiting = false;
+        const msg = e?.name === 'TimeoutError'
+          ? 'Paiement non validé à temps. Réessayez.'
+          : (e.error?.detail || 'Erreur paiement');
+        this.snackBar.open(msg, 'Fermer', { duration: 5000 });
+      },
+    });
+  }
+
+  async requestRevision(): Promise<void> {
+    const reason = await this.ui.prompt(
+      'Expliquez au prestataire ce qu’il doit corriger. La mission repasse « en cours » et la validation automatique est suspendue.',
+      '',
+      { title: 'Demander une correction', required: true, multiline: true, confirmLabel: 'Envoyer la demande', placeholder: 'Ex. : la photo du colis livré est floue' },
+    );
+    if (reason === null) return;
+    this.validating = true;
+    this.missionService.requestRevision(this.missionId, reason.trim()).subscribe({
+      next: (res) => {
+        this.validating = false;
+        this.snackBar.open(`Demande de correction envoyée (${res.revision_count}/3)`, 'Fermer', { duration: 4000 });
+        this.loadMission();
+      },
+      error: (e) => {
+        this.validating = false;
+        this.snackBar.open(e?.error?.error || 'Demande impossible', 'Fermer', { duration: 4500 });
+      },
     });
   }
 

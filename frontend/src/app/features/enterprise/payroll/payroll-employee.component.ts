@@ -48,7 +48,7 @@ type DetailTab = 'stats' | 'earnings' | 'payments' | 'missions';
         <div class="metrics">
           <div class="metric">
             <span class="metric-val">{{ detail.employee.earnings_pending | number:'1.0-0' }}</span>
-            <span class="metric-lbl">En attente (XOF)</span>
+            <span class="metric-lbl">En attente (FCFA)</span>
           </div>
           <div class="metric">
             <span class="metric-val">{{ detail.employee.earnings_paid | number:'1.0-0' }}</span>
@@ -108,7 +108,7 @@ type DetailTab = 'stats' | 'earnings' | 'payments' | 'missions';
               </span>
             </div>
             <div class="right">
-              <strong>{{ e.amount | number:'1.0-0' }} XOF</strong>
+              <strong>{{ e.amount | number:'1.0-0' }} FCFA</strong>
               <span class="status" [attr.data-status]="e.status">{{ earningStatus(e.status) }}</span>
             </div>
           </div>
@@ -125,7 +125,7 @@ type DetailTab = 'stats' | 'earnings' | 'payments' | 'missions';
               </span>
             </div>
             <div class="right">
-              <strong>{{ p.net_amount | number:'1.0-0' }} XOF</strong>
+              <strong>{{ p.net_amount | number:'1.0-0' }} FCFA</strong>
               <span class="status" [attr.data-status]="p.status">{{ paymentStatus(p.status) }}</span>
               <span class="meta">{{ p.paid_at ? (p.paid_at | date:'short') : '—' }}</span>
             </div>

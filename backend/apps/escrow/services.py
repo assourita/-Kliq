@@ -508,12 +508,22 @@ class EscrowService:
         mission.save(update_fields=['deposit_tx_hash', 'blockchain_status'])
         return deposit
 
+    @staticmethod
+    def _agreed_deposit(mission) -> Optional[Decimal]:
+        """Caution annoncée à l'acceptation (règle de catégorie) : c'est elle qu'on bloque,
+        pour que le montant demandé à l'écran et le montant prélevé soient identiques."""
+        value = getattr(mission, 'required_deposit', None)
+        if value is None:
+            return None
+        value = Decimal(str(value))
+        return value if value > 0 else None
+
     def calculate_enterprise_deposit(self, enterprise) -> Decimal:
         """Caution mission pour une entreprise (basée sur réputation entreprise)."""
         try:
-            score = float(enterprise.reputation_score or 50)
+            score = Decimal(str(enterprise.reputation_score or 50))
             if score >= 50:
-                reduction = (score - 50) * Decimal('60')
+                reduction = (score - Decimal('50')) * Decimal('60')
                 return max(Decimal('2000'), Decimal('5000') - reduction)
             return Decimal('5000')
         except Exception as e:
@@ -523,7 +533,7 @@ class EscrowService:
     def lock_enterprise_deposit(self, mission, enterprise):
         """Bloque la caution sur le solde entreprise."""
         try:
-            amount = self.calculate_enterprise_deposit(enterprise)
+            amount = self._agreed_deposit(mission) or self.calculate_enterprise_deposit(enterprise)
             mission.required_deposit = amount
             mission.deposit_amount = amount
             mission.save(update_fields=['required_deposit', 'deposit_amount'])
@@ -607,7 +617,7 @@ class EscrowService:
     def lock_provider_deposit(self, mission, provider) -> Optional[ProviderDeposit]:
         """Bloque la caution du prestataire à l'acceptation de la mission."""
         try:
-            amount = self.calculate_dynamic_deposit(provider)
+            amount = self._agreed_deposit(mission) or self.calculate_dynamic_deposit(provider)
             profile = provider.provider_profile
             mission.required_deposit = amount
             mission.deposit_amount = amount

@@ -1,4 +1,6 @@
-import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChild, inject } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -72,7 +74,7 @@ interface BlockchainEvent {
 @Component({
   selector: 'app-admin-blockchain',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     CommonModule, FormsModule, ReactiveFormsModule,
     MatCardModule, MatButtonModule, MatIconModule, MatTabsModule,
     MatTableModule, MatPaginatorModule, MatSortModule,
@@ -171,7 +173,7 @@ interface BlockchainEvent {
                 </ng-container>
                 <ng-container matColumnDef="amount">
                   <th mat-header-cell *matHeaderCellDef>Montant</th>
-                  <td mat-cell *matCellDef="let t"><strong class="amount">{{ t.amount | number:'1.0-2' }} {{ t.currency }}</strong></td>
+                  <td mat-cell *matCellDef="let t"><strong class="amount">{{ t.amount | number:'1.0-2' }} {{ t.currency | cur }}</strong></td>
                 </ng-container>
                 <ng-container matColumnDef="status">
                   <th mat-header-cell *matHeaderCellDef>Statut</th>
@@ -225,7 +227,7 @@ interface BlockchainEvent {
                 </ng-container>
                 <ng-container matColumnDef="amount">
                   <th mat-header-cell *matHeaderCellDef>Montant</th>
-                  <td mat-cell *matCellDef="let d"><strong class="amount">{{ d.amount | number:'1.0-2' }} {{ d.currency }}</strong></td>
+                  <td mat-cell *matCellDef="let d"><strong class="amount">{{ d.amount | number:'1.0-2' }} {{ d.currency | cur }}</strong></td>
                 </ng-container>
                 <ng-container matColumnDef="status">
                   <th mat-header-cell *matHeaderCellDef>Statut</th>
@@ -547,6 +549,7 @@ interface BlockchainEvent {
   `]
 })
 export class AdminBlockchainComponent implements OnInit, AfterViewInit {
+  private ui = inject(UiDialogService);
   @ViewChild('escrowPag') escrowPag!: MatPaginator;
   @ViewChild('depositPag') depositPag!: MatPaginator;
   @ViewChild('repPag') repPag!: MatPaginator;
@@ -707,16 +710,16 @@ export class AdminBlockchainComponent implements OnInit, AfterViewInit {
     this.eventDs.filter = this.evtFilterProcessed;
   }
 
-  releaseDeposit(d: ProviderDeposit): void {
-    if (!confirm(`Libérer la caution de ${d.amount} ${d.currency} ?`)) return;
+  async releaseDeposit(d: ProviderDeposit): Promise<void> {
+    if (!(await this.ui.confirm(`Libérer la caution de ${d.amount} ${d.currency} ?`))) return;
     this.http.post<ProviderDeposit>(`${this.apiUrl}/escrow/deposits/${d.id}/release/`, {}, { headers: this.h() }).subscribe({
       next: (updated) => { Object.assign(d, updated); this.snackBar.open('Caution libérée', 'Fermer', { duration: 2000 }); },
       error: () => this.snackBar.open('Erreur libération', 'Fermer', { duration: 3000 })
     });
   }
 
-  forfeitDeposit(d: ProviderDeposit): void {
-    if (!confirm(`Confisquer la caution de ${d.amount} ${d.currency} ?`)) return;
+  async forfeitDeposit(d: ProviderDeposit): Promise<void> {
+    if (!(await this.ui.confirm(`Confisquer la caution de ${d.amount} ${d.currency} ?`, { danger: true }))) return;
     this.http.post<ProviderDeposit>(`${this.apiUrl}/escrow/deposits/${d.id}/forfeit/`, {}, { headers: this.h() }).subscribe({
       next: (updated) => { Object.assign(d, updated); this.snackBar.open('Caution confisquée', 'Fermer', { duration: 2000 }); },
       error: () => this.snackBar.open('Erreur confiscation', 'Fermer', { duration: 3000 })

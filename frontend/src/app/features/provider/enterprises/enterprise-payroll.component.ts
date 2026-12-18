@@ -44,7 +44,7 @@ type TabKey = 'overview' | 'earnings' | 'payments' | 'missions';
         <div class="metrics">
           <div class="metric">
             <span class="val">{{ d.employee.earnings_pending | number:'1.0-0' }}</span>
-            <span class="lbl">En attente (XOF)</span>
+            <span class="lbl">En attente (FCFA)</span>
           </div>
           <div class="metric">
             <span class="val">{{ d.employee.earnings_paid | number:'1.0-0' }}</span>
@@ -116,7 +116,7 @@ type TabKey = 'overview' | 'earnings' | 'payments' | 'missions';
               </span>
             </div>
             <div class="right">
-              <strong>{{ e.amount | number:'1.0-0' }} XOF</strong>
+              <strong>{{ e.amount | number:'1.0-0' }} FCFA</strong>
               <span class="status" [attr.data-status]="e.status">{{ earningStatus(e.status) }}</span>
             </div>
           </div>
@@ -132,7 +132,7 @@ type TabKey = 'overview' | 'earnings' | 'payments' | 'missions';
               </span>
             </div>
             <div class="right">
-              <strong>{{ p.net_amount | number:'1.0-0' }} XOF</strong>
+              <strong>{{ p.net_amount | number:'1.0-0' }} FCFA</strong>
               <span class="status" [attr.data-status]="p.status">{{ p.status }}</span>
               <span class="meta">{{ p.paid_at ? (p.paid_at | date:'short') : '—' }}</span>
             </div>

@@ -33,6 +33,12 @@ export function applyBlockMessage(reason?: string | null): string {
       return 'Votre entreprise ne peut pas postuler à cette mission.';
     case 'wrong_role':
       return 'Activez l\'espace prestataire pour postuler.';
+    case 'reputation_too_low':
+      return 'Cette mission exige un score de réputation plus élevé. Terminez d\'autres missions pour y accéder.';
+    case 'enterprise_only':
+      return 'Cette mission est réservée aux entreprises.';
+    case 'invite_only':
+      return 'Cette mission est sur invitation uniquement.';
     default:
       return 'Candidature indisponible (profil incomplet, KYC ou disponibilité).';
   }

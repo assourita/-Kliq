@@ -12,10 +12,12 @@ export function NetworkBanner({ message, onRetry }: NetworkBannerProps) {
     <View style={styles.banner}>
       <Text style={styles.title}>Connexion impossible</Text>
       <Text style={styles.message}>{message}</Text>
-      <Text style={styles.hint}>
-        Backend : {API_URL.replace('/api', '')} — lancez{' '}
-        <Text style={styles.code}>python manage.py runserver 0.0.0.0:8000</Text>
-      </Text>
+      {__DEV__ && !/onrender\.com/i.test(API_URL) ? (
+        <Text style={styles.hint}>
+          Backend : {API_URL.replace('/api', '')} — lancez{' '}
+          <Text style={styles.code}>python manage.py runserver 0.0.0.0:8000</Text>
+        </Text>
+      ) : null}
       {onRetry ? (
         <Pressable style={styles.retryBtn} onPress={onRetry}>
           <Text style={styles.retryText}>Réessayer</Text>

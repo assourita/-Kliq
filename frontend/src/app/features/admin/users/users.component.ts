@@ -1,4 +1,5 @@
-import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChild, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { Chart, registerables } from 'chart.js';
 Chart.register(...registerables);
 import { trigger, transition, style, animate } from '@angular/animations';
@@ -601,6 +602,7 @@ interface User {
   `
 })
 export class AdminUsersComponent implements OnInit, AfterViewInit {
+  private ui = inject(UiDialogService);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -1009,8 +1011,8 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
     });
   }
 
-  confirmDeleteUser(user: User): void {
-    if (confirm(`Supprimer définitivement ${user.first_name} ${user.last_name} ?`)) {
+  async confirmDeleteUser(user: User): Promise<void> {
+    if ((await this.ui.confirm(`Supprimer définitivement ${user.first_name} ${user.last_name} ?`, { danger: true }))) {
       this.http.delete(`${this.apiUrl}/users/${user.id}/`, { headers: this.getHeaders() }).subscribe({
         next: () => {
           this.dataSource.data = this.dataSource.data.filter(u => u.id !== user.id);
@@ -1054,8 +1056,8 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
     });
   }
 
-  rejectUserKyc(user: User): void {
-    const reason = prompt('Motif du rejet KYC (obligatoire) :');
+  async rejectUserKyc(user: User): Promise<void> {
+    const reason = (await this.ui.prompt('Motif du rejet KYC (obligatoire) :', '', { required: true }));
     if (reason === null) return;
     if (!reason.trim()) {
       this.snackBar.open('Le motif de rejet est obligatoire', 'Fermer', { duration: 4000 });
@@ -1076,15 +1078,15 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
     });
   }
 
-  resetUserPassword(user: User): void {
-    if (!confirm(`Réinitialiser le mot de passe de ${user.email} ? Un mot de passe temporaire sera généré.`)) return;
+  async resetUserPassword(user: User): Promise<void> {
+    if (!(await this.ui.confirm(`Réinitialiser le mot de passe de ${user.email} ? Un mot de passe temporaire sera généré.`, { danger: true }))) return;
     this.http.post<{ temporary_password: string; message: string }>(
       `${this.apiUrl}/users/${user.id}/reset-password/`,
       {},
       { headers: this.getHeaders() },
     ).subscribe({
       next: (res) => {
-        prompt(`Mot de passe temporaire pour ${user.email} (copiez-le maintenant) :`, res.temporary_password);
+        void this.ui.prompt(`Mot de passe temporaire pour ${user.email} (copiez-le maintenant) :`, res.temporary_password, { title: 'Mot de passe temporaire', readonly: true, confirmLabel: 'J\'ai copié', cancelLabel: 'Fermer' });
         this.snackBar.open(res.message, 'Fermer', { duration: 5000 });
       },
       error: () => {
@@ -1093,8 +1095,8 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
     });
   }
 
-  deleteUser(user: User): void {
-    if (confirm(`Êtes-vous sûr de vouloir supprimer ${user.first_name} ${user.last_name} ? Cette action est irréversible.`)) {
+  async deleteUser(user: User): Promise<void> {
+    if ((await this.ui.confirm(`Êtes-vous sûr de vouloir supprimer ${user.first_name} ${user.last_name} ? Cette action est irréversible.`, { danger: true }))) {
       this.http.delete(`${this.apiUrl}/users/${user.id}/`, { headers: this.getHeaders() }).subscribe({
         next: () => {
           this.dataSource.data = this.dataSource.data.filter(u => u.id !== user.id);

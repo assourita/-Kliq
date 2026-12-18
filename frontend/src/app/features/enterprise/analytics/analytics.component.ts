@@ -87,7 +87,7 @@ const STATUS_COLORS: Record<string, string> = {
       <div class="extra" *ngIf="!loading && stats && stats.spent_this_month != null">
         <div class="panel spend">
           <span class="label">Dépenses du mois</span>
-          <strong>{{ stats.spent_this_month | number:'1.0-0' }} XOF</strong>
+          <strong>{{ stats.spent_this_month | number:'1.0-0' }} FCFA</strong>
         </div>
         <div class="panel spend" *ngIf="stats.employees_count != null">
           <span class="label">Effectif</span>
@@ -308,7 +308,7 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
   <table><thead><tr><th>Statut</th><th>Nombre</th></tr></thead><tbody>${statusRows}</tbody></table>
   <h2>Tendances (14 derniers jours)</h2>
   <table><thead><tr><th>Date</th><th>Créées</th><th>Terminées</th></tr></thead><tbody>${trendRows}</tbody></table>
-  ${this.stats.spent_this_month != null ? `<p><strong>Dépenses du mois :</strong> ${this.stats.spent_this_month} XOF</p>` : ''}
+  ${this.stats.spent_this_month != null ? `<p><strong>Dépenses du mois :</strong> ${this.stats.spent_this_month} FCFA</p>` : ''}
   <footer>Généré par BlockTask</footer>
 </body></html>`;
 

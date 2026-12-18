@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -48,13 +49,13 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
         <section class="bt-kpis metrics">
           <div class="bt-kpi">
             <div class="bt-kpi__label"><mat-icon>schedule</mat-icon> À verser</div>
-            <div class="bt-kpi__value">{{ dash.summary.pending_total | number:'1.0-0' }}<small>XOF</small></div>
+            <div class="bt-kpi__value">{{ dash.summary.pending_total | number:'1.0-0' }}<small>FCFA</small></div>
             <div class="bt-kpi__hint">{{ dash.summary.pending_earnings_count }} gain(s) en attente</div>
           </div>
           <div class="bt-kpi">
             <div class="bt-kpi__label"><mat-icon>check_circle</mat-icon> Déjà payé</div>
-            <div class="bt-kpi__value">{{ dash.summary.paid_total | number:'1.0-0' }}<small>XOF</small></div>
-            <div class="bt-kpi__hint">Total cumulé : {{ dash.summary.lifetime_total | number:'1.0-0' }} XOF</div>
+            <div class="bt-kpi__value">{{ dash.summary.paid_total | number:'1.0-0' }}<small>FCFA</small></div>
+            <div class="bt-kpi__hint">Total cumulé : {{ dash.summary.lifetime_total | number:'1.0-0' }} FCFA</div>
           </div>
           <div class="bt-kpi">
             <div class="bt-kpi__label"><mat-icon>groups</mat-icon> Collaborateurs actifs</div>
@@ -119,7 +120,7 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
             </div>
             <div>{{ h.period_start | date:'mediumDate' }} → {{ h.period_end | date:'mediumDate' }}</div>
             <div>{{ h.missions_count }} (S{{ h.solo_missions }}/E{{ h.team_missions }})</div>
-            <div><strong>{{ h.net_amount | number:'1.0-0' }} XOF</strong></div>
+            <div><strong>{{ h.net_amount | number:'1.0-0' }} FCFA</strong></div>
             <div>{{ h.paid_at ? (h.paid_at | date:'short') : '—' }}</div>
             <div class="ref">{{ h.payment_reference || '—' }}</div>
           </div>
@@ -138,7 +139,7 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
               </div>
               <div class="period-actions">
                 <span class="status" [attr.data-status]="p.status">{{ statusLabel(p.status) }}</span>
-                <strong>{{ p.total_amount | number:'1.0-0' }} XOF</strong>
+                <strong>{{ p.total_amount | number:'1.0-0' }} FCFA</strong>
                 <button mat-stroked-button *ngIf="canEditPeriod(p)" (click)="startEdit(p)" [disabled]="busy">
                   Modifier
                 </button>
@@ -194,7 +195,7 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
             <div class="line" *ngFor="let line of p.lines || []">
               <a [routerLink]="['/enterprise/payroll', line.employee_id]">{{ line.employee_name }}</a>
               <span>{{ line.missions_count }} mission(s)</span>
-              <span>{{ line.net_amount | number:'1.0-0' }} XOF</span>
+              <span>{{ line.net_amount | number:'1.0-0' }} FCFA</span>
               <span class="status" [attr.data-status]="line.status">{{ statusLabel(line.status) }}</span>
             </div>
           </div>
@@ -361,6 +362,7 @@ type TabKey = 'employees' | 'history' | 'periods' | 'settings';
   `],
 })
 export class EnterprisePayrollComponent implements OnInit {
+  private ui = inject(UiDialogService);
   loading = true;
   busy = false;
   tab: TabKey = 'employees';
@@ -451,12 +453,12 @@ export class EnterprisePayrollComponent implements OnInit {
     });
   }
 
-  removePeriod(p: PayrollPeriod): void {
+  async removePeriod(p: PayrollPeriod): Promise<void> {
     const paid = p.status === 'paid';
     const msg = paid
       ? 'Cette période est déjà payée. Annuler sans rembourser les wallets ?'
       : 'Supprimer cette période ? Les gains reviendront en « à verser ».';
-    if (!confirm(msg)) return;
+    if (!(await this.ui.confirm(msg))) return;
 
     this.busy = true;
     this.error = '';
@@ -494,8 +496,8 @@ export class EnterprisePayrollComponent implements OnInit {
     });
   }
 
-  resetSettings(): void {
-    if (!confirm('Réinitialiser les règles aux valeurs par défaut ?')) return;
+  async resetSettings(): Promise<void> {
+    if (!(await this.ui.confirm('Réinitialiser les règles aux valeurs par défaut ?', { danger: true }))) return;
     this.busy = true;
     this.error = '';
     this.ok = '';

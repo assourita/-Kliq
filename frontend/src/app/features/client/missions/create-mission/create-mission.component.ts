@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { SandboxNoticeComponent } from '../../../../shared/components/sandbox-notice/sandbox-notice.component';
 import { lastValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
@@ -19,6 +20,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Overlay, ScrollStrategy } from '@angular/cdk/overlay';
 import { environment } from '../../../../../environments/environment';
+import { MarketService } from '../../../../core/services/market.service';
 import { PaymentService, PaymentMethod, MobileMoneyOperator } from '../../../../core/services/payment.service';
 import { Web3Service } from '../../../../core/services/web3.service';
 import { BlockchainService } from '../../../../core/services/blockchain.service';
@@ -85,7 +87,7 @@ interface CategoryConfig {
 @Component({
   selector: 'app-create-mission',
   standalone: true,
-  imports: [
+  imports: [SandboxNoticeComponent, 
     CommonModule,
     RouterModule,
     ReactiveFormsModule,
@@ -563,18 +565,18 @@ interface CategoryConfig {
                 </div>
 
                 <mat-form-field appearance="outline" class="full-width" *ngIf="requiresMerchandiseValue">
-                  <mat-label>Valeur de la marchandise (XOF)</mat-label>
+                  <mat-label>Valeur de la marchandise (FCFA)</mat-label>
                   <input matInput type="number" min="1000" [(ngModel)]="merchandiseValue"
                     [ngModelOptions]="{standalone: true}" (ngModelChange)="refreshDepositPreview()" />
                   <mat-hint>Caution prestataire basée sur cette valeur (colis, médicaments…)</mat-hint>
                 </mat-form-field>
                 <div class="error-msg" *ngIf="optionsAttempted && requiresMerchandiseValue && (!merchandiseValue || merchandiseValue < 1000)">
-                  Indiquez une valeur d’au moins 1 000 XOF
+                  Indiquez une valeur d’au moins 1 000 FCFA
                 </div>
 
                 <div class="deposit-preview" *ngIf="showDepositPreview()">
                   <mat-icon>security</mat-icon>
-                  Caution prestataire estimée : <strong>{{ estimatedDepositPreview | number:'1.0-0' }} XOF</strong>
+                  Caution prestataire estimée : <strong>{{ estimatedDepositPreview | number:'1.0-0' }} FCFA</strong>
                   <span *ngIf="apiRules?.deposit_mode === 'fixed'"> (fixe, restituée en fin de mission)</span>
                 </div>
                 <p class="deposit-hint" *ngIf="requiresMerchandiseValue && !merchandiseValue">
@@ -756,6 +758,7 @@ interface CategoryConfig {
                     <h2>Paiement sécurisé</h2>
                     <p>Vérifiez le récapitulatif puis payez par Mobile Money</p>
                   </div>
+                  <app-sandbox-notice></app-sandbox-notice>
                 <div class="checkout-layout">
                   <aside class="checkout-summary">
                     <div class="summary-header">
@@ -813,7 +816,7 @@ interface CategoryConfig {
                       <div>
                         <strong>Paiement Mobile Money — Mali</strong>
                         <p>Débit sécurisé via Orange Money ou Moov Money</p>
-                        <p class="sandbox-hint" *ngIf="!isProd">Sandbox : utilisez l’OTP <code>1234</code></p>
+                        <p class="sandbox-hint" *ngIf="!isProd && !phoneValidation">Sandbox : utilisez l’OTP <code>1234</code></p>
                       </div>
                     </div>
 
@@ -857,8 +860,12 @@ interface CategoryConfig {
                       </mat-form-field>
                     </div>
 
-                    <h4 class="section-label">Confirmation OTP</h4>
-                    <div class="otp-box">
+                    <p class="sandbox-hint" *ngIf="phoneValidation">
+                      Après « Payer », la page sécurisée Jɛmɛnipay s'ouvre : choisissez Orange Money ou Moov Money et validez le paiement.
+                      <ng-container *ngIf="paymentsSandbox"> En mode test, le paiement est simulé par Jɛmɛnipay.</ng-container>
+                    </p>
+                    <h4 class="section-label" *ngIf="!phoneValidation">Confirmation OTP</h4>
+                    <div class="otp-box" *ngIf="!phoneValidation">
                       <mat-form-field appearance="outline" class="otp-field">
                         <mat-label>Code reçu sur votre téléphone</mat-label>
                         <input matInput formControlName="otp" type="text" maxlength="6" [placeholder]="isProd ? '••••' : '1234'" autocomplete="one-time-code">
@@ -2735,6 +2742,7 @@ export class CreateMissionComponent implements OnInit {
     private missionService: MissionService,
     private overlay: Overlay,
     private landingService: LandingService,
+    private market: MarketService,
   ) {
     this.scrollStrategy = this.overlay.scrollStrategies.reposition();
     this.missionDetailsForm = this.fb.group({
@@ -2771,6 +2779,9 @@ export class CreateMissionComponent implements OnInit {
   }
 
   readonly isProd = environment.production;
+  /** Paiement Jɛmɛnipay : validation sur le téléphone, pas de code OTP dans l'app. */
+  phoneValidation = false;
+  paymentsSandbox = false;
   categoryQuery = '';
   geoLoading: 'pickup' | 'delivery' | 'service' | null = null;
   optionsAttempted = false;
@@ -2968,6 +2979,15 @@ export class CreateMissionComponent implements OnInit {
 
   ngOnInit(): void {
     this.mobileMoneyOperators = this.paymentService.getMobileMoneyOperators('ML');
+    this.market.loadConfig().subscribe((cfg) => {
+      this.paymentsSandbox = !!cfg.payments_sandbox;
+      this.phoneValidation = cfg.payment_gateway === 'jemenipay';
+      if (this.phoneValidation) {
+        const otp = this.paymentForm.get('otp');
+        otp?.clearValidators();
+        otp?.updateValueAndValidity();
+      }
+    });
     this.loadCategories();
     this.blockchainService.getStatus().subscribe({
       next: (s) => { this.blockchainAvailable = s.blockchain_enabled || !!s.escrow_address; },
@@ -3010,7 +3030,7 @@ export class CreateMissionComponent implements OnInit {
   /** Retourne un message d’erreur ou null si l’étape Options est OK. */
   private validateOptionsStep(): string | null {
     if (this.requiresMerchandiseValue && (!this.merchandiseValue || this.merchandiseValue < 1000)) {
-      return 'Indiquez la valeur de la marchandise (min. 1 000 XOF)';
+      return 'Indiquez la valeur de la marchandise (min. 1 000 FCFA)';
     }
     return this.validateCustomFields();
   }
@@ -3218,7 +3238,8 @@ export class CreateMissionComponent implements OnInit {
       return 'Choisissez la modalité d’intervention.';
     }
     for (const field of this.getVisibleCustomFields()) {
-      if (!field.required) continue;
+      // Une case à cocher n'est jamais « manquante » : décochée = non.
+      if (!field.required || field.type === 'boolean') continue;
       if (field.type === 'file') {
         if (!this.getCustomFiles(field.name).length) {
           return `Ajoutez au moins un fichier pour « ${field.label} ».`;
@@ -3277,6 +3298,11 @@ export class CreateMissionComponent implements OnInit {
       next: (res) => { this.estimatedDepositPreview = res.estimated_deposit || 0; },
       error: () => { this.estimatedDepositPreview = 0; },
     });
+  }
+
+  /** Transport de personnes : le passager est le contact ; pas de destinataire à l'arrivée. */
+  get requiresArrivalContact(): boolean {
+    return (this.categoryConfig.type as string) !== 'transport';
   }
 
   get categoryConfig(): CategoryConfig {
@@ -3398,7 +3424,8 @@ export class CreateMissionComponent implements OnInit {
       if (!(v.pickup_contact_name || '').trim() || !(v.pickup_contact_phone || '').trim()) {
         return 'Renseignez le contact au départ.';
       }
-      if (!(v.delivery_contact_name || '').trim() || !(v.delivery_contact_phone || '').trim()) {
+      if (this.requiresArrivalContact
+        && (!(v.delivery_contact_name || '').trim() || !(v.delivery_contact_phone || '').trim())) {
         return 'Renseignez le contact à l’arrivée.';
       }
     }
@@ -3511,7 +3538,8 @@ export class CreateMissionComponent implements OnInit {
     const contactNames = ['pickup_contact_name', 'pickup_contact_phone', 'delivery_contact_name', 'delivery_contact_phone'];
     for (const name of contactNames) {
       const ctrl = this.locationsForm.get(name);
-      if (this.showsRouteLocations) {
+      const arrival = name.startsWith('delivery_');
+      if (this.showsRouteLocations && (!arrival || this.requiresArrivalContact)) {
         ctrl?.setValidators(Validators.required);
       } else {
         ctrl?.clearValidators();
@@ -3764,7 +3792,14 @@ export class CreateMissionComponent implements OnInit {
           this.router.navigate([this.missionsBasePath()]);
           return;
         }
-        this.paymentService.confirmPayment(paymentId, this.paymentForm.value.otp).subscribe({
+        this.paymentService.confirmAndWait(paymentId, this.paymentForm.value.otp, (detail, url, blocked) => {
+          const ref = this.snackBar.open(
+            blocked ? 'Ouvrez la page de paiement pour finaliser.' : detail,
+            url ? 'Ouvrir la page' : undefined,
+            { duration: 600000 },
+          );
+          if (url) ref.onAction().subscribe(() => window.open(url, '_blank'));
+        }).subscribe({
           next: () => {
             this.anchorMissionOnChain(mission, deadline).finally(() => {
               this.isSubmitting = false;

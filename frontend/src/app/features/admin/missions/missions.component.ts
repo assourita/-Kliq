@@ -1,4 +1,6 @@
-import { Component, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnInit, ViewChild, AfterViewInit, inject } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -51,7 +53,7 @@ interface Mission {
 @Component({
   selector: 'app-admin-missions',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     CommonModule, RouterModule, FormsModule,
     MatCardModule, MatButtonModule, MatIconModule, MatChipsModule,
     MatTableModule, MatPaginatorModule, MatSortModule,
@@ -189,7 +191,7 @@ interface Mission {
               <ng-container matColumnDef="budget">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header>Budget</th>
                 <td mat-cell *matCellDef="let m">
-                  <strong class="nowrap">{{ m.budget | number:'1.0-0' }} {{ m.currency }}</strong>
+                  <strong class="nowrap">{{ m.budget | number:'1.0-0' }} {{ m.currency | cur }}</strong>
                 </td>
               </ng-container>
 
@@ -262,7 +264,7 @@ interface Mission {
               <mat-icon>payments</mat-icon>
               <div>
                 <span class="info-label">Budget</span>
-                <span class="info-val budget-val">{{ selectedMission.budget | number:'1.0-0' }} {{ selectedMission.currency }}</span>
+                <span class="info-val budget-val">{{ selectedMission.budget | number:'1.0-0' }} {{ selectedMission.currency | cur }}</span>
               </div>
             </div>
             <div class="info-row" *ngIf="selectedMission.category_name">
@@ -567,6 +569,7 @@ interface Mission {
   `]
 })
 export class AdminMissionsComponent implements OnInit, AfterViewInit {
+  private ui = inject(UiDialogService);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
@@ -699,13 +702,13 @@ export class AdminMissionsComponent implements OnInit, AfterViewInit {
 
   actionLoading = false;
 
-  adminAction(mission: Mission, action: 'fund' | 'release_payment' | 'complete'): void {
+  async adminAction(mission: Mission, action: 'fund' | 'release_payment' | 'complete'): Promise<void> {
     const labels: Record<string, string> = {
       fund: 'Marquer cette mission comme financée ?',
       release_payment: 'Libérer le paiement au prestataire ?',
       complete: 'Terminer la mission et libérer le paiement ?',
     };
-    if (!confirm(labels[action])) return;
+    if (!(await this.ui.confirm(labels[action]))) return;
     this.actionLoading = true;
     this.http.post<any>(
       `${this.apiUrl}/missions/${mission.id}/admin_action/`,
@@ -729,8 +732,8 @@ export class AdminMissionsComponent implements OnInit, AfterViewInit {
     });
   }
 
-  cancelMission(mission: Mission): void {
-    if (!confirm(`Annuler la mission "${mission.title}" ?`)) return;
+  async cancelMission(mission: Mission): Promise<void> {
+    if (!(await this.ui.confirm(`Annuler la mission "${mission.title}" ?`, { danger: true }))) return;
     this.actionLoading = true;
     this.http.post(`${this.apiUrl}/missions/${mission.id}/admin_cancel/`, { reason: 'Annulée par un administrateur' }, { headers: this.getHeaders() }).subscribe({
       next: () => {

@@ -81,7 +81,7 @@ interface Mission {
         </button>
         <div class="pm-stat pm-stat--earn">
           <span class="pm-stat__icon"><mat-icon>payments</mat-icon></span>
-          <span><strong>{{ stats.earnings | number:'1.0-0' }} <em>XOF</em></strong><small>Gagnés ce mois</small></span>
+          <span><strong>{{ stats.earnings | number:'1.0-0' }} <em>FCFA</em></strong><small>Gagnés ce mois</small></span>
         </div>
       </div>
 
@@ -593,7 +593,7 @@ export class ProviderMissionsComponent implements OnInit {
         const body = e.error;
         if (body?.required_deposit != null && body?.current_balance != null) {
           this.snackBar.open(
-            `Solde insuffisant (${body.current_balance} XOF). Alimentez via Mobile Money dans Caution.`,
+            `Solde insuffisant (${body.current_balance} FCFA). Alimentez via Mobile Money dans Caution.`,
             'Alimenter',
             { duration: 8000 },
           ).onAction().subscribe(() => this.router.navigate(['/provider/deposit']));

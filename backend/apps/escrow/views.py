@@ -106,7 +106,26 @@ class ProviderDepositViewSet(viewsets.ReadOnlyModelViewSet):
                 body['payment_method_required'] = True
             return Response(body, status=400)
 
-        return Response(payload)
+        return Response(payload, status=202 if payload.get('pending') else 200)
+
+    @action(detail=False, methods=['get'], url_path=r'fund-status/(?P<tx_id>[0-9a-f-]+)')
+    def fund_status(self, request, tx_id=None):
+        """Suit une alimentation de caution Jɛmɛnipay (validation sur le téléphone)."""
+        from apps.payments.deposit_funding import sync_deposit_funding, _profile_for
+        from apps.users.models import WalletTransaction
+
+        wallet_tx = WalletTransaction.objects.filter(pk=tx_id, user=request.user).first()
+        if not wallet_tx:
+            return Response({'error': 'Transaction introuvable'}, status=404)
+        state = sync_deposit_funding(wallet_tx)
+        profile = _profile_for(request.user)
+        profile.refresh_from_db()
+        return Response({
+            'pending': state == WalletTransaction.Status.PENDING,
+            'status': state,
+            'deposit_balance': float(profile.deposit_balance),
+            'deposit_locked': float(profile.deposit_locked),
+        })
 
     @action(detail=True, methods=['post'])
     def release(self, request, pk=None):

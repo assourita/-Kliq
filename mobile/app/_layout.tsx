@@ -9,7 +9,8 @@ import { SidebarProvider } from '../src/context/SidebarContext';
 import { FooterVisibilityProvider } from '../src/context/FooterVisibilityContext';
 import { Sidebar } from '../src/components/layout/Sidebar';
 import { AppFooter } from '../src/components/layout/AppFooter';
-import { ApiError } from '../src/api/client';
+import { ApiError, warmUpServer } from '../src/api/client';
+import { ServerWakeBanner } from '../src/components/ServerWakeBanner';
 
 LogBox.ignoreLogs([
   'ImageManipulator.manipulateAsync is not available',
@@ -17,6 +18,10 @@ LogBox.ignoreLogs([
 ]);
 
 export default function RootLayout() {
+  useEffect(() => {
+    warmUpServer();
+  }, []);
+
   useEffect(() => {
     const handler = (event: PromiseRejectionEvent) => {
       if (event.reason instanceof ApiError) {
@@ -97,6 +102,7 @@ export default function RootLayout() {
             </Stack>
             <Sidebar />
             <AppFooter />
+            <ServerWakeBanner />
           </FooterVisibilityProvider>
         </SidebarProvider>
       </AuthProvider>

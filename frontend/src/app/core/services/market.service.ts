@@ -25,6 +25,10 @@ export interface MarketConfig {
   mobile_money_operators: typeof MOBILE_MONEY_OPERATORS;
   blockchain_mode?: string;
   blockchain_note?: string;
+  blockchain_enabled?: boolean;
+  payments_sandbox?: boolean;
+  /** 'jemenipay' : le client valide sur son téléphone, aucun code OTP à saisir. */
+  payment_gateway?: 'simulated' | 'jemenipay';
 }
 
 @Injectable({ providedIn: 'root' })

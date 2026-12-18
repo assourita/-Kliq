@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of, timer } from 'rxjs';
+import { last, map, switchMap, takeWhile, timeout } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { getOperatorsForCountry, MOBILE_MONEY_OPERATORS } from '../constants/africa.constants';
 
@@ -33,6 +34,18 @@ export interface Payment {
   escrow_tx_hash?: string;
   is_escrow_funded: boolean;
   created_at: string;
+}
+
+export interface PaymentStatusResult {
+  pending: boolean;
+  payment_status: 'pending' | 'processing' | 'completed' | 'failed' | 'refunded' | 'cancelled';
+  detail?: string;
+  transaction_id?: string;
+  /** Page de paiement Jɛmɛnipay à ouvrir (valable 30 min). */
+  checkout_url?: string;
+  mission_id?: string;
+  mission_status?: string;
+  sandbox?: boolean;
 }
 
 export interface PaymentCreateData {
@@ -113,6 +126,47 @@ export class PaymentService {
       `${this.apiUrl}/payments/payments/${id}/confirm_payment/`,
       { otp },
       { headers: this.getHeaders() }
+    );
+  }
+
+  getPaymentStatus(id: string): Observable<PaymentStatusResult> {
+    return this.http.get<PaymentStatusResult>(
+      `${this.apiUrl}/payments/payments/${id}/status/`,
+      { headers: this.getHeaders() }
+    );
+  }
+
+  /**
+   * Lance le paiement puis, s'il est asynchrone (Jɛmɛnipay), ouvre la page de paiement
+   * et interroge le statut toutes les 4 s pendant 10 min au plus.
+   * `onPending` est appelé une fois ; il reçoit `blocked = true` si le navigateur a bloqué
+   * l'ouverture de la page : l'appelant propose alors un bouton pour l'ouvrir.
+   * Émet le résultat final ; échoue si le paiement est refusé ou n'est pas validé à temps.
+   */
+  confirmAndWait(
+    id: string,
+    otp?: string,
+    onPending?: (detail: string, checkoutUrl: string, blocked: boolean) => void,
+  ): Observable<PaymentStatusResult> {
+    return this.confirmPayment(id, otp).pipe(
+      switchMap((res: PaymentStatusResult) => {
+        if (!res?.pending) return of(res);
+        const url = res.checkout_url || '';
+        const opened = url ? window.open(url, '_blank') : null;
+        onPending?.(res.detail || 'Validez le paiement sur votre téléphone.', url, !!url && !opened);
+        return timer(4000, 4000).pipe(
+          switchMap(() => this.getPaymentStatus(id)),
+          takeWhile((st) => st.pending, true),
+          last(),
+          timeout(600000),
+        );
+      }),
+      map((res) => {
+        if (res.payment_status === 'failed') {
+          throw { error: { detail: res.detail || 'Paiement refusé ou annulé.' } };
+        }
+        return res;
+      }),
     );
   }
 

@@ -794,12 +794,26 @@ class MissionViewSet(viewsets.ModelViewSet):
                 from apps.payments.deposit_funding import fund_deposit_balance
                 from apps.payments.mobile_money import MobileMoneyError
                 try:
-                    fund_deposit_balance(request.user, {
+                    funding = fund_deposit_balance(request.user, {
                         'amount': top_up,
                         'phone_number': request.data.get('phone_number'),
                         'operator': request.data.get('operator'),
                         'otp': request.data.get('otp') or request.data.get('pin'),
                     })
+                    if funding.get('pending'):
+                        return Response(
+                        {
+                            'pending': True,
+                            'transaction_id': funding.get('transaction_id'),
+                            'wallet_transaction_id': funding.get('wallet_transaction_id'),
+                            'checkout_url': funding.get('checkout_url', ''),
+                            'message': (
+                                'Finalisez le paiement Jɛmɛnipay. '
+                                'Déposez ensuite la caution à nouveau, sans montant.'
+                            ),
+                        },
+                        status=202,
+                    )
                     enterprise.refresh_from_db()
                 except MobileMoneyError as exc:
                     body = {'error': str(exc), 'code': exc.code}
@@ -900,12 +914,26 @@ class MissionViewSet(viewsets.ModelViewSet):
             from apps.payments.deposit_funding import fund_deposit_balance
             from apps.payments.mobile_money import MobileMoneyError
             try:
-                fund_deposit_balance(request.user, {
+                funding = fund_deposit_balance(request.user, {
                     'amount': top_up,
                     'phone_number': request.data.get('phone_number'),
                     'operator': request.data.get('operator'),
                     'otp': request.data.get('otp') or request.data.get('pin'),
                 })
+                if funding.get('pending'):
+                    return Response(
+                    {
+                        'pending': True,
+                        'transaction_id': funding.get('transaction_id'),
+                        'wallet_transaction_id': funding.get('wallet_transaction_id'),
+                        'checkout_url': funding.get('checkout_url', ''),
+                        'message': (
+                            'Finalisez le paiement Jɛmɛnipay. '
+                            'Déposez ensuite la caution à nouveau, sans montant.'
+                        ),
+                    },
+                    status=202,
+                )
                 profile.refresh_from_db()
             except MobileMoneyError as exc:
                 body = {'error': str(exc), 'code': exc.code}
@@ -1154,6 +1182,21 @@ class MissionViewSet(viewsets.ModelViewSet):
             payload['error'] = result['payout_error']
         return Response(payload)
     
+    @action(detail=True, methods=['post'], url_path='request-revision')
+    def request_revision(self, request, pk=None):
+        """Le client demande une correction sur les preuves soumises (avant un litige)."""
+        mission = self.get_object()
+        from .services import request_mission_revision
+        result = request_mission_revision(
+            mission,
+            requested_by=request.user,
+            reason=request.data.get('reason', ''),
+        )
+        if not result.get('ok'):
+            code = 403 if mission.client_id != request.user.id else 400
+            return Response({'error': result.get('error', 'Demande impossible')}, status=code)
+        return Response(result)
+
     @action(detail=True, methods=['post'])
     def complete(self, request, pk=None):
         """Marquer la mission comme complétée (après validation et paiement)"""

@@ -58,7 +58,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
           </div>
           <div class="stat" *ngIf="preview.workflow?.required_deposit">
             <span class="stat-label">Caution requise</span>
-            <span class="stat-value">{{ preview.workflow!.required_deposit | number:'1.0-0' }} XOF</span>
+            <span class="stat-value">{{ preview.workflow!.required_deposit | number:'1.0-0' }} FCFA</span>
           </div>
           <div class="stat" *ngIf="preview.mission.deadline">
             <span class="stat-label">Échéance</span>
@@ -104,7 +104,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
                 </div>
                 <div class="step" [class.done]="stepDone('deposit')" [class.active]="preview.workflow.current_step === 'deposit'">
                   <mat-icon>{{ stepDone('deposit') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>2. Déposer la caution ({{ preview.workflow.required_deposit | number:'1.0-0' }} XOF)</span>
+                  <span>2. Déposer la caution ({{ preview.workflow.required_deposit | number:'1.0-0' }} FCFA)</span>
                 </div>
                 <div class="step" *ngIf="preview.workflow.is_enterprise" [class.done]="stepDone('assign_employee')" [class.active]="preview.workflow.current_step === 'assign_employee'">
                   <mat-icon>{{ stepDone('assign_employee') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
@@ -120,7 +120,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
               </p>
               <p class="wf-hint balance" *ngIf="preview.workflow.deposit_balance != null">
                 <mat-icon>account_balance_wallet</mat-icon>
-                Solde caution disponible : {{ preview.workflow.deposit_balance | number:'1.0-0' }} XOF
+                Solde caution disponible : {{ preview.workflow.deposit_balance | number:'1.0-0' }} FCFA
               </p>
             </mat-card-content>
           </mat-card>
@@ -235,7 +235,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
               <div *ngIf="preview.workflow.current_step === 'deposit'">
                 <p>Déposez la caution pour confirmer votre engagement.</p>
                 <button mat-raised-button color="warn" class="full-width" (click)="payDeposit()" [disabled]="acting">
-                  <mat-icon>security</mat-icon> Déposer {{ preview.workflow.required_deposit | number:'1.0-0' }} XOF
+                  <mat-icon>security</mat-icon> Déposer {{ preview.workflow.required_deposit | number:'1.0-0' }} FCFA
                 </button>
               </div>
               <div *ngIf="preview.workflow.current_step === 'assign_employee'">
@@ -530,7 +530,7 @@ export class SolicitationDetailComponent implements OnInit {
         if (body?.required_deposit && body?.current_balance != null) {
           const link = this.scope === 'enterprise' ? '/enterprise/finances' : '/provider/deposit';
           this.snackBar.open(
-            `Solde insuffisant (${body.current_balance} XOF). Payez via Mobile Money.`,
+            `Solde insuffisant (${body.current_balance} FCFA). Payez via Mobile Money.`,
             'Alimenter',
             { duration: 8000 },
           ).onAction().subscribe(() => this.router.navigate([link]));

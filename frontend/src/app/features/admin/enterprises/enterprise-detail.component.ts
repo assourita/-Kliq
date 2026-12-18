@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -19,7 +20,7 @@ type TabKey =
 @Component({
   selector: 'app-admin-enterprise-detail',
   standalone: true,
-  imports: [
+  imports: [CurrencyLabelPipe, 
     CommonModule, RouterModule,
     MatIconModule, MatProgressSpinnerModule, MatSnackBarModule,
   ],
@@ -80,9 +81,9 @@ type TabKey =
           <div class="kv"><span>IFU</span><strong>{{ p.ifu || '—' }}</strong></div>
           <div class="kv"><span>Adresse</span><strong>{{ p.address || '—' }}</strong></div>
           <div class="kv"><span>Ville</span><strong>{{ p.city || '—' }}</strong></div>
-          <div class="kv"><span>Caution disponible</span><strong>{{ p.deposit_balance | number:'1.0-0' }} XOF</strong></div>
-          <div class="kv"><span>Caution bloquée</span><strong>{{ p.deposit_locked | number:'1.0-0' }} XOF</strong></div>
-          <div class="kv"><span>Dépenses totales</span><strong>{{ p.total_spent | number:'1.0-0' }} XOF</strong></div>
+          <div class="kv"><span>Caution disponible</span><strong>{{ p.deposit_balance | number:'1.0-0' }} FCFA</strong></div>
+          <div class="kv"><span>Caution bloquée</span><strong>{{ p.deposit_locked | number:'1.0-0' }} FCFA</strong></div>
+          <div class="kv"><span>Dépenses totales</span><strong>{{ p.total_spent | number:'1.0-0' }} FCFA</strong></div>
           <div class="kv"><span>Créée le</span><strong>{{ p.created_at | date:'medium' }}</strong></div>
         </div>
         <h3>Gérant / compte</h3>
@@ -173,7 +174,7 @@ type TabKey =
           <div class="trow mis" *ngFor="let m of missionsReceived">
             <span><strong>{{ m.title }}</strong><small>{{ m.category }}</small></span>
             <span class="pill">{{ m.status }}</span>
-            <span>{{ m.budget | number:'1.0-0' }} {{ m.currency }}</span>
+            <span>{{ m.budget | number:'1.0-0' }} {{ m.currency | cur }}</span>
             <span>{{ m.client || '—' }}</span>
             <span>{{ m.created_at | date:'short' }}</span>
           </div>
@@ -188,7 +189,7 @@ type TabKey =
           <div class="trow mis" *ngFor="let m of missionsCompleted">
             <span><strong>{{ m.title }}</strong></span>
             <span class="pill on">{{ m.status }}</span>
-            <span>{{ m.budget | number:'1.0-0' }} {{ m.currency }}</span>
+            <span>{{ m.budget | number:'1.0-0' }} {{ m.currency | cur }}</span>
             <span>{{ m.client || '—' }}</span>
             <span>{{ (m.completed_at || m.created_at) | date:'short' }}</span>
           </div>
@@ -203,7 +204,7 @@ type TabKey =
           <div class="trow mis" *ngFor="let m of missionsPosted">
             <span><strong>{{ m.title }}</strong></span>
             <span class="pill">{{ m.status }}</span>
-            <span>{{ m.budget | number:'1.0-0' }} {{ m.currency }}</span>
+            <span>{{ m.budget | number:'1.0-0' }} {{ m.currency | cur }}</span>
             <span>{{ m.provider || '—' }}</span>
             <span>{{ m.created_at | date:'short' }}</span>
           </div>

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -347,6 +348,7 @@ type PageTab = 'employees' | 'assignments';
   `],
 })
 export class EnterpriseEmployeesComponent implements OnInit {
+  private ui = inject(UiDialogService);
   employees: EnterpriseEmployee[] = [];
   assignments: EmployeeAssignment[] = [];
   loading = true;
@@ -474,8 +476,8 @@ export class EnterpriseEmployeesComponent implements OnInit {
     });
   }
 
-  cancelInvite(inv: EnterpriseInvite): void {
-    if (!confirm(`Annuler l'invitation pour ${inv.email} ?`)) return;
+  async cancelInvite(inv: EnterpriseInvite): Promise<void> {
+    if (!(await this.ui.confirm(`Annuler l'invitation pour ${inv.email} ?`, { danger: true }))) return;
     this.cancellingInviteId = inv.id;
     this.enterpriseService.cancelEnterpriseInvite(inv.id).subscribe({
       next: () => {
@@ -573,8 +575,8 @@ export class EnterpriseEmployeesComponent implements OnInit {
     });
   }
 
-  removeEmployee(e: EnterpriseEmployee): void {
-    if (!confirm(`Supprimer ${e.first_name} ${e.last_name} ? Le compte sera désactivé.`)) return;
+  async removeEmployee(e: EnterpriseEmployee): Promise<void> {
+    if (!(await this.ui.confirm(`Supprimer ${e.first_name} ${e.last_name} ? Le compte sera désactivé.`, { danger: true }))) return;
     this.enterpriseService.deactivateEmployee(e.id).subscribe({
       next: () => {
         this.snack.open('Employé supprimé', 'Fermer', { duration: 3000 });

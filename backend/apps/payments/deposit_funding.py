@@ -1,5 +1,6 @@
 """Alimentation du solde caution via Mobile Money (prestataire / entreprise)."""
 from decimal import Decimal, InvalidOperation
+from typing import Optional
 
 from django.utils import timezone
 
@@ -77,6 +78,36 @@ def fund_deposit_balance(user, data: dict) -> dict:
     )
 
     tx_id = result.get('transaction_id', '')
+
+    if result.get('pending'):
+        # Jɛmɛnipay : le solde n'est crédité qu'après validation sur le téléphone.
+        wallet_tx = WalletTransaction.objects.create(
+            user=user,
+            transaction_type=WalletTransaction.TransactionType.DEPOSIT,
+            amount=amount,
+            currency='XOF',
+            status=WalletTransaction.Status.PENDING,
+            mobile_money_provider=operator,
+            mobile_money_reference=tx_id,
+            description=f'Alimentation caution {profile_label}',
+            metadata={
+                'sandbox': result.get('sandbox', False),
+                'fund_type': 'deposit_balance',
+                'phone_number': phone,
+                'gateway': 'jemenipay',
+            },
+        )
+        return {
+            'pending': True,
+            'wallet_transaction_id': str(wallet_tx.id),
+            'deposit_balance': float(profile.deposit_balance),
+            'deposit_locked': float(profile.deposit_locked),
+            'transaction_id': tx_id,
+            'checkout_url': result.get('checkout_url', ''),
+            'message': result.get('message'),
+            'sandbox': result.get('sandbox', False),
+        }
+
     profile.deposit_balance += amount
     profile.save(update_fields=['deposit_balance'])
 
@@ -106,3 +137,63 @@ def fund_deposit_balance(user, data: dict) -> dict:
         or f'{amount} FCFA débités depuis votre compte Mobile Money',
         'sandbox': result.get('sandbox', False),
     }
+
+
+def _profile_for(user):
+    if getattr(user, 'user_type', '') == 'enterprise':
+        return user.enterprise_profile
+    return user.provider_profile
+
+
+def finalize_deposit_funding(wallet_tx, gateway_data: Optional[dict] = None) -> bool:
+    """Crédite le solde caution une fois le paiement Jɛmɛnipay confirmé (idempotent)."""
+    from django.db import transaction
+
+    with transaction.atomic():
+        locked = WalletTransaction.objects.select_for_update().select_related('user').get(pk=wallet_tx.pk)
+        if locked.status != WalletTransaction.Status.PENDING:
+            return False
+        profile = _profile_for(locked.user)
+        profile = type(profile).objects.select_for_update().get(pk=profile.pk)
+        profile.deposit_balance += locked.amount
+        profile.save(update_fields=['deposit_balance'])
+        locked.status = WalletTransaction.Status.COMPLETED
+        locked.completed_at = timezone.now()
+        if gateway_data:
+            locked.metadata = {**(locked.metadata or {}), 'gateway_confirmation': gateway_data}
+        locked.save(update_fields=['status', 'completed_at', 'metadata'])
+    return True
+
+
+def fail_deposit_funding(wallet_tx, gateway_data: Optional[dict] = None) -> bool:
+    if wallet_tx.status != WalletTransaction.Status.PENDING:
+        return False
+    wallet_tx.status = WalletTransaction.Status.FAILED
+    if gateway_data:
+        wallet_tx.metadata = {**(wallet_tx.metadata or {}), 'gateway_failure': gateway_data}
+    wallet_tx.save(update_fields=['status', 'metadata'])
+    return True
+
+
+def apply_deposit_gateway_state(wallet_tx, data: dict) -> None:
+    from apps.payments import jemenipay
+
+    outcome = jemenipay.map_state(data.get('state'))
+    if outcome == 'completed':
+        finalize_deposit_funding(wallet_tx, data)
+    elif outcome == 'failed':
+        fail_deposit_funding(wallet_tx, data)
+
+
+def sync_deposit_funding(wallet_tx) -> str:
+    from apps.payments import jemenipay
+
+    if wallet_tx.status != WalletTransaction.Status.PENDING or not wallet_tx.mobile_money_reference:
+        return wallet_tx.status
+    try:
+        data = jemenipay.JemenipayClient().get_payment(wallet_tx.mobile_money_reference)
+    except jemenipay.JemenipayError:
+        return wallet_tx.status
+    apply_deposit_gateway_state(wallet_tx, data)
+    wallet_tx.refresh_from_db()
+    return wallet_tx.status

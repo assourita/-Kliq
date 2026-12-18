@@ -13,7 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { createMissionWithPayment, uploadMissionMedia } from '../src/api/missions';
-import { confirmPayment } from '../src/api/payments';
+import { confirmAndWait, getPaymentGateway } from '../src/api/payments';
 import {
   getCategories,
   getDepositPreview,
@@ -149,6 +149,10 @@ export default function CreateMissionScreen() {
   const [listingMode, setListingMode] = useState<'open' | 'invite_only'>('open');
   const lastAutoTitleRef = useRef('');
   const [operator, setOperator] = useState('orange');
+  const [phoneValidation, setPhoneValidation] = useState(false);
+  useEffect(() => {
+    getPaymentGateway().then((g) => setPhoneValidation(g === 'jemenipay'));
+  }, []);
   const [form, setForm] = useState<FormState>(INITIAL);
   const [estimatedDeposit, setEstimatedDeposit] = useState(0);
   const [categorySchema, setCategorySchema] = useState<CategorySchema | null>(null);
@@ -355,7 +359,9 @@ export default function CreateMissionScreen() {
           if (!form.pickup_contact_name.trim() || !form.pickup_contact_phone.trim()) {
             return 'Renseignez le contact au départ.';
           }
-          if (!form.delivery_contact_name.trim() || !form.delivery_contact_phone.trim()) {
+          // Transport de personnes : le passager est le contact, pas de destinataire à l'arrivée.
+          if (config.missionType !== 'transport'
+            && (!form.delivery_contact_name.trim() || !form.delivery_contact_phone.trim())) {
             return 'Renseignez le contact à l’arrivée.';
           }
         }
@@ -367,12 +373,12 @@ export default function CreateMissionScreen() {
       if (requiresMerchandiseValue) {
         const mv = Number(form.merchandise_value);
         if (!Number.isFinite(mv) || mv < 1000) {
-          return 'Indiquez la valeur de la marchandise (min. 1 000 XOF).';
+          return 'Indiquez la valeur de la marchandise (min. 1 000 FCFA).';
         }
       }
       for (const field of categorySchema?.custom_fields || []) {
         if (['course_mode', 'service_shape', 'consultation_mode', 'intervention_mode'].includes(field.name)) continue;
-        if (!field.required) continue;
+        if (!field.required || field.type === 'boolean') continue;
         const value = form.custom_data[field.name];
         if (field.type === 'file') {
           const files = Array.isArray(value) ? value : value ? [value] : [];
@@ -384,7 +390,7 @@ export default function CreateMissionScreen() {
     }
     if (s === 3) {
       if (!form.phone.replace(/\s/g, '')) return 'Saisissez votre numéro Mobile Money.';
-      if (!form.otp.trim()) return 'Saisissez le code de confirmation.';
+      if (!phoneValidation && !form.otp.trim()) return 'Saisissez le code de confirmation.';
     }
     return null;
   };
@@ -573,13 +579,13 @@ export default function CreateMissionScreen() {
         ]);
         return;
       }
-      await confirmPayment(mission.payment_id, form.otp.trim());
+      await confirmAndWait(mission.payment_id, form.otp.trim());
       Alert.alert('Succès', `Mission créée et financée (fonds bloqués en escrow).${uploadNote}`, [
         { text: 'Voir mes missions', onPress: () => router.replace('/(tabs)/missions') },
         { text: 'Voir la mission', onPress: goToMission },
       ]);
     } catch (e) {
-      Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Création / paiement impossible');
+      Alert.alert('Erreur', e instanceof Error ? e.message : 'Création / paiement impossible');
     } finally {
       setLoading(false);
     }
@@ -1106,8 +1112,16 @@ export default function CreateMissionScreen() {
             <ChipGroup options={OPERATOR_OPTIONS} value={operator} onChange={setOperator} />
             <FieldLabel>Numéro Mobile Money</FieldLabel>
             <Input placeholder="70 XX XX XX" keyboardType="phone-pad" value={form.phone} onChangeText={(v) => update('phone', v)} />
-            <FieldLabel>Code de confirmation (test : 1234)</FieldLabel>
-            <Input placeholder="1234" keyboardType="number-pad" value={form.otp} onChangeText={(v) => update('otp', v)} />
+            {phoneValidation ? (
+              <Text style={{ marginTop: 8, color: '#555' }}>
+                Après validation, la page sécurisée Jɛmɛnipay s’ouvre : choisissez Orange Money ou Moov Money et confirmez le paiement.
+              </Text>
+            ) : (
+              <>
+                <FieldLabel>Code de confirmation (test : 1234)</FieldLabel>
+                <Input placeholder="1234" keyboardType="number-pad" value={form.otp} onChangeText={(v) => update('otp', v)} />
+              </>
+            )}
           </SoftCard>
         )}
 
