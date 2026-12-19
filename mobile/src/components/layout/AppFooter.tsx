@@ -24,6 +24,8 @@ function isHiddenRoute(pathname: string, hasUser: boolean, user: any) {
   const isProfileComplete = user?.first_name && user?.last_name && user?.phone_number;
   const isVerified = user?.kyc_status === 'verified' || user?.identity_verified === true;
 
+  // Un administrateur n'a pas de KYC à fournir : son menu reste toujours visible.
+  if (user?.user_type === 'admin') return false;
   if (!isProfileComplete || !isVerified) return true;
 
   return false;
@@ -58,6 +60,13 @@ const MISSIONS: TabDef = {
 const MORE: TabDef = { key: 'more', label: 'Plus', icon: 'ellipsis-horizontal', iconActive: 'ellipsis-horizontal', more: true };
 
 const TABS: Record<string, TabDef[]> = {
+  admin: [
+    HOME,
+    { key: 'users', label: 'Comptes', icon: 'people-outline', iconActive: 'people', href: '/admin/users', match: ['/admin/users', '/admin/kyc', '/admin/enterprises'] },
+    { key: 'missions', label: 'Missions', icon: 'briefcase-outline', iconActive: 'briefcase', href: '/admin/missions', match: ['/admin/missions'] },
+    { key: 'disputes', label: 'Litiges', icon: 'hammer-outline', iconActive: 'hammer', href: '/admin/disputes', match: ['/admin/disputes'] },
+    MORE,
+  ],
   enterprise: [
     HOME,
     MISSIONS,

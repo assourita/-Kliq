@@ -8,7 +8,6 @@ import { AuthService, User } from '../../../core/services/auth.service';
 import { MissionService, Mission } from '../../../core/services/mission.service';
 import { formatXOF } from '../../../core/constants/africa.constants';
 import { ESCROW_STAGE, escrowStage, statusMeta } from '../../../core/utils/category-visual';
-import { MissionApplicationsComponent } from '../missions/mission-applications/mission-applications.component';
 import {
   DonutChartComponent,
   DonutSlice,
@@ -40,7 +39,6 @@ interface TodoItem {
     RouterModule,
     MatButtonModule,
     MatIconModule,
-    MissionApplicationsComponent,
     MissionThumbComponent,
     DonutChartComponent,
     ProgressRingComponent,
@@ -206,13 +204,11 @@ interface TodoItem {
           <p class="bt-chart-foot">{{ doneCount }} mission(s) terminée(s) · {{ stats.active }} active(s)</p>
         </div>
 
-        <app-mission-applications></app-mission-applications>
       </aside>
     </div>
   `,
   styles: [`
     :host { display: block; }
-    app-mission-applications { display: block; min-width: 0; }
 
     .bt-section-head .count {
       display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;

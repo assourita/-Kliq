@@ -179,10 +179,46 @@ const ENTERPRISE_SECTIONS: NavSection[] = [
 
 const ADMIN_SECTIONS: NavSection[] = [
   {
-    title: 'Administration',
+    title: 'Pilotage',
+    items: [
+      { label: "Vue d'ensemble", href: '/(tabs)', match: '/', icon: 'grid-outline', exact: true },
+      { label: 'Statistiques', href: '/admin/analytics', match: '/admin/analytics', icon: 'stats-chart-outline' },
+    ],
+  },
+  {
+    title: 'Utilisateurs',
+    items: [
+      { label: 'Comptes', href: '/admin/users', match: '/admin/users', icon: 'people-outline' },
+      { label: 'Vérifications KYC', href: '/admin/kyc', match: '/admin/kyc', icon: 'shield-checkmark-outline' },
+      { label: 'Entreprises', href: '/admin/enterprises', match: '/admin/enterprises', icon: 'business-outline' },
+    ],
+  },
+  {
+    title: 'Activité',
+    items: [
+      { label: 'Missions', href: '/admin/missions', match: '/admin/missions', icon: 'briefcase-outline' },
+      { label: 'Litiges', href: '/admin/disputes', match: '/admin/disputes', icon: 'hammer-outline' },
+    ],
+  },
+  {
+    title: 'Finance',
+    items: [
+      { label: 'Cautions & registre', href: '/admin/finance', match: '/admin/finance', icon: 'receipt-outline' },
+      { label: 'Escrow & transactions', href: '/admin/escrow', match: '/admin/escrow', icon: 'wallet-outline' },
+    ],
+  },
+  {
+    title: 'Plateforme',
+    items: [
+      { label: 'Catégories', href: '/admin/categories', match: '/admin/categories', icon: 'pricetags-outline' },
+      { label: 'Base de données', href: '/admin/data', match: '/admin/data', icon: 'server-outline' },
+      { label: 'Paramètres', href: '/admin/settings', match: '/admin/settings', icon: 'options-outline' },
+    ],
+  },
+  {
+    title: 'Compte',
     items: [
       { label: 'Mon profil', href: '/(tabs)/profile', match: '/profile', icon: 'person-circle-outline' },
-      { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
       { label: 'Aide & Support', href: '/help', match: '/help', icon: 'help-circle-outline' },
       { label: 'Sécurité & confidentialité', href: '/security', match: '/security', icon: 'shield-checkmark-outline' },
     ],

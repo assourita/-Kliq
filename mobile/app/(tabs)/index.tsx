@@ -12,6 +12,7 @@ import { toggleAvailability } from '../../src/api/profile';
 import { useScreenLoad } from '../../src/utils/useScreenLoad';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { MissionCard } from '../../src/components/MissionCard';
+import { AdminDashboard } from '../../src/screens/AdminDashboard';
 import { Loader } from '../../src/components/ui';
 import {
   ActionGrid,
@@ -87,7 +88,14 @@ function compactXOF(n: number) {
   return Math.round(n).toLocaleString('fr-FR');
 }
 
+/** Accueil : console admin pour un administrateur, tableau de bord habituel sinon. */
 export default function DashboardScreen() {
+  const { activeRole } = useAuth();
+  if (activeRole === 'admin') return <AdminDashboard />;
+  return <RoleDashboard />;
+}
+
+function RoleDashboard() {
   const { user, activeRole, refreshProfile } = useAuth();
   const isProvider = activeRole === 'provider';
   const isEnterprise = activeRole === 'enterprise';
