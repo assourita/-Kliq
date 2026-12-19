@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlockTask — Maquettes des espaces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy-950:#050E24; --navy-900:#0A1733; --navy-850:#0E1D40; --navy-800:#13254D; --navy-700:#1C3366; --navy-600:#284789;
+  --blue:#3B7BFF; --blue-2:#5B93FF; --cyan:#22D3EE; --mint:#34D399; --amber:#FBBF24; --coral:#FB7185; --violet:#A78BFA;
+  --bg:#E8EEF8; --panel:#F6F8FD; --line:#D6DFEE; --ink:#0B1630; --muted:#5A6A88; --soft:#8B9AB7;
+  --r-lg:20px; --r-md:14px; --r-sm:10px;
+  --sh:0 1px 2px rgba(10,23,51,.06),0 8px 24px rgba(10,23,51,.08);
+  --sh-pop:0 18px 50px rgba(5,14,36,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+
+/* ---------- Sidebar ---------- */
+.side{background:radial-gradient(120% 60% at 0% 0%,#1A2F63 0%,transparent 60%),linear-gradient(180deg,var(--navy-900),var(--navy-950));color:#C9D5EE;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:18px;padding:4px 8px 18px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--blue),#1D4ED8);display:grid;place-items:center;box-shadow:0 6px 18px rgba(59,123,255,.45)}
+.logo b{display:block;width:12px;height:18px;border-radius:3px;background:#fff;box-shadow:8px 6px 0 -2px #9CC0FF}
+.role-switch{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.06);padding:4px;border-radius:12px;margin-bottom:14px}
+.role-switch button{padding:7px 0;border-radius:9px;font-size:11px;font-weight:700;color:#9FB0D3;transition:.2s}
+.role-switch button.on{background:var(--blue);color:#fff;box-shadow:0 4px 14px rgba(59,123,255,.5)}
+.nav-t{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#6F82AA;padding:10px 10px 4px;font-weight:700}
+.nav a{display:flex;align-items:center;gap:11px;padding:7px 11px;border-radius:11px;color:#C9D5EE;text-decoration:none;font-weight:600;font-size:13.5px;transition:.18s;position:relative}
+.nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav a.on{background:linear-gradient(90deg,rgba(59,123,255,.28),rgba(59,123,255,.06));color:#fff}
+.nav a.on::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--blue)}
+.nav svg{width:18px;height:18px;flex:none;opacity:.9}
+.nav .pill{margin-left:auto;background:var(--coral);color:#fff;font-size:10.5px;padding:2px 7px;border-radius:20px;font-weight:800}
+.side-card{margin-top:12px;background:linear-gradient(135deg,rgba(59,123,255,.22),rgba(34,211,238,.10));border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;color:#DCE6FA;font-size:12.5px;line-height:1.5}
+.side-card strong{display:block;color:#fff;font-size:13.5px;margin-bottom:4px}
+.side-card .bar{height:7px;border-radius:9px;background:rgba(255,255,255,.12);margin:10px 0 6px;overflow:hidden}
+.side-card .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));border-radius:9px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- Main ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.top{height:66px;display:flex;align-items:center;gap:14px;padding:0 28px;background:rgba(232,238,248,.82);backdrop-filter:blur(10px);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line)}
+.search{flex:1;max-width:460px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 13px;color:var(--soft)}
+.search input{border:0;outline:0;flex:1;font:inherit;color:var(--ink);background:none}
+.kbd{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--soft)}
+.top .sp{flex:1}
+.ib{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;position:relative;color:var(--navy-800)}
+.ib .dot{position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
+.me{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;border-radius:14px;background:var(--navy-900);color:#fff}
+.av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:#fff;flex:none}
+.me small{display:block;color:#93A6CF;font-size:11px}
+.content{padding:24px 28px 40px;display:flex;flex-direction:column;gap:20px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:26px 28px;color:#fff;background:
+  radial-gradient(60% 120% at 100% 0%,rgba(59,123,255,.55) 0%,transparent 60%),
+  radial-gradient(40% 80% at 70% 120%,rgba(34,211,238,.28) 0%,transparent 60%),
+  linear-gradient(135deg,var(--navy-800),var(--navy-950));box-shadow:var(--sh-pop)}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px);background-size:22px 22px;mask:linear-gradient(90deg,transparent,#000 60%);pointer-events:none}
+.hero-row{position:relative;z-index:1;display:flex;align-items:flex-start;gap:24px}
+.hero h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.hero p{color:#B8C7E6;margin-top:6px;max-width:520px;line-height:1.55}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:30px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:700;color:#DCE7FF;margin-bottom:12px}
+.chip .live{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:ping 1.8s infinite}
+.hero-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 17px;border-radius:12px;font-weight:700;font-size:13.5px;transition:.18s}
+.btn svg{width:17px;height:17px}
+.btn-p{background:linear-gradient(135deg,var(--blue),#2563EB);color:#fff;box-shadow:0 8px 22px rgba(59,123,255,.45)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(59,123,255,.55)}
+.btn-g{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.btn-g:hover{background:rgba(255,255,255,.18)}
+.btn-d{background:var(--navy-900);color:#fff}
+.btn-d:hover{background:var(--navy-700)}
+.btn-l{background:#E5EDFF;color:#1D4ED8}
+.hero-kpis{margin-left:auto;display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));gap:12px;min-width:460px}
+.hk{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;backdrop-filter:blur(6px);transition:.2s}
+.hk:hover{background:rgba(255,255,255,.14);transform:translateY(-3px)}
+.hk small{color:#A9BBE0;font-size:11.5px;font-weight:600}
+.hk b{display:block;white-space:nowrap;font-size:22px;font-weight:800;margin:4px 0 2px;letter-spacing:-.02em}
+.hk em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--mint)}
+.hk em.warn{color:var(--amber)}
+
+/* ---------- Grid & cards ---------- */
+.grid{display:grid;gap:20px}
+.g-3{grid-template-columns:1.55fr 1fr}
+.g-2{grid-template-columns:1fr 1fr}
+.g-31{grid-template-columns:2fr 1fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh);min-width:0}
+.card.dark{background:linear-gradient(160deg,var(--navy-850),var(--navy-950));color:#DCE6FA;border-color:rgba(255,255,255,.06)}
+.card.tint{background:linear-gradient(160deg,#DCE7FF,#EEF3FF);border-color:#C9D8FF}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ch h3{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+.ch .sub{color:var(--muted);font-size:12px;font-weight:500}
+.card.dark .ch .sub{color:#8EA2CC}
+.ch .sp{flex:1}
+.link{color:var(--blue);font-weight:700;font-size:12.5px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800}
+.t-blue{background:#E1EAFF;color:#1D4ED8}.t-mint{background:#D7F7E9;color:#047857}.t-amber{background:#FEF0C7;color:#B45309}.t-coral{background:#FFE1E6;color:#BE123C}.t-violet{background:#EDE7FF;color:#6D28D9}.t-navy{background:var(--navy-900);color:#fff}
+.card.dark .t-blue{background:rgba(59,123,255,.2);color:#9CC0FF}.card.dark .t-mint{background:rgba(52,211,153,.16);color:#6EE7B7}
+
+/* tracking */
+.track{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.map{position:relative;border-radius:16px;overflow:hidden;min-height:250px;background:
+  linear-gradient(0deg,rgba(10,23,51,.0),rgba(10,23,51,.0)),
+  repeating-linear-gradient(0deg,transparent 0 38px,rgba(148,170,214,.16) 38px 39px),
+  repeating-linear-gradient(90deg,transparent 0 38px,rgba(148,170,214,.16) 38px 39px),
+  linear-gradient(160deg,#13254D,#0A1733)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.route{fill:none;stroke:url(#rg);stroke-width:4;stroke-linecap:round;stroke-dasharray:6 9;animation:dash 1.2s linear infinite}
+.pin{position:absolute;transform:translate(-50%,-50%)}
+.pin .core{display:block;width:16px;height:16px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 0 rgba(59,123,255,.7);animation:ping 1.6s infinite}
+.pin.dest .core{background:var(--mint);animation:none}
+.pin label{position:absolute;left:50%;top:-34px;transform:translateX(-50%);white-space:nowrap;background:#fff;color:var(--ink);font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:9px;box-shadow:var(--sh)}
+.map .eta{position:absolute;left:14px;bottom:14px;background:rgba(5,14,36,.75);backdrop-filter:blur(6px);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-size:12px}
+.map .eta b{font-size:18px;display:block}
+.steps{display:flex;flex-direction:column;gap:2px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:8px 0;position:relative}
+.step .b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;background:#E2E9F6;color:var(--soft);z-index:1}
+.step.done .b{background:var(--mint);color:#fff}
+.step.now .b{background:var(--blue);color:#fff;box-shadow:0 0 0 5px rgba(59,123,255,.2)}
+.step:not(:last-child)::after{content:"";position:absolute;left:12px;top:34px;bottom:-6px;width:2px;background:#DCE4F2}
+.step.done::after{background:var(--mint)!important}
+.step strong{font-size:13px;display:block}
+.step span{color:var(--muted);font-size:12px}
+
+/* money flow */
+.flow{display:flex;align-items:center;gap:8px;margin:6px 0 16px}
+.node{flex:1;text-align:center;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.node b{display:block;color:#fff;font-size:15px}
+.node small{color:#8EA2CC;font-size:11px}
+.node.on{background:linear-gradient(160deg,rgba(59,123,255,.35),rgba(59,123,255,.1));border-color:rgba(91,147,255,.6)}
+.arrow{width:26px;height:2px;background:linear-gradient(90deg,transparent,var(--blue-2));position:relative;overflow:hidden}
+.arrow::after{content:"";position:absolute;top:-2px;left:-10px;width:10px;height:6px;border-radius:4px;background:var(--cyan);animation:slide 1.6s infinite}
+.mrow{display:flex;justify-content:space-between;padding:9px 0;border-top:1px dashed rgba(255,255,255,.1);font-size:13px}
+.mrow b{color:#fff}
+
+/* people */
+.people{display:flex;flex-direction:column;gap:10px}
+.person{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:#fff;border:1px solid var(--line);transition:.18s}
+.person:hover{transform:translateX(4px);border-color:#B9CCF6;box-shadow:var(--sh)}
+.person .av{width:40px;height:40px;border-radius:12px}
+.person .info{flex:1;min-width:0}
+.person .info strong{display:block;font-size:13.5px}
+.person .info span{color:var(--muted);font-size:12px}
+.score{font-weight:800;font-size:13px;color:var(--navy-800);text-align:right}
+.score small{display:block;color:var(--soft);font-weight:600;font-size:11px}
+.mini-btn{padding:7px 11px;border-radius:10px;background:var(--navy-900);color:#fff;font-weight:700;font-size:12px;transition:.15s}
+.mini-btn:hover{background:var(--blue)}
+.mini-btn.sel{background:var(--mint)}
+
+/* feed */
+.feed{display:flex;flex-direction:column;gap:12px}
+.fi{display:flex;gap:11px;align-items:flex-start;font-size:13px;line-height:1.45}
+.fi .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
+.fi small{display:block;color:var(--soft);font-size:11.5px;margin-top:2px}
+
+/* chart */
+.bars{display:flex;align-items:flex-end;gap:12px;height:170px;padding-top:10px}
+.bar-c{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bar-c i{display:block;width:100%;max-width:38px;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--blue-2),#1D4ED8);height:0;transition:height 1.1s cubic-bezier(.2,.8,.2,1);position:relative}
+.bar-c i.cur{background:linear-gradient(180deg,var(--cyan),var(--blue))}
+.bar-c i:hover::after{content:attr(data-v);position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:var(--navy-900);color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;white-space:nowrap;font-style:normal}
+.bar-c span{font-size:11.5px;color:var(--muted);font-weight:600}
+.card.dark .bar-c span{color:#8EA2CC}
+
+/* ring */
+.ring-wrap{display:flex;align-items:center;gap:18px}
+.ring{width:118px;height:118px;position:relative;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .val b{font-size:22px;font-weight:800;color:#fff;display:block}
+.ring .val small{font-size:11px;color:#8EA2CC}
+.ring circle.p{transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)}
+
+/* toggle */
+.toggle{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:8px 12px 8px 8px;border-radius:14px;font-weight:700;font-size:13px}
+.sw{width:46px;height:26px;border-radius:20px;background:#3A4A6E;position:relative;transition:.25s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.toggle.on .sw{background:var(--mint)}
+.toggle.on .sw::after{left:23px}
+
+/* missions list */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.f{padding:7px 12px;border-radius:20px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:12px;color:var(--muted);transition:.15s}
+.f.on{background:var(--navy-900);color:#fff;border-color:var(--navy-900)}
+.mlist{display:flex;flex-direction:column;gap:10px}
+.mi{display:grid;grid-template-columns:44px 1fr auto auto;gap:14px;align-items:center;padding:12px;border-radius:14px;background:#fff;border:1px solid var(--line);transition:.2s}
+.mi:hover{border-color:#A9C1F5;box-shadow:var(--sh);transform:translateY(-2px)}
+.mi .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.mi strong{font-size:13.5px;display:block}
+.mi span{color:var(--muted);font-size:12px}
+.mi .price{font-weight:800;font-size:14px;color:var(--navy-800);text-align:right}
+.mi .price small{display:block;font-size:11px;color:var(--soft);font-weight:600}
+.mi.hide{display:none}
+
+/* timer */
+.timer{font-variant-numeric:tabular-nums;font-size:34px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.prog{height:9px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--mint),var(--cyan));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.drop{border:2px dashed rgba(148,170,214,.4);border-radius:14px;padding:14px;text-align:center;color:#AFC0E2;font-size:12.5px;transition:.2s}
+.drop:hover{border-color:var(--cyan);background:rgba(34,211,238,.06);color:#fff}
+
+/* kanban */
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.col{background:#DFE7F5;border-radius:16px;padding:12px;min-height:250px;transition:.2s}
+.col.over{background:#CBDAF7;box-shadow:inset 0 0 0 2px var(--blue)}
+.col h4{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--navy-800)}
+.col h4 .n{background:var(--navy-900);color:#fff;border-radius:20px;padding:1px 8px;font-size:11px}
+.kc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px;cursor:grab;transition:.15s;box-shadow:0 1px 2px rgba(10,23,51,.05)}
+.kc:hover{box-shadow:var(--sh);transform:translateY(-2px)}
+.kc.drag{opacity:.4}
+.kc strong{font-size:13px;display:block;margin-bottom:6px}
+.kc .meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11.5px}
+.stack{display:flex}
+.stack .av{width:24px;height:24px;border-radius:8px;font-size:10px;border:2px solid #fff;margin-left:-6px}
+.stack .av:first-child{margin-left:0}
+
+/* team */
+.team{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tm{display:flex;align-items:center;gap:10px;padding:10px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.tm .av{position:relative;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.tm .av::after{content:"";position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--navy-900);background:var(--mint)}
+.tm .av.busy::after{background:var(--amber)}
+.tm .av.off::after{background:#64748B}
+.tm strong{font-size:12.5px;color:#fff;display:block}
+.tm span{font-size:11.5px;color:#8EA2CC}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:700;padding:0 10px 10px}
+td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:middle}
+tr{transition:.15s}
+tbody tr:hover{background:#EEF3FC}
+.uc{display:flex;align-items:center;gap:10px}
+.uc .av{width:32px;height:32px;border-radius:10px;font-size:11px}
+.acts{display:flex;gap:6px}
+.ok,.ko{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800}
+.ok{background:#D7F7E9;color:#047857}.ko{background:#FFE1E6;color:#BE123C}
+.ok:hover{background:var(--mint);color:#fff}.ko:hover{background:var(--coral);color:#fff}
+
+/* alerts */
+.alerts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.al{border-radius:18px;padding:16px;color:#fff;position:relative;overflow:hidden;transition:.2s}
+.al:hover{transform:translateY(-3px)}
+.al::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.1)}
+.al small{font-weight:700;font-size:12px;opacity:.85}
+.al b{display:block;font-size:28px;font-weight:800;margin:6px 0 2px}
+.al span{font-size:12px;opacity:.85}
+.a1{background:linear-gradient(135deg,#BE123C,#FB7185)}.a2{background:linear-gradient(135deg,#B45309,#FBBF24)}.a3{background:linear-gradient(135deg,#1D4ED8,#5B93FF)}.a4{background:linear-gradient(135deg,#047857,#34D399)}
+
+.health{display:flex;flex-direction:column;gap:12px}
+.hrow{display:flex;align-items:center;gap:10px;font-size:13px}
+.hrow .led{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.hrow .led.w{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.hrow b{margin-left:auto;color:#fff;font-size:12.5px}
+
+/* toast */
+.toast{position:fixed;right:24px;bottom:24px;background:var(--navy-900);color:#fff;padding:13px 16px;border-radius:14px;box-shadow:var(--sh-pop);display:flex;align-items:center;gap:10px;font-weight:600;transform:translateY(120%);opacity:0;transition:.35s cubic-bezier(.2,.8,.2,1);z-index:50}
+.toast.show{transform:none;opacity:1}
+.toast i{width:26px;height:26px;border-radius:8px;background:var(--mint);display:grid;place-items:center;font-style:normal}
+
+/* animations */
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(59,123,255,.6)}70%{box-shadow:0 0 0 14px rgba(59,123,255,0)}100%{box-shadow:0 0 0 0 rgba(59,123,255,0)}}
+@keyframes dash{to{stroke-dashoffset:-30}}
+@keyframes slide{0%{left:-10px}100%{left:30px}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.space{display:none}
+.space.on{display:flex;flex-direction:column;gap:20px}
+.space.on>*{animation:up .55s cubic-bezier(.2,.8,.2,1) both}
+.space.on>*:nth-child(2){animation-delay:.08s}.space.on>*:nth-child(3){animation-delay:.16s}.space.on>*:nth-child(4){animation-delay:.24s}
+body.static *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#3B7BFF"/></linearGradient>
+    <linearGradient id="ringg" x1="0" x2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+    <linearGradient id="areag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3B7BFF" stop-opacity=".45"/><stop offset="1" stop-color="#3B7BFF" stop-opacity="0"/></linearGradient>
+  </defs>
+</svg>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="side">
+    <div class="brand"><span class="logo"><b></b></span>BlockTask</div>
+    <div class="role-switch" id="roles">
+      <button data-s="client" class="on">Client</button>
+      <button data-s="provider">Presta.</button>
+      <button data-s="enterprise">Entrep.</button>
+      <button data-s="admin">Admin</button>
+    </div>
+    <div id="nav" style="flex:1;min-height:0;overflow-y:auto;margin-right:-6px;padding-right:6px"></div>
+    <div class="side-card" id="sidecard"></div>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <div class="main">
+    <header class="top">
+      <label class="search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input placeholder="Rechercher une mission, un prestataire, un paiement…">
+        <span class="kbd">Ctrl K</span>
+      </label>
+      <div class="sp"></div>
+      <button class="ib" title="Messages"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></button>
+      <button class="ib" title="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/></svg><span class="dot"></span></button>
+      <div class="me"><span class="av" id="meav" style="background:linear-gradient(135deg,#3B7BFF,#22D3EE)">AD</span><div><strong id="mename">Awa Diarra</strong><small id="merole">Cliente · Bamako</small></div></div>
+    </header>
+
+    <main class="content">
+
+      <!-- ================= CLIENT ================= -->
+      <section class="space on" id="s-client">
+        <div class="hero">
+          <div class="hero-row">
+            <div>
+              <span class="chip"><span class="live"></span>2 missions en cours</span>
+              <h1>Bonjour Awa 👋</h1>
+              <p>Votre coiffeuse arrive dans 12 minutes. Votre argent reste bloqué jusqu'à ce que vous validiez le travail.</p>
+              <div class="hero-actions">
+                <button class="btn btn-p" data-toast="Nouveau formulaire de mission ouvert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Publier une mission</button>
+                <button class="btn btn-g">Suivre en direct</button>
+              </div>
+            </div>
+            <div class="hero-kpis">
+              <div class="hk"><small>Missions actives</small><b data-count="2">0</b><em>+1 cette semaine</em></div>
+              <div class="hk"><small>Fonds protégés</small><b data-count="45000" data-suffix=" F">0</b><em>en escrow</em></div>
+              <div class="hk"><small>À valider</small><b data-count="1">0</b><em class="warn">sous 48 h</em></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-3">
+          <div class="card">
+            <div class="ch"><h3>Suivi en direct</h3><span class="tag t-blue">Coiffure à domicile</span><span class="sp"></span><span class="sub">Mission #BT-2041</span></div>
+            <div class="track">
+              <div class="map">
+                <svg viewBox="0 0 400 260" preserveAspectRatio="none">
+                  <path d="M40 210 C 110 200, 120 120, 190 130 S 300 60, 350 50" fill="none" stroke="rgba(148,170,214,.25)" stroke-width="10" stroke-linecap="round"/>
+                  <path class="route" d="M40 210 C 110 200, 120 120, 190 130 S 300 60, 350 50"/>
+                </svg>
+                <div class="pin" style="left:47%;top:50%"><span class="core"></span><label>Fatoumata · en route</label></div>
+                <div class="pin dest" style="left:87%;top:19%"><span class="core"></span><label>Chez vous</label></div>
+                <div class="eta">Arrivée estimée<b id="eta">12 min</b>2,4 km · Hippodrome</div>
+              </div>
+              <div class="steps">
+                <div class="step done"><span class="b">✓</span><div><strong>Mission payée</strong><span>45 000 F bloqués · 09:12</span></div></div>
+                <div class="step done"><span class="b">✓</span><div><strong>Prestataire confirmée</strong><span>Fatoumata K. · caution déposée</span></div></div>
+                <div class="step now"><span class="b">3</span><div><strong>En route</strong><span>Position partagée en temps réel</span></div></div>
+                <div class="step"><span class="b">4</span><div><strong>Intervention & preuves</strong><span>Photos avant / après</span></div></div>
+                <div class="step"><span class="b">5</span><div><strong>Validation & paiement</strong><span>Vous libérez les fonds</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card dark">
+            <div class="ch"><h3 style="color:#fff">Où est votre argent</h3><span class="sp"></span><span class="tag t-mint">Protégé</span></div>
+            <div class="flow">
+              <div class="node"><small>Vous</small><b>45 000</b></div><span class="arrow"></span>
+              <div class="node on"><small>Escrow</small><b>45 000</b></div><span class="arrow"></span>
+              <div class="node"><small>Prestataire</small><b>0</b></div>
+            </div>
+            <div class="mrow"><span>Service</span><b>42 750 F</b></div>
+            <div class="mrow"><span>Frais BlockTask (5 %)</span><b>2 250 F</b></div>
+            <div class="mrow"><span>Libération</span><b>après votre validation</b></div>
+            <button class="btn btn-p" style="width:100%;justify-content:center;margin-top:14px" data-toast="Paiement libéré à Fatoumata 🎉">Valider et libérer le paiement</button>
+          </div>
+        </div>
+
+        <div class="grid g-2">
+          <div class="card">
+            <div class="ch"><h3>Spécialistes recommandés</h3><span class="sub">Coiffure · près de vous</span><span class="sp"></span><a class="link">Tout voir</a></div>
+            <div class="people">
+              <div class="person"><span class="av" style="background:linear-gradient(135deg,#A78BFA,#6D28D9)">FK</span><div class="info"><strong>Fatoumata Keïta</strong><span>Spécialiste coiffure · 1,2 km · ★ 4,9</span></div><div class="score">96<small>/100</small></div><button class="mini-btn sel">Choisie</button></div>
+              <div class="person"><span class="av" style="background:linear-gradient(135deg,#FB7185,#BE123C)">MS</span><div class="info"><strong>Mariam Sangaré</strong><span>Spécialiste coiffure · 2,8 km · ★ 4,8</span></div><div class="score">91<small>/100</small></div><button class="mini-btn">Choisir</button></div>
+              <div class="person"><span class="av" style="background:linear-gradient(135deg,#22D3EE,#0E7490)">AT</span><div class="info"><strong>Aminata Traoré</strong><span>Spécialiste coiffure · 4,1 km · ★ 4,7</span></div><div class="score">87<small>/100</small></div><button class="mini-btn">Choisir</button></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Activité récente</h3><span class="sp"></span><span class="tag t-navy">Temps réel</span></div>
+            <div class="feed">
+              <div class="fi"><span class="ic" style="background:#E1EAFF;color:#1D4ED8">📍</span><div>Fatoumata a quitté Badalabougou<small>il y a 3 min</small></div></div>
+              <div class="fi"><span class="ic" style="background:#D7F7E9;color:#047857">🔒</span><div>Caution de 5 000 F déposée par la prestataire<small>il y a 25 min</small></div></div>
+              <div class="fi"><span class="ic" style="background:#FEF0C7;color:#B45309">📸</span><div>Ménage du 15/12 : 4 photos de fin de mission à valider<small>hier · 18:40</small></div></div>
+              <div class="fi"><span class="ic" style="background:#EDE7FF;color:#6D28D9">⭐</span><div>Vous avez noté Moussa D. 5/5 pour la livraison<small>16/12</small></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PROVIDER ================= -->
+      <section class="space" id="s-provider">
+        <div class="hero">
+          <div class="hero-row">
+            <div>
+              <span class="chip"><span class="live"></span>5 missions près de vous</span>
+              <h1>Bonne journée, Fatoumata ✂️</h1>
+              <p>Vous êtes recommandée en priorité pour la coiffure et l'esthétique. Restez disponible pour recevoir les propositions directes.</p>
+              <div class="hero-actions">
+                <div class="toggle on" id="avail"><span class="sw"></span><span id="availtxt">Disponible maintenant</span></div>
+                <button class="btn btn-g">Voir ma zone</button>
+              </div>
+            </div>
+            <div class="hero-kpis">
+              <div class="hk"><small>Gains de décembre</small><b data-count="186500" data-suffix=" F">0</b><em>+24 % vs novembre</em></div>
+              <div class="hk"><small>Note moyenne</small><b data-count="4.9" data-dec="1">0</b><em>sur 63 avis</em></div>
+              <div class="hk"><small>Missions terminées</small><b data-count="71">0</b><em>niveau Or</em></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-31">
+          <div class="card">
+            <div class="ch"><h3>Missions disponibles</h3><span class="sub">Classées selon vos compétences et la distance</span><span class="sp"></span></div>
+            <div class="filters" id="pf">
+              <button class="f on" data-k="all">Toutes</button><button class="f" data-k="coif">Coiffure</button><button class="f" data-k="est">Esthétique</button><button class="f" data-k="near">&lt; 3 km</button><button class="f" data-k="direct">Proposées à moi</button>
+            </div>
+            <div class="mlist">
+              <div class="mi" data-k="coif near direct"><span class="ico" style="background:#EDE7FF">💇🏾‍♀️</span><div><strong>Tresses africaines à domicile <span class="tag t-violet">Proposée à vous</span></strong><span>Hippodrome · 1,2 km · aujourd'hui 15:00</span></div><div class="price">15 000 F<small>payé · en escrow</small></div><button class="mini-btn" data-toast="Mission acceptée, déposez la caution">Accepter</button></div>
+              <div class="mi" data-k="coif near"><span class="ico" style="background:#E1EAFF">💈</span><div><strong>Coupe et soin pour 3 enfants</strong><span>ACI 2000 · 2,6 km · demain 10:00</span></div><div class="price">9 000 F<small>payé · en escrow</small></div><button class="mini-btn" data-toast="Candidature envoyée">Postuler</button></div>
+              <div class="mi" data-k="est"><span class="ico" style="background:#FFE1E6">💅🏾</span><div><strong>Manucure et pédicure mariage</strong><span>Kalaban Coura · 6,4 km · samedi 08:00</span></div><div class="price">25 000 F<small>payé · en escrow</small></div><button class="mini-btn" data-toast="Candidature envoyée">Postuler</button></div>
+              <div class="mi" data-k="coif"><span class="ico" style="background:#D7F7E9">🧖🏾‍♀️</span><div><strong>Mise en plis et maquillage</strong><span>Baco Djicoroni · 5,1 km · dimanche 16:00</span></div><div class="price">18 000 F<small>payé · en escrow</small></div><button class="mini-btn" data-toast="Candidature envoyée">Postuler</button></div>
+            </div>
+          </div>
+          <div class="card dark">
+            <div class="ch"><h3 style="color:#fff">Mission en cours</h3><span class="sp"></span><span class="tag t-blue">Chez Awa D.</span></div>
+            <div style="color:#8EA2CC;font-size:12px">Temps restant avant l'heure prévue</div>
+            <div class="timer" id="timer">00:42:18</div>
+            <div class="prog"><i id="tprog" style="--w:62%"></i></div>
+            <div class="mrow"><span>Paiement à recevoir</span><b>14 250 F</b></div>
+            <div class="mrow"><span>Caution bloquée</span><b>5 000 F</b></div>
+            <div class="drop" style="margin-top:14px">📸 Glissez vos photos de fin de mission<br><small>elles déclenchent la validation du client</small></div>
+          </div>
+        </div>
+
+        <div class="grid g-2">
+          <div class="card">
+            <div class="ch"><h3>Mes revenus</h3><span class="sub">6 derniers mois</span><span class="sp"></span><span class="tag t-mint">+24 %</span></div>
+            <div class="bars">
+              <div class="bar-c"><i data-h="38" data-v="71 000 F"></i><span>Juil.</span></div>
+              <div class="bar-c"><i data-h="52" data-v="98 000 F"></i><span>Août</span></div>
+              <div class="bar-c"><i data-h="46" data-v="86 500 F"></i><span>Sept.</span></div>
+              <div class="bar-c"><i data-h="64" data-v="121 000 F"></i><span>Oct.</span></div>
+              <div class="bar-c"><i data-h="79" data-v="150 000 F"></i><span>Nov.</span></div>
+              <div class="bar-c"><i class="cur" data-h="97" data-v="186 500 F"></i><span>Déc.</span></div>
+            </div>
+          </div>
+          <div class="card dark">
+            <div class="ch"><h3 style="color:#fff">Caution & réputation</h3><span class="sp"></span></div>
+            <div class="ring-wrap">
+              <div class="ring"><svg width="118" height="118"><circle cx="59" cy="59" r="50" stroke="rgba(255,255,255,.1)" stroke-width="11" fill="none"/><circle class="p" cx="59" cy="59" r="50" stroke="url(#ringg)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314" data-p="0.92"/></svg><div class="val"><div><b>92</b><small>réputation</small></div></div></div>
+              <div style="flex:1">
+                <div class="mrow" style="border:0"><span>Solde de caution</span><b>35 000 F</b></div>
+                <div class="mrow"><span>Bloqué sur missions</span><b>5 000 F</b></div>
+                <div class="mrow"><span>Ponctualité</span><b>98 %</b></div>
+                <button class="btn btn-p" style="margin-top:10px" data-toast="Page de paiement Jɛmɛnipay ouverte">Recharger via Mobile Money</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ENTERPRISE ================= -->
+      <section class="space" id="s-enterprise">
+        <div class="hero">
+          <div class="hero-row">
+            <div>
+              <span class="chip"><span class="live"></span>6 interventions en direct</span>
+              <h1>Sahel Services SARL 🏢</h1>
+              <p>Affectez vos équipes, suivez les interventions sur le terrain et préparez la paie au même endroit.</p>
+              <div class="hero-actions">
+                <button class="btn btn-p" data-toast="Mission affectée à l'équipe Nord">Affecter une mission</button>
+                <button class="btn btn-g">Exporter la paie</button>
+              </div>
+            </div>
+            <div class="hero-kpis">
+              <div class="hk"><small>Chiffre du mois</small><b data-count="2450000" data-suffix=" F">0</b><em>+12 %</em></div>
+              <div class="hk"><small>Collaborateurs actifs</small><b data-count="18">0</b><em>sur 22</em></div>
+              <div class="hk"><small>Satisfaction</small><b data-count="96" data-suffix=" %">0</b><em>48 avis</em></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid g-31">
+          <div class="card">
+            <div class="ch"><h3>Tableau des missions</h3><span class="sub">Glissez une carte pour changer son statut</span><span class="sp"></span><span class="tag t-blue">Semaine 51</span></div>
+            <div class="kanban">
+              <div class="col" data-col><h4>À affecter <span class="n">2</span></h4>
+                <div class="kc" draggable="true"><strong>Nettoyage bureaux ACI</strong><div class="meta"><span class="tag t-amber">Urgent</span>· 120 000 F</div></div>
+                <div class="kc" draggable="true"><strong>Climatisation hôtel Laico</strong><div class="meta"><span class="tag t-blue">Froid</span>· 85 000 F</div></div>
+              </div>
+              <div class="col" data-col><h4>En cours <span class="n">3</span></h4>
+                <div class="kc" draggable="true"><strong>Gardiennage chantier Sotuba</strong><div class="meta"><div class="stack"><span class="av" style="background:#3B7BFF">BK</span><span class="av" style="background:#A78BFA">ST</span></div>· jusqu'à 18:00</div></div>
+                <div class="kc" draggable="true"><strong>Déménagement Kalaban</strong><div class="meta"><div class="stack"><span class="av" style="background:#FB7185">OD</span><span class="av" style="background:#22D3EE">YC</span><span class="av" style="background:#34D399">MK</span></div>· 70 %</div></div>
+                <div class="kc" draggable="true"><strong>Plomberie résidence Niaréla</strong><div class="meta"><div class="stack"><span class="av" style="background:#FBBF24">IS</span></div>· en route</div></div>
+              </div>
+              <div class="col" data-col><h4>Terminées <span class="n">2</span></h4>
+                <div class="kc" draggable="true"><strong>Électricité école Hamdallaye</strong><div class="meta"><span class="tag t-mint">Payée</span>· 64 000 F</div></div>
+                <div class="kc" draggable="true"><strong>Jardinage villa Cité du Niger</strong><div class="meta"><span class="tag t-mint">Payée</span>· 30 000 F</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card dark">
+            <div class="ch"><h3 style="color:#fff">Équipe sur le terrain</h3><span class="sp"></span><span class="tag t-mint">12 dispo.</span></div>
+            <div class="team">
+              <div class="tm"><span class="av" style="background:#3B7BFF">BK</span><div><strong>Bakary K.</strong><span>Sotuba</span></div></div>
+              <div class="tm"><span class="av busy" style="background:#FB7185">OD</span><div><strong>Oumar D.</strong><span>Kalaban</span></div></div>
+              <div class="tm"><span class="av" style="background:#A78BFA">ST</span><div><strong>Seydou T.</strong><span>Sotuba</span></div></div>
+              <div class="tm"><span class="av busy" style="background:#FBBF24">IS</span><div><strong>Issa S.</strong><span>Niaréla</span></div></div>
+              <div class="tm"><span class="av" style="background:#22D3EE">YC</span><div><strong>Yaya C.</strong><span>Kalaban</span></div></div>
+              <div class="tm"><span class="av off" style="background:#64748B">AD</span><div><strong>Adama D.</strong><span>Repos</span></div></div>
+            </div>
+            <div class="mrow" style="margin-top:14px"><span>Paie du 31/12</span><b>1 480 000 F</b></div>
+            <div class="mrow"><span>Caution entreprise</span><b>250 000 F</b></div>
+          </div>
+        </div>
+
+        <div class="grid g-2">
+          <div class="card">
+            <div class="ch"><h3>Activité de l'entreprise</h3><span class="sub">Missions terminées par semaine</span><span class="sp"></span></div>
+            <svg viewBox="0 0 520 180" width="100%" height="180">
+              <g stroke="#D6DFEE"><line x1="0" y1="40" x2="520" y2="40"/><line x1="0" y1="90" x2="520" y2="90"/><line x1="0" y1="140" x2="520" y2="140"/></g>
+              <path d="M0 140 L60 120 L120 128 L180 96 L240 104 L300 70 L360 78 L420 46 L480 52 L520 30 L520 180 L0 180Z" fill="url(#areag)"/>
+              <path class="route" style="stroke:#3B7BFF;stroke-dasharray:0;stroke-width:3.5;animation:none" d="M0 140 L60 120 L120 128 L180 96 L240 104 L300 70 L360 78 L420 46 L480 52 L520 30"/>
+              <circle cx="520" cy="30" r="6" fill="#3B7BFF" stroke="#fff" stroke-width="3"/>
+            </svg>
+          </div>
+          <div class="card tint">
+            <div class="ch"><h3>Sollicitations reçues</h3><span class="sp"></span><span class="tag t-coral">3 nouvelles</span></div>
+            <div class="people">
+              <div class="person"><span class="av" style="background:linear-gradient(135deg,#3B7BFF,#1D4ED8)">HM</span><div class="info"><strong>Hôtel Mandé</strong><span>Entretien piscine · 150 000 F · payé</span></div><button class="mini-btn" data-toast="Sollicitation acceptée">Accepter</button></div>
+              <div class="person"><span class="av" style="background:linear-gradient(135deg,#34D399,#047857)">OB</span><div class="info"><strong>Orange Business</strong><span>Câblage bureaux · 320 000 F · payé</span></div><button class="mini-btn" data-toast="Sollicitation acceptée">Accepter</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ADMIN ================= -->
+      <section class="space" id="s-admin">
+        <div class="hero">
+          <div class="hero-row">
+            <div>
+              <span class="chip"><span class="live"></span>Plateforme opérationnelle</span>
+              <h1>Centre de contrôle</h1>
+              <p>Tout ce qui demande votre attention aujourd'hui : litiges, identités à vérifier et paiements bloqués.</p>
+              <div class="hero-actions">
+                <button class="btn btn-p" data-toast="File KYC ouverte">Traiter la file KYC</button>
+                <button class="btn btn-g">Rapport hebdomadaire</button>
+              </div>
+            </div>
+            <div class="hero-kpis">
+              <div class="hk"><small>Volume du mois</small><b data-count="12800000" data-suffix=" F">0</b><em>+31 %</em></div>
+              <div class="hk"><small>En escrow</small><b data-count="3420000" data-suffix=" F">0</b><em>214 missions</em></div>
+              <div class="hk"><small>Utilisateurs</small><b data-count="4318">0</b><em>+142 cette semaine</em></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alerts">
+          <div class="al a1"><small>Litiges ouverts</small><b data-count="4">0</b><span>dont 1 de plus de 72 h</span></div>
+          <div class="al a2"><small>KYC en attente</small><b data-count="17">0</b><span>délai moyen 6 h</span></div>
+          <div class="al a3"><small>Paiements en cours</small><b data-count="9">0</b><span>validation sur téléphone</span></div>
+          <div class="al a4"><small>Versements du jour</small><b data-count="38">0</b><span>1 240 000 F</span></div>
+        </div>
+
+        <div class="grid g-31">
+          <div class="card">
+            <div class="ch"><h3>Identités à vérifier</h3><span class="sub">Pièce, selfie et NINA</span><span class="sp"></span><a class="link">Tout voir</a></div>
+            <table>
+              <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Documents</th><th>Envoyé</th><th></th></tr></thead>
+              <tbody id="kyc">
+                <tr><td><div class="uc"><span class="av" style="background:#A78BFA">MS</span><div><strong>Mariam Sangaré</strong><br><small style="color:var(--soft)">Bamako</small></div></div></td><td><span class="tag t-violet">Prestataire</span></td><td>3 / 3</td><td>il y a 2 h</td><td><div class="acts"><button class="ok" data-toast="Identité approuvée">✓</button><button class="ko" data-toast="Demande de nouveau document envoyée">✕</button></div></td></tr>
+                <tr><td><div class="uc"><span class="av" style="background:#3B7BFF">KD</span><div><strong>Kalilou Dembélé</strong><br><small style="color:var(--soft)">Ségou</small></div></div></td><td><span class="tag t-violet">Prestataire</span></td><td>3 / 3</td><td>il y a 4 h</td><td><div class="acts"><button class="ok" data-toast="Identité approuvée">✓</button><button class="ko" data-toast="Demande de nouveau document envoyée">✕</button></div></td></tr>
+                <tr><td><div class="uc"><span class="av" style="background:#34D399">SS</span><div><strong>Sahel Services</strong><br><small style="color:var(--soft)">Bamako</small></div></div></td><td><span class="tag t-blue">Entreprise</span></td><td>RCCM · IFU</td><td>hier</td><td><div class="acts"><button class="ok" data-toast="Entreprise approuvée">✓</button><button class="ko" data-toast="Demande de nouveau document envoyée">✕</button></div></td></tr>
+                <tr><td><div class="uc"><span class="av" style="background:#FB7185">AT</span><div><strong>Aminata Touré</strong><br><small style="color:var(--soft)">Kayes</small></div></div></td><td><span class="tag t-mint">Cliente</span></td><td>2 / 3</td><td>hier</td><td><div class="acts"><button class="ok" data-toast="Identité approuvée">✓</button><button class="ko" data-toast="Demande de nouveau document envoyée">✕</button></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card dark">
+            <div class="ch"><h3 style="color:#fff">Santé du système</h3><span class="sp"></span></div>
+            <div class="health">
+              <div class="hrow"><span class="led"></span>API<b>142 ms</b></div>
+              <div class="hrow"><span class="led"></span>Base de données<b>OK</b></div>
+              <div class="hrow"><span class="led"></span>Paiements Jɛmɛnipay<b>sandbox</b></div>
+              <div class="hrow"><span class="led w"></span>Envoi d'e-mails<b>à configurer</b></div>
+              <div class="hrow"><span class="led"></span>Tâches planifiées<b>12 / 12</b></div>
+            </div>
+            <div class="bars" style="height:110px;margin-top:16px">
+              <div class="bar-c"><i data-h="40" data-v="1,2 M"></i><span>L</span></div><div class="bar-c"><i data-h="55" data-v="1,7 M"></i><span>M</span></div><div class="bar-c"><i data-h="48" data-v="1,5 M"></i><span>M</span></div><div class="bar-c"><i data-h="70" data-v="2,2 M"></i><span>J</span></div><div class="bar-c"><i data-h="88" data-v="2,7 M"></i><span>V</span></div><div class="bar-c"><i class="cur" data-h="62" data-v="1,9 M"></i><span>S</span></div><div class="bar-c"><i data-h="30" data-v="0,9 M"></i><span>D</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"><i>✓</i><span id="toasttxt">Action réalisée</span></div>
+
+<script>
+const ICON = {
+  home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h2M3 9h18"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  alert:'<path d="M12 9v4M12 17h.01M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  cog:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  store:'<path d="M3 9l1.5-5h15L21 9M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v7h14v-7"/>',
+  hand:'<path d="M8 13l3 3a2 2 0 0 0 3 0l5-5M2 11l4-4 5 2 3-2 6 4-4 4M6 7l-4 4"/>',
+  send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>'
+};
+const SPACES = {
+  client:{name:'Awa Diarra',role:'Cliente · Bamako',av:'AD',grad:'#3B7BFF,#22D3EE',
+    nav:[['',[['home','Accueil',1]]],
+      ['Missions',[['store','Explorer le catalogue'],['list','Mes missions','2'],['plus','Publier une mission'],['hand','Négociations'],['pin','Suivi en direct']]],
+      ['Prestataires',[['users','Trouver un prestataire'],['send','Sollicitations envoyées']]],
+      ['Argent',[['wallet','Paiements & escrow'],['shield','Litiges']]],
+      ['Compte',[['cog','Profil'],['help','Aide & Support'],['lock','Sécurité']]]],
+    card:['Profil complété à 85 %','Ajoutez votre adresse principale pour des suggestions plus précises.',85]},
+  provider:{name:'Fatoumata Keïta',role:'Prestataire · niveau Or',av:'FK',grad:'#A78BFA,#6D28D9',
+    nav:[['',[['home','Accueil',1]]],
+      ['Travail',[['store','Mon catalogue'],['list','Missions disponibles','5'],['list','Mes missions'],['hand','Négociations'],['msg','Sollicitations','1'],['pin','Suivi GPS']]],
+      ['Revenus & confiance',[['wallet','Revenus'],['shield','Caution'],['star','Réputation'],['alert','Litiges']]],
+      ['Réseau',[['db','Mes entreprises'],['send','Appels à candidature'],['msg','Invitations']]],
+      ['Compte',[['cog','Profil professionnel'],['help','Aide & Support'],['lock','Sécurité']]]],
+    card:['Objectif Platine','Encore 9 missions avec une note ≥ 4,8 pour passer au niveau Platine.',72]},
+  enterprise:{name:'Sahel Services',role:'Entreprise · 22 collaborateurs',av:'SS',grad:'#34D399,#047857',
+    nav:[['',[['home','Vue d\'ensemble',1],['chart','Rapports']]],
+      ['Opérations',[['list','Missions'],['store','Marché des missions'],['store','Catalogue collectif'],['users','Attribuer une mission'],['msg','Sollicitations reçues','3'],['send','Sollicitations envoyées'],['pin','Interventions en direct','6']]],
+      ['Équipe',[['users','Collaborateurs'],['users','Équipes'],['send','Recrutement'],['msg','Invitations']]],
+      ['Finance',[['db','Trésorerie'],['wallet','Paiements & escrow'],['chart','Rémunérations'],['shield','Caution'],['alert','Litiges']]],
+      ['Organisation',[['cog','Profil de l\'entreprise'],['help','Aide & Support']]]],
+    card:['Paie de décembre','18 fiches prêtes, 4 à vérifier avant le 31/12.',78]},
+  admin:{name:'Admin BlockTask',role:'Super administrateur',av:'BT',grad:'#FB7185,#BE123C',
+    nav:[['',[['home','Vue d\'ensemble',1],['chart','Statistiques']]],
+      ['Utilisateurs',[['users','Comptes'],['shield','Vérifications KYC','17'],['db','Entreprises']]],
+      ['Activité',[['list','Missions'],['alert','Litiges','4']]],
+      ['Finance',[['wallet','Cautions & ledger'],['lock','Escrow & transactions']]],
+      ['Plateforme',[['store','Catégories'],['db','Base de données'],['cog','Paramètres'],['star','Mon profil']]]],
+    card:['Mise en production','Actions restantes : hébergement, e-mails, images…',64]}
+};
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const fmt = (n,dec) => dec ? n.toFixed(dec).replace('.',',') : Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g,' ');
+const STATIC = new URLSearchParams(location.search).has('static');
+if (STATIC) document.body.classList.add('static');
+
+function animate(root){
+  root.querySelectorAll('[data-count]').forEach(el=>{
+    const to=parseFloat(el.dataset.count), dec=+el.dataset.dec||0, suf=el.dataset.suffix||'';
+    if (STATIC){ el.textContent=fmt(to,dec)+suf; return; }
+    const t0=performance.now(), d=1300;
+    const tick=t=>{const k=Math.min(1,(t-t0)/d), e=1-Math.pow(1-k,3); el.textContent=fmt(to*e,dec)+suf; if(k<1) requestAnimationFrame(tick);};
+    requestAnimationFrame(tick);
+  });
+  setTimeout(()=>{
+    root.querySelectorAll('.bar-c i').forEach(b=>b.style.height=b.dataset.h+'%');
+    root.querySelectorAll('circle.p').forEach(c=>c.style.strokeDashoffset=314*(1-parseFloat(c.dataset.p)));
+    root.querySelectorAll('.prog i').forEach(p=>p.style.width=p.style.getPropertyValue('--w'));
+    document.querySelectorAll('.side-card .bar i').forEach(b=>b.style.width=b.dataset.w+'%');
+  }, STATIC?0:120);
+}
+
+function show(key){
+  const s=SPACES[key];
+  document.querySelectorAll('#roles button').forEach(b=>b.classList.toggle('on',b.dataset.s===key));
+  document.querySelectorAll('.space').forEach(x=>x.classList.toggle('on',x.id==='s-'+key));
+  document.getElementById('nav').innerHTML = s.nav.map(([t,items])=>`${t?`<div class="nav-t">${t}</div>`:''}<nav class="nav">${items.map(([ic,l,x])=>`<a href="#" class="${x===1?'on':''}">${svg(ICON[ic])}${l}${typeof x==='string'?`<span class="pill">${x}</span>`:''}</a>`).join('')}</nav>`).join('');
+  document.getElementById('sidecard').innerHTML = `<strong>${s.card[0]}</strong>${s.card[1]}<div class="bar"><i data-w="${s.card[2]}"></i></div><small>${s.card[2]} %</small>`;
+  document.getElementById('mename').textContent=s.name; document.getElementById('merole').textContent=s.role;
+  const av=document.getElementById('meav'); av.textContent=s.av; av.style.background=`linear-gradient(135deg,${s.grad})`;
+  animate(document.getElementById('s-'+key));
+  history.replaceState(null,'','?space='+key+(STATIC?'&static':''));
+}
+document.getElementById('roles').addEventListener('click',e=>{const b=e.target.closest('button'); if(b) show(b.dataset.s);});
+document.getElementById('nav').addEventListener('click',e=>{const a=e.target.closest('a'); if(!a) return; e.preventDefault(); document.querySelectorAll('#nav a').forEach(x=>x.classList.remove('on')); a.classList.add('on');});
+
+/* toasts */
+let tt; document.addEventListener('click',e=>{const b=e.target.closest('[data-toast]'); if(!b) return;
+  document.getElementById('toasttxt').textContent=b.dataset.toast; const t=document.getElementById('toast'); t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2600);
+  if (b.classList.contains('ok')||b.classList.contains('ko')){ const tr=b.closest('tr'); tr.style.opacity='0'; tr.style.transform='translateX(30px)'; tr.style.transition='.35s'; setTimeout(()=>tr.remove(),350);} });
+
+/* choose provider */
+document.querySelectorAll('#s-client .person .mini-btn').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('#s-client .person .mini-btn').forEach(x=>{x.classList.remove('sel');x.textContent='Choisir';});
+  btn.classList.add('sel'); btn.textContent='Choisie';
+  document.getElementById('toasttxt').textContent='Mission proposée directement à cette prestataire'; const t=document.getElementById('toast'); t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2600);
+}));
+
+/* availability */
+document.getElementById('avail').addEventListener('click',function(){this.classList.toggle('on'); document.getElementById('availtxt').textContent=this.classList.contains('on')?'Disponible maintenant':'Indisponible';});
+
+/* filters */
+document.getElementById('pf').addEventListener('click',e=>{const f=e.target.closest('.f'); if(!f) return;
+  document.querySelectorAll('#pf .f').forEach(x=>x.classList.toggle('on',x===f));
+  document.querySelectorAll('#s-provider .mi').forEach(m=>m.classList.toggle('hide', f.dataset.k!=='all' && !m.dataset.k.split(' ').includes(f.dataset.k)));});
+
+/* kanban drag & drop */
+let dragged=null;
+document.querySelectorAll('.kc').forEach(c=>{c.addEventListener('dragstart',()=>{dragged=c;c.classList.add('drag');}); c.addEventListener('dragend',()=>{c.classList.remove('drag');recount();});});
+document.querySelectorAll('[data-col]').forEach(col=>{
+  col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('over');});
+  col.addEventListener('dragleave',()=>col.classList.remove('over'));
+  col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over'); if(dragged) col.appendChild(dragged);});
+});
+function recount(){document.querySelectorAll('[data-col]').forEach(c=>c.querySelector('.n').textContent=c.querySelectorAll('.kc').length);}
+
+/* live timer + ETA */
+if (!STATIC){
+  let secs=42*60+18; setInterval(()=>{secs=Math.max(0,secs-1); const h=String(Math.floor(secs/3600)).padStart(2,'0'),m=String(Math.floor(secs%3600/60)).padStart(2,'0'),s=String(secs%60).padStart(2,'0'); document.getElementById('timer').textContent=`${h}:${m}:${s}`;},1000);
+  let eta=12; setInterval(()=>{eta=Math.max(1,eta-1); document.getElementById('eta').textContent=eta+' min';},8000);
+}
+
+show(new URLSearchParams(location.search).get('space')||'client');
+</script>
+</body>
+</html>

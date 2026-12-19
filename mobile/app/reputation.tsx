@@ -17,6 +17,7 @@ import {
   ListRow,
   Panel,
   ProgressRing,
+  ScreenIntro,
   SectionHeader,
   StatStrip,
 } from '../src/components/premium';
@@ -87,6 +88,11 @@ export default function ReputationScreen() {
       refreshing={refreshing}
       onRefresh={() => { setRefreshing(true); load(); }}
     >
+      <ScreenIntro
+        eyebrow="Revenus & confiance"
+        title="Réputation"
+        subtitle="Votre indice de confiance, calculé à partir de vos missions réelles."
+      />
       <Panel style={styles.hero}>
         <ProgressRing percent={score.overall_score} size={112} stroke={11} />
         <View style={{ flex: 1, gap: 6 }}>

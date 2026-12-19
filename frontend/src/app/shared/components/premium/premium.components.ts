@@ -85,21 +85,8 @@ export interface DonutSlice {
       </ul>
     </div>
   `,
-  styles: [`
-    .wrap { display: flex; align-items: center; gap: 18px; }
-    .chart { position: relative; flex-shrink: 0; }
-    .center {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center;
-      strong { font-size: 15px; font-weight: 800; color: #0F1117; line-height: 1.1; }
-      span { font-size: 10px; font-weight: 700; color: #6B7280; }
-    }
-    .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 0; }
-    li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
-    i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-    .lbl { flex: 1; color: #0F1117; font-weight: 600; }
-    .pct { color: #6B7280; font-weight: 700; }
-  `],
+  // Styles dans styles/premium.scss (bt-donut) : l'encapsulation se mélangeait avec bt-ring.
+
 })
 export class DonutChartComponent {
   @Input() slices: DonutSlice[] = [];

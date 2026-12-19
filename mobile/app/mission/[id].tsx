@@ -628,7 +628,7 @@ export default function MissionDetailScreen() {
         {/* Métriques */}
         <View style={styles.metrics}>
           <View style={[styles.metricBox, styles.metricHighlight]}>
-            <Text style={styles.metricLabel}>Rémunération</Text>
+            <Text style={styles.metricLabel} numberOfLines={1} adjustsFontSizeToFit>Rémunération</Text>
             <Text style={styles.metricValue}>{formatXOF(mission.budget)}</Text>
           </View>
           {mission.deadline ? (

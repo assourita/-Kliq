@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { colors, radius, shadowSoft, spacing, STAT_TINTs } from '../constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, gradients, radius, shadowHero, shadowSoft, spacing, STAT_TINTs } from '../constants/theme';
 
 function greetingPrefix() {
   const h = new Date().getHours();
@@ -44,13 +45,14 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <View style={styles.pageHeader}>
+    <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.pageHeader, shadowHero]}>
+      <View style={styles.orb} />
       <View style={{ flex: 1 }}>
         <Text style={styles.pageTitle}>{title}</Text>
         {subtitle ? <Text style={styles.pageSubtitle}>{subtitle}</Text> : null}
       </View>
-      {action}
-    </View>
+      {action ? <View style={styles.pageAction}>{action}</View> : null}
+    </LinearGradient>
   );
 }
 
@@ -213,9 +215,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.md,
     marginTop: 2,
+    borderRadius: 22,
+    padding: 18,
+    overflow: 'hidden',
   },
-  pageTitle: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
-  pageSubtitle: { fontSize: 13.5, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
+  orb: { position: 'absolute', width: 200, height: 200, borderRadius: 100, top: -90, right: -60, backgroundColor: 'rgba(59,123,255,0.30)' },
+  pageAction: { alignSelf: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
+  pageTitle: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: -0.6 },
+  pageSubtitle: { fontSize: 13.5, color: '#B8C7E6', marginTop: 4, lineHeight: 19 },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: spacing.md },
   statCard: {
     width: '47.6%',

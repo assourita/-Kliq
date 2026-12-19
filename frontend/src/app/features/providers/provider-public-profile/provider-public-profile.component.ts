@@ -215,7 +215,7 @@ const DAY_LABELS: Record<string, string> = {
       font-size: 32px; font-weight: 700;
     }
     .avatar-img { object-fit: cover; }
-    .hero h1 { margin: 0 0 8px; font-size: 28px; display: flex; align-items: center; gap: 8px; }
+    .hero h1 { margin: 0 0 8px; font-size: 28px; display: flex; align-items: center; gap: 8px; color: #fff !important; }
     .verified { color: #bbf7d0; font-size: 22px; width: 22px; height: 22px; }
     .location { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; opacity: 0.95; }
     .location mat-icon { font-size: 18px; width: 18px; height: 18px; }
@@ -311,13 +311,14 @@ export class ProviderPublicProfileComponent implements OnInit {
   profile: PublicProviderProfile | null = null;
   loading = true;
   error = '';
-  gradient = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+  gradient = 'linear-gradient(135deg, #1C3366 0%, #0A1733 60%, #050E24 100%)';
 
+  // Bandeaux bleu nuit (retour utilisateurs : moins de blanc, moins de couleurs vives).
   private readonly gradients = [
-    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+    'linear-gradient(135deg, #1C3366 0%, #0A1733 60%, #050E24 100%)',
+    'linear-gradient(135deg, #13254D 0%, #0A1733 55%, #1B3A8C 100%)',
+    'linear-gradient(135deg, #0A1733 0%, #13254D 50%, #0E4F6B 100%)',
+    'linear-gradient(135deg, #050E24 0%, #13254D 60%, #2C4FA8 100%)',
   ];
 
   constructor(

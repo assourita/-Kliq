@@ -15,6 +15,7 @@ import { SidebarService } from './core/services/sidebar.service';
   template: `
     <div
       class="shell"
+      [attr.data-space]="space"
       [class.has-sidebar]="showSidebar"
       [class.sidebar-open]="showSidebar && (sidebarService.isOpen$ | async)"
     >
@@ -123,6 +124,8 @@ export class AppComponent implements OnInit {
   /** Masqué par défaut : la landing / auth ont leur propre chrome. */
   showHeader = false;
   showSidebar = false;
+  /** Espace courant (client, provider…) : sert au thème propre à chaque espace. */
+  space: string | null = null;
 
   /**
    * Header global uniquement sur les espaces connectés (évite le double header
@@ -168,6 +171,12 @@ export class AppComponent implements OnInit {
     // Ignore fragments (#/taskers, #missions…) — ils ne doivent pas activer le chrome app.
     const withoutHash = (url || '/').split('#')[0];
     const path = (withoutHash.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+    const seg = path.split('/')[1] || '';
+    // Le profil public d'un prestataire (/providers/:id) est consulté par les clients.
+    this.space = ['client', 'provider', 'enterprise', 'admin'].includes(seg) ? seg : seg === 'providers' ? 'client' : null;
+    // Les fenêtres (dialogues) s'ouvrent hors de .shell : on reporte l'espace sur <body>.
+    if (this.space) document.body.setAttribute('data-space', this.space);
+    else document.body.removeAttribute('data-space');
     this.showHeader = this.headerRoutes.some(
       (route) => path === route || path.startsWith(route + '/')
     );

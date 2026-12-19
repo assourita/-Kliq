@@ -10,17 +10,18 @@ export const colors = {
   accentLight: '#E8EFFF',
   ink: '#0B1B3F',
   /** Fonds */
-  background: '#F7F8FA',
+  /** Fond bleu-gris (moins de blanc, retour utilisateurs) */
+  background: '#E6ECF7',
   backgroundDark: '#0B1B3F',
   surface: '#FFFFFF',
-  surfaceAlt: '#F1F5F9',
+  surfaceAlt: '#E9EFF9',
   surfaceDark: '#13254D',
   /** Texte */
   text: '#0B1B3F',
   textMuted: '#64748B',
   textOnDark: '#F9FAFB',
   textMutedOnDark: '#94A3B8',
-  border: '#E2E8F0',
+  border: '#D3DCEC',
   borderDark: '#1E3A5F',
   /** Statuts */
   danger: '#EF4444',
@@ -70,7 +71,9 @@ export const shadowStrong = {
 
 /** Dégradés navy / bleu (hero web). */
 export const gradients = {
-  hero: ['#1D3466', '#13254D', '#0B1B3F'] as const,
+  hero: ['#1C3366', '#13254D', '#050E24'] as const,
+  /** Bandeaux de page bleu nuit */
+  banner: ['#13254D', '#0A1733', '#050E24'] as const,
   heroSoft: ['#4B7CFF', '#2F6BFF'] as const,
   success: ['#34D399', '#12B76A'] as const,
   lavender: ['#EEF3FF', '#E8EFFF'] as const,

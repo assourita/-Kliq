@@ -527,10 +527,10 @@ export class ClientAssignProviderComponent implements OnInit {
   enterprisesLoaded = false;
 
   private readonly gradients = [
-    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+    'linear-gradient(135deg, #1C3366 0%, #0A1733 60%, #050E24 100%)',
+    'linear-gradient(135deg, #13254D 0%, #0A1733 55%, #1B3A8C 100%)',
+    'linear-gradient(135deg, #0A1733 0%, #13254D 50%, #0E4F6B 100%)',
+    'linear-gradient(135deg, #050E24 0%, #13254D 60%, #2C4FA8 100%)',
   ];
 
   constructor(

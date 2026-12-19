@@ -1,0 +1,282 @@
+/* ==========================================================
+   Thème « bleu nuit » — espace client (étendu ensuite aux autres espaces)
+   Objectif : moins de blanc, plus de bleu nuit, sans retirer de contenu.
+   Règles limitées aux espaces client, prestataire et entreprise (.shell[data-space]).
+   ========================================================== */
+
+$nuit-950: #050E24;
+$nuit-900: #0A1733;
+$nuit-850: #0E1D40;
+$nuit-800: #13254D;
+$nuit-700: #1C3366;
+$bleu: #3B7BFF;
+$cyan: #22D3EE;
+$fond: #E6ECF7;
+$panneau: #F5F8FD;
+$ligne: #D3DCEC;
+
+.shell[data-space='client'],
+.shell[data-space='provider'],
+.shell[data-space='enterprise'] {
+  --bt-bg: #{$fond};
+  --bt-surface-muted: #{$fond};
+  --bt-border: #{$ligne};
+  --bt-border-strong: #C3CEE3;
+  --bt-surface-sunken: #E9EFF9;
+  --bt-shadow-xs: 0 1px 2px rgba(10, 23, 51, 0.06), 0 4px 14px rgba(10, 23, 51, 0.05);
+
+  background:
+    radial-gradient(900px 420px at 100% -10%, rgba(59, 123, 255, 0.10), transparent 60%),
+    radial-gradient(700px 380px at -10% 110%, rgba(34, 211, 238, 0.08), transparent 60%),
+    $fond;
+
+  /* ---------- Menu latéral bleu nuit ---------- */
+  .sb {
+    --sb-bg: #{$nuit-900};
+    --sb-border: rgba(255, 255, 255, 0.08);
+    --sb-text: #C9D5EE;
+    --sb-muted: #7086B2;
+    --sb-hover: rgba(255, 255, 255, 0.07);
+    --sb-active-bg: rgba(59, 123, 255, 0.22);
+    --sb-active-text: #FFFFFF;
+    --sb-icon: #8EA2CC;
+    background:
+      radial-gradient(120% 50% at 0% 0%, #1A2F63 0%, transparent 60%),
+      linear-gradient(180deg, $nuit-900, $nuit-950);
+    border-right-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .sb .sb-brand { color: #fff; }
+  .sb .sb-space { background: rgba(255, 255, 255, 0.06); box-shadow: none; }
+  .sb .sb-space__icon { background: linear-gradient(135deg, $bleu, #1D4ED8); box-shadow: 0 4px 14px rgba(59, 123, 255, 0.45); }
+  .sb .sb-cta { background: linear-gradient(135deg, $bleu, #2563EB); box-shadow: 0 6px 18px rgba(59, 123, 255, 0.4); }
+  .sb .sb-search { background: rgba(255, 255, 255, 0.04); }
+  .sb .sb-group__label { text-transform: uppercase; letter-spacing: 0.1em; font-size: 10.5px; font-weight: 700; }
+  .sb .sb-item { height: 36px; border-radius: 10px; }
+  .sb .sb-item.active {
+    background: linear-gradient(90deg, rgba(59, 123, 255, 0.32), rgba(59, 123, 255, 0.06));
+    box-shadow: inset 3px 0 0 $bleu;
+  }
+  .sb .sb-item.active mat-icon { color: #9CC0FF; }
+  .sb .sb-user__avatar { background: linear-gradient(135deg, $bleu, $cyan); color: #fff; }
+
+  /* ---------- Barre du haut ---------- */
+  app-header .tb {
+    background: rgba(230, 236, 247, 0.82);
+    border-bottom-color: $ligne;
+  }
+
+  /* ---------- Bandeaux bleu nuit (salutation et en-têtes de page) ---------- */
+  .bt-greet,
+  .bt-page-head,
+  .page > .page-header,
+  .page-container > .page-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    align-items: center;
+    padding: 24px 26px;
+    border-radius: 20px;
+    color: #fff;
+    background:
+      radial-gradient(60% 140% at 100% 0%, rgba(59, 123, 255, 0.50) 0%, transparent 60%),
+      radial-gradient(40% 90% at 75% 130%, rgba(34, 211, 238, 0.22) 0%, transparent 60%),
+      linear-gradient(135deg, $nuit-800, $nuit-950);
+    box-shadow: 0 16px 40px rgba(5, 14, 36, 0.22);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: linear-gradient(90deg, transparent 20%, #000 75%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000 75%);
+    }
+
+    h1 { color: #fff !important; font-weight: 750; }
+    h1 mat-icon { color: #9CC0FF !important; }
+    p, .subtitle, .muted { color: #B8C7E6 !important; }
+
+    .mat-mdc-outlined-button, .mat-mdc-button, .mat-mdc-stroked-button {
+      color: #fff !important;
+      border-color: rgba(255, 255, 255, 0.28) !important;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .bt-eyebrow { color: #8FB2FF; }
+    a:not(.bt-btn) { color: #9CC0FF; }
+
+    .bt-btn:not(.bt-btn--primary) {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.20);
+      color: #fff;
+      box-shadow: none;
+      &:hover { background: rgba(255, 255, 255, 0.18); }
+    }
+
+    .bt-btn--primary {
+      background: linear-gradient(135deg, $bleu, #2563EB);
+      border-color: transparent;
+      box-shadow: 0 8px 22px rgba(59, 123, 255, 0.45);
+      &:hover { transform: translateY(-1px); }
+    }
+
+    .mat-mdc-form-field, input, select { color: var(--bt-ink); }
+  }
+
+  .bt-greet h1 { font-size: 26px; }
+
+  /* Pages historiques (.page-header) : legacy.scss les rend transparentes avec !important */
+  main.content .page > .page-header,
+  main.content .page-container > .page-header {
+    background:
+      radial-gradient(60% 140% at 100% 0%, rgba(59, 123, 255, 0.50) 0%, transparent 60%),
+      radial-gradient(40% 90% at 75% 130%, rgba(34, 211, 238, 0.22) 0%, transparent 60%),
+      linear-gradient(135deg, #{$nuit-800}, #{$nuit-950}) !important;
+    color: #fff !important;
+    padding: 24px 26px !important;
+    border-radius: 20px !important;
+    box-shadow: 0 16px 40px rgba(5, 14, 36, 0.22) !important;
+    &::after { display: block !important; }
+    h1 { color: #fff !important; }
+    p, .subtitle, .sub { color: #B8C7E6 !important; }
+  }
+
+  @media (max-width: 640px) {
+    main.content .page > .page-header,
+  main.content .page-container > .page-header { padding: 18px 16px !important; border-radius: 16px !important; }
+  }
+
+  /* ---------- Cartes et panneaux ---------- */
+  .bt-panel,
+  .bt-kpis {
+    background: $panneau;
+    border-color: $ligne;
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(10, 23, 51, 0.05), 0 8px 24px rgba(10, 23, 51, 0.06);
+  }
+
+  .bt-panel { transition: box-shadow 180ms ease, transform 180ms ease; }
+
+  .bt-kpi { border-color: $ligne; }
+  .bt-kpi .bt-kpi__value { color: $nuit-800; font-weight: 750; }
+  .bt-kpi .bt-kpi__label mat-icon { color: $bleu; }
+  a.bt-kpi:hover { background: #EAF0FB; }
+
+  .bt-hero {
+    border-radius: 20px;
+    background:
+      radial-gradient(520px 240px at 100% 0%, rgba(59, 123, 255, 0.45), transparent 62%),
+      radial-gradient(360px 200px at 0% 120%, rgba(34, 211, 238, 0.18), transparent 60%),
+      linear-gradient(135deg, $nuit-800, $nuit-950);
+  }
+
+  .bt-mrow:hover { background: #EAF0FB; }
+
+  .bt-section-head h2 { color: $nuit-900; font-weight: 750; }
+  .bt-section-head a { color: $bleu; }
+
+  .bt-chips button.is-active,
+  .bt-chips button[aria-selected='true'] {
+    background: $nuit-900 !important;
+    color: #fff !important;
+    border-color: $nuit-900 !important;
+  }
+
+  .bt-btn--primary {
+    background: linear-gradient(135deg, $bleu, #2563EB);
+    border-color: transparent;
+  }
+
+  .bt-btn--dark { background: $nuit-900; border-color: $nuit-900; }
+
+  .bt-empty { border-radius: 18px; }
+
+  /* Cartes Material utilisées par certaines pages */
+  .mat-mdc-card,
+  .mat-mdc-tab-body-wrapper .bt-panel {
+    background: $panneau;
+  }
+
+  /* ---------- Tablette ---------- */
+  @media (max-width: 1023px) {
+    .bt-greet,
+    .bt-page-head,
+    .page > .page-header,
+    .page-container > .page-header { padding: 20px; border-radius: 18px; }
+  }
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 640px) {
+    .bt-greet,
+    .bt-page-head,
+    .page > .page-header,
+    .page-container > .page-header {
+      padding: 18px 16px;
+      border-radius: 16px;
+      align-items: flex-start;
+
+      h1 { font-size: 21px; }
+      .bt-greet__actions,
+      .bt-page-head__actions { width: 100%; }
+      .bt-greet__actions .bt-btn,
+      .bt-page-head__actions .bt-btn { flex: 1 1 auto; }
+    }
+
+    .bt-panel, .bt-kpis { border-radius: 16px; }
+
+    /* Étapes du formulaire : numéros seuls, les libellés étaient coupés */
+    .mat-step-header .mat-step-label { display: none !important; }
+    .mat-horizontal-stepper-header { padding: 0 6px !important; }
+
+    /* Bandeau « Fonds bloqués » : libellés lisibles sur petit écran */
+    .bt-hero__stats { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .bt-hero__stat span { white-space: normal !important; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bt-panel, .bt-btn { transition: none !important; }
+  }
+}
+
+
+/* ---------- Fenêtres (dialogues) ouvertes depuis l'espace client ---------- */
+body[data-space='client'],
+body[data-space='provider'],
+body[data-space='enterprise'] {
+  .cdk-overlay-backdrop.cdk-overlay-dark-backdrop { background: rgba(5, 14, 36, 0.62); }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-surface {
+    background: #F5F8FD !important;
+    border-radius: 20px !important;
+    border: 1px solid #D3DCEC;
+    box-shadow: 0 30px 80px -20px rgba(5, 14, 36, 0.55) !important;
+    overflow: hidden;
+  }
+
+  /* Titre en bandeau bleu nuit */
+  .mat-mdc-dialog-title {
+    position: relative;
+    margin: 0 !important;
+    padding: 18px 24px 16px !important;
+    background: linear-gradient(135deg, #1C3366 0%, #0A1733 60%, #050E24 100%);
+    color: #fff !important;
+    overflow: hidden;
+    mat-icon, .mat-icon { color: #8FB2FF !important; }
+    &::before { display: none; }
+    &::after {
+      content: '';
+      position: absolute; width: 180px; height: 180px; border-radius: 50%;
+      top: -90px; right: -50px; background: rgba(59, 123, 255, 0.28);
+      pointer-events: none;
+    }
+  }
+  .mat-mdc-dialog-content { padding-top: 18px !important; }
+  .mat-mdc-dialog-actions {
+    border-top: 1px solid #D3DCEC;
+    background: #EDF2FA;
+    padding: 12px 20px !important;
+  }
+}

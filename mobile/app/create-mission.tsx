@@ -26,7 +26,7 @@ import { resolveCategoryConfig, type CategoryConfig } from '../src/constants/cat
 import { useAuth } from '../src/context/AuthContext';
 import { EnterpriseMissionsNav } from '../src/components/EnterpriseMissionsNav';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { ProgressStepper, SoftCard } from '../src/components/widgets';
+import { PageHeader, ProgressStepper, SoftCard } from '../src/components/widgets';
 import { Input, PrimaryButton, SecondaryButton } from '../src/components/buttons';
 import { ChipGroup, FieldLabel } from '../src/components/ui';
 import { DateField, TimeField } from '../src/components/datetime';
@@ -616,8 +616,7 @@ export default function CreateMissionScreen() {
     <AppLayout showBack title="Nouvelle mission">
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {isEnterprise ? <EnterpriseMissionsNav active="create" /> : null}
-        <Text style={styles.h1}>Créer une mission</Text>
-        <Text style={styles.subtitle}>Décrivez le besoin, sécurisez le paiement, publiez.</Text>
+        <PageHeader title="Créer une mission" subtitle="Décrivez le besoin, sécurisez le paiement, publiez." />
 
         <View style={styles.stepperWrap}>
           <ProgressStepper

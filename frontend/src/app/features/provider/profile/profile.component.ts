@@ -451,7 +451,7 @@ interface ProviderProfile {
       left: 0;
       right: 0;
       height: 120px;
-      background: linear-gradient(135deg, #2F6BFF 0%, #7FA6FF 100%);
+      background: linear-gradient(135deg, #1C3366 0%, #0A1733 60%, #050E24 100%);
     }
 
     .header-content {
@@ -1069,6 +1069,9 @@ interface ProviderProfile {
       .profile-container {
         padding: 1rem;
       }
+
+      /* Le nom passe sous le bandeau bleu nuit : il reprend une couleur foncée */
+      .profile-header .header-info h1 { color: #0B1A3A !important; font-size: 1.5rem; }
 
       .header-content {
         flex-direction: column;

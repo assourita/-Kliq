@@ -211,6 +211,7 @@ export interface ProviderProfileDialogData {
     .avatar-img { object-fit: cover; }
 
     .hero h2 {
+      color: #fff !important;
       margin: 0 0 6px;
       font-size: 22px;
       display: flex;

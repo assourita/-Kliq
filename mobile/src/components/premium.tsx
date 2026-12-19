@@ -22,12 +22,14 @@ export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function Greeting({ name, subtitle }: { name: string; subtitle: string }) {
   return (
-    <View style={styles.greeting}>
+    <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.greeting, shadowHero]}>
+      <View style={styles.bannerOrb} />
+      <View style={styles.bannerOrbB} />
       <Text style={styles.greetTitle}>
         Bonjour, {name || 'là'} <Text style={styles.wave}>👋</Text>
       </Text>
       <Text style={styles.greetSub}>{subtitle}</Text>
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -211,14 +213,16 @@ export function ScreenIntro({
   action?: ReactNode;
 }) {
   return (
-    <View style={styles.intro}>
+    <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.intro, shadowHero]}>
+      <View style={styles.bannerOrb} />
+      <View style={styles.bannerOrbB} />
       <View style={{ flex: 1 }}>
         {eyebrow ? <Text style={styles.introEyebrow}>{eyebrow}</Text> : null}
         <Text style={styles.introTitle}>{title}</Text>
         {subtitle ? <Text style={styles.introSub}>{subtitle}</Text> : null}
       </View>
-      {action}
-    </View>
+      {action ? <View style={styles.introAction}>{action}</View> : null}
+    </LinearGradient>
   );
 }
 
@@ -899,10 +903,12 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   pressedScale: { transform: [{ scale: 0.97 }] },
 
-  greeting: { marginBottom: spacing.md, marginTop: 2 },
-  greetTitle: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
+  greeting: { marginBottom: spacing.md, marginTop: 2, borderRadius: 22, padding: 18, overflow: 'hidden' },
+  bannerOrb: { position: 'absolute', width: 200, height: 200, borderRadius: 100, top: -90, right: -60, backgroundColor: 'rgba(59,123,255,0.30)' },
+  bannerOrbB: { position: 'absolute', width: 140, height: 140, borderRadius: 70, bottom: -80, right: 60, backgroundColor: 'rgba(34,211,238,0.14)' },
+  greetTitle: { fontSize: 23, fontWeight: '800', color: '#fff', letterSpacing: -0.6 },
   wave: { fontSize: 22 },
-  greetSub: { fontSize: 13.5, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
+  greetSub: { fontSize: 13.5, color: '#B8C7E6', marginTop: 4, lineHeight: 19 },
 
   heroShadow: { borderRadius: 26, marginBottom: spacing.md },
   hero: { borderRadius: 26, padding: 18, overflow: 'hidden' },
@@ -1023,17 +1029,21 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: spacing.md,
     marginTop: 2,
+    borderRadius: 22,
+    padding: 18,
+    overflow: 'hidden',
   },
+  introAction: { alignSelf: 'center', backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
   introEyebrow: {
-    color: colors.textMuted,
+    color: '#8FB2FF',
     fontSize: 11.5,
     fontWeight: '700',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
     marginBottom: 4,
   },
-  introTitle: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: -0.6 },
-  introSub: { fontSize: 13.5, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
+  introTitle: { fontSize: 22, fontWeight: '800', color: '#fff', letterSpacing: -0.6 },
+  introSub: { fontSize: 13.5, color: '#B8C7E6', marginTop: 4, lineHeight: 19 },
 
   sectionHead: {
     flexDirection: 'row',
@@ -1041,7 +1051,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 10,
   },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text, letterSpacing: -0.3 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.ink, letterSpacing: -0.3 },
   sectionLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sectionLinkText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
 
@@ -1052,9 +1062,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontSize: 12.5, fontWeight: '700', color: colors.textMuted },
   chipTextActive: { color: '#fff' },
 
@@ -1071,7 +1081,9 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 14.5, color: colors.text, paddingVertical: 0 },
 
   panel: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#F5F8FD',
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 22,
     padding: 14,
     marginBottom: spacing.md,

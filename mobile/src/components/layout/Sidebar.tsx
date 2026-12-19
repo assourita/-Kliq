@@ -318,7 +318,7 @@ export function Sidebar() {
                         <Ionicons
                           name={active ? (item.icon.replace('-outline', '') as IconName) : item.icon}
                           size={18}
-                          color={active ? '#fff' : colors.primary}
+                          color={active ? '#fff' : '#9CC0FF'}
                         />
                       </View>
                       <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>
@@ -335,12 +335,12 @@ export function Sidebar() {
               onPress={() => go('/help')}
               style={({ pressed }) => [styles.helpCard, pressed && { opacity: 0.8 }]}
             >
-              <Ionicons name="help-buoy" size={20} color={colors.primary} />
+              <Ionicons name="help-buoy" size={20} color="#9CC0FF" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.helpTitle}>Besoin d'aide ?</Text>
                 <Text style={styles.helpText}>Centre d'aide BlockTask</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              <Ionicons name="chevron-forward" size={16} color="#8EA2CC" />
             </Pressable>
           </ScrollView>
         </Animated.View>
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,27,63,0.48)' },
   panel: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#0A1733',
     borderTopRightRadius: 28,
     borderBottomRightRadius: 28,
     overflow: 'hidden',
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.08,
     textTransform: 'uppercase',
-    color: colors.textMuted,
+    color: '#7086B2',
   },
   navItem: {
     flexDirection: 'row',
@@ -428,19 +428,19 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     marginVertical: 1,
   },
-  navItemActive: { backgroundColor: colors.primaryLight },
+  navItemActive: { backgroundColor: 'rgba(59,123,255,0.26)' },
   navIcon: {
     width: 34,
     height: 34,
     borderRadius: 12,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   navIconActive: { backgroundColor: colors.primary },
-  navLabel: { color: colors.text, fontWeight: '600', fontSize: 14, flex: 1 },
-  navLabelActive: { color: colors.primaryDark, fontWeight: '800' },
-  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  navLabel: { color: '#C9D5EE', fontWeight: '600', fontSize: 14, flex: 1 },
+  navLabelActive: { color: '#fff', fontWeight: '800' },
+  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22D3EE' },
   helpCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -449,10 +449,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: 'rgba(59,123,255,0.16)',
     borderWidth: 1,
-    borderColor: colors.primaryLight,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-  helpTitle: { fontSize: 13.5, fontWeight: '800', color: colors.text },
-  helpText: { fontSize: 11.5, color: colors.textMuted, marginTop: 1 },
+  helpTitle: { fontSize: 13.5, fontWeight: '800', color: '#fff' },
+  helpText: { fontSize: 11.5, color: '#8EA2CC', marginTop: 1 },
 });
