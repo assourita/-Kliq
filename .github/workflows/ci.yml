@@ -10,6 +10,27 @@ jobs:
   backend:
     name: Backend (pytest)
     runs-on: ubuntu-latest
+    # Les tests utilisent PostgreSQL (config/settings.py) : sans ce service, migrate échoue.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: blocktask
+          POSTGRES_USER: blocktask_user
+          POSTGRES_PASSWORD: blocktask_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blocktask_user"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_NAME: blocktask
+      DB_USER: blocktask_user
+      DB_PASSWORD: blocktask_password
     defaults:
       run:
         working-directory: backend
