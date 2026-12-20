@@ -43,6 +43,12 @@ DISPUTE_REQUIRED_STATUSES = frozenset({
 
 
 def schedule_deposit_deadline(mission) -> None:
+    from apps.common.africa_config import is_direct_payment
+    if is_direct_payment():
+        # Pas de caution : rien à déposer, la mission peut démarrer.
+        mission.deposit_deadline = None
+        mission.deposit_paid = True
+        return
     mission.deposit_deadline = timezone.now() + timedelta(hours=DEPOSIT_GRACE_HOURS)
 
 
@@ -514,8 +520,10 @@ def complete_mission_and_payout(mission, *, changed_by=None, reason: str = '') -
 
     from apps.payments.mobile_money import MobileMoneyService, MobileMoneyError
     from apps.escrow.services import escrow_service
+    from apps.common.africa_config import is_direct_payment
 
-    payment = getattr(mission, 'payment', None)
+    direct = is_direct_payment()
+    payment = None if direct else getattr(mission, 'payment', None)
     payout = None
     payout_error = None
     if payment:
@@ -524,12 +532,13 @@ def complete_mission_and_payout(mission, *, changed_by=None, reason: str = '') -
         except MobileMoneyError as exc:
             payout_error = str(exc)
 
-    blockchain_release = escrow_service.release_payment_to_provider(mission)
+    # Paiement direct : aucun fonds en séquestre ni caution à libérer.
+    blockchain_release = None if direct else escrow_service.release_payment_to_provider(mission)
     if blockchain_release:
         payout = {**(payout or {}), **blockchain_release}
 
     # Restituer caution prestataire si encore bloquée
-    if mission.provider and mission.deposit_paid:
+    if not direct and mission.provider and mission.deposit_paid:
         escrow_service.release_provider_deposit(mission)
         mission.deposit_paid = False
         mission.save(update_fields=['deposit_paid', 'updated_at'])
@@ -544,7 +553,11 @@ def complete_mission_and_payout(mission, *, changed_by=None, reason: str = '') -
         notify_mission_event(
             mission, 'completed', mission.provider,
             'Mission validée',
-            reason or f'La mission « {mission.title} » a été validée — paiement en cours.',
+            reason or (
+                f'La mission « {mission.title} » a été validée. Le client vous paie directement.'
+                if direct else
+                f'La mission « {mission.title} » a été validée — paiement en cours.'
+            ),
         )
     create_notification(
         mission.client,

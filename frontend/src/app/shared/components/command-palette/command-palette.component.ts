@@ -7,7 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { CommandPaletteService } from '../../../core/services/command-palette.service';
-import { SPACES, SpaceRole, spaceFromUrl } from '../../../core/constants/navigation';
+import { SPACES, SpaceRole, spaceForPaymentMode, spaceFromUrl } from '../../../core/constants/navigation';
+import { MarketService } from '../../../core/services/market.service';
 
 interface PaletteEntry {
   label: string;
@@ -133,13 +134,16 @@ export class CommandPaletteComponent implements OnDestroy {
   results: PaletteEntry[] = [];
   activeIndex = 0;
   private entries: PaletteEntry[] = [];
+  private directPayment = false;
   private sub: Subscription;
 
   constructor(
     private palette: CommandPaletteService,
     private router: Router,
     private auth: AuthService,
+    private market: MarketService,
   ) {
+    this.market.isDirectPayment().subscribe((direct) => { this.directPayment = direct; });
     this.sub = this.palette.isOpen$.subscribe((open) => {
       this.open = open;
       if (open) {
@@ -207,7 +211,7 @@ export class CommandPaletteComponent implements OnDestroy {
 
   private buildEntries(): void {
     const role = (spaceFromUrl(this.router.url) || this.auth.getActiveRole()) as SpaceRole;
-    const space = SPACES[role] || SPACES.client;
+    const space = spaceForPaymentMode(SPACES[role] || SPACES.client, this.directPayment);
     const entries: PaletteEntry[] = [];
 
     if (space.primaryAction) {

@@ -12,6 +12,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { MissionService } from '../../../core/services/mission.service';
+import { MarketService } from '../../../core/services/market.service';
 import { mediaUrl } from '../../../core/utils/media-url';
 import { MissionThumbComponent } from '../../../shared/components/premium/premium.components';
 import { statusMeta } from '../../../core/utils/category-visual';
@@ -52,7 +53,8 @@ interface Mission {
         <div>
           <span class="bt-eyebrow">Missions</span>
           <h1>Mes missions</h1>
-          <p>Suivez vos missions publiées, du paiement en escrow jusqu'à la validation du travail.</p>
+          <p *ngIf="!directPayment">Suivez vos missions publiées, du paiement en escrow jusqu'à la validation du travail.</p>
+          <p *ngIf="directPayment">Suivez vos missions publiées, de la publication jusqu'à la validation du travail.</p>
         </div>
         <div class="bt-page-head__actions">
           <a class="bt-btn bt-btn--primary" routerLink="create"><mat-icon>add</mat-icon> Publier une mission</a>
@@ -160,7 +162,8 @@ interface Mission {
             <div class="bt-empty">
               <div class="bt-empty__icon"><mat-icon>work_outline</mat-icon></div>
               <strong>{{ activeFilter === 'all' ? 'Aucune mission pour le moment' : 'Aucune mission dans ce filtre' }}</strong>
-              <p>Publiez une mission : le paiement reste bloqué en escrow jusqu'à votre validation du travail.</p>
+              <p *ngIf="!directPayment">Publiez une mission : le paiement reste bloqué en escrow jusqu'à votre validation du travail.</p>
+              <p *ngIf="directPayment">Publiez une mission gratuitement : vous payez le prestataire directement, une fois le travail terminé.</p>
               <a class="bt-btn bt-btn--primary" routerLink="create"><mat-icon>add</mat-icon> Publier une mission</a>
         </div>
       </div>
@@ -269,9 +272,13 @@ export class ClientMissionsComponent implements OnInit {
     private router: Router,
     private snackBar: MatSnackBar,
     private missionService: MissionService,
+    private market: MarketService,
   ) {}
 
+  directPayment = false;
+
   ngOnInit(): void {
+    this.market.isDirectPayment().subscribe((direct) => { this.directPayment = direct; });
     this.loadMissions();
   }
 
@@ -351,7 +358,7 @@ export class ClientMissionsComponent implements OnInit {
     const labels: Record<string, string> = {
       draft: 'Brouillon',
       pending: 'En attente',
-      funded: 'Financée',
+      funded: this.directPayment ? 'Publiée' : 'Financée',
       accepted: 'Acceptée',
       in_progress: 'En cours',
       submitted: 'Preuves soumises',

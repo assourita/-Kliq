@@ -76,6 +76,16 @@ def _payments_sandbox() -> bool:
     return bool((getattr(settings, 'MOBILE_MONEY_CONFIG', {}) or {}).get('SANDBOX', True))
 
 
+def payment_mode() -> str:
+    from django.conf import settings
+    return getattr(settings, 'PAYMENT_MODE', 'escrow')
+
+
+def is_direct_payment() -> bool:
+    """True quand client et prestataire se paient entre eux (aucun flux d'argent par BlockTask)."""
+    return payment_mode() == 'direct'
+
+
 def get_market_config() -> dict:
     """Configuration marché exposée via l'API (Mali)."""
     return {
@@ -91,10 +101,12 @@ def get_market_config() -> dict:
         'mobile_money_operators': MOBILE_MONEY_OPERATORS,
         'payment_methods': ['mobile_money'],
         'blockchain_mode': 'hybrid',
-        'blockchain_enabled': _blockchain_enabled(),
-        'payments_sandbox': _payments_sandbox(),
+        'blockchain_enabled': _blockchain_enabled() and not is_direct_payment(),
+        'payments_sandbox': _payments_sandbox() and not is_direct_payment(),
         # 'jemenipay' : validation sur le téléphone, pas de code OTP à saisir dans l'app
         'payment_gateway': _payment_gateway(),
+        # 'direct' : pas de paiement par la plateforme, ni caution, ni séquestre.
+        'payment_mode': payment_mode(),
         'blockchain_note': (
             'Paiement en FCFA via Orange/Moov Money, '
             'ancrage escrow optionnel sur Sepolia (testnet).'

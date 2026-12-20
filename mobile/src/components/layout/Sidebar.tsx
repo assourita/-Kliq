@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/SidebarContext';
 import { mediaUrl } from '../../constants/config';
 import { BrandMark } from '../BrandMark';
+import { useDirectPayment } from '../../api/paymentMode';
 import { colors, gradients, spacing } from '../../constants/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -29,6 +30,8 @@ interface NavItem {
   match: string;
   icon: IconName;
   exact?: boolean;
+  /** Masqué en paiement direct (PAYMENT_MODE=direct) : paiement plateforme, caution, escrow. */
+  escrowOnly?: boolean;
 }
 
 interface NavSection {
@@ -63,7 +66,7 @@ const CLIENT_SECTIONS: NavSection[] = [
     title: 'Suivi & argent',
     items: [
       { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
-      { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
+      { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline', escrowOnly: true },
       { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
     ],
   },
@@ -113,7 +116,7 @@ const PROVIDER_SECTIONS: NavSection[] = [
       { label: 'Suivi GPS', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
       { label: 'Mes revenus', href: '/earnings', match: '/earnings', icon: 'cash-outline' },
       { label: 'Réputation', href: '/reputation', match: '/reputation', icon: 'star-outline' },
-      { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
+      { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline', escrowOnly: true },
       { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
     ],
   },
@@ -161,8 +164,8 @@ const ENTERPRISE_SECTIONS: NavSection[] = [
       { label: 'Finances', href: '/finances', match: '/finances', icon: 'wallet-outline' },
       { label: 'Salaires', href: '/payroll', match: '/payroll', icon: 'cash-outline' },
       { label: 'Analytics', href: '/analytics', match: '/analytics', icon: 'bar-chart-outline' },
-      { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline' },
-      { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline' },
+      { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline', escrowOnly: true },
+      { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline', escrowOnly: true },
       { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
     ],
   },
@@ -203,8 +206,8 @@ const ADMIN_SECTIONS: NavSection[] = [
   {
     title: 'Finance',
     items: [
-      { label: 'Cautions & registre', href: '/admin/finance', match: '/admin/finance', icon: 'receipt-outline' },
-      { label: 'Escrow & transactions', href: '/admin/escrow', match: '/admin/escrow', icon: 'wallet-outline' },
+      { label: 'Cautions & registre', href: '/admin/finance', match: '/admin/finance', icon: 'receipt-outline', escrowOnly: true },
+      { label: 'Escrow & transactions', href: '/admin/escrow', match: '/admin/escrow', icon: 'wallet-outline', escrowOnly: true },
     ],
   },
   {
@@ -240,6 +243,7 @@ export function Sidebar() {
   const { isOpen, close } = useSidebar();
   const { user, activeRole } = useAuth();
   const pathname = usePathname();
+  const directPayment = useDirectPayment();
   const translateX = useRef(new Animated.Value(-PANEL_WIDTH)).current;
   const backdrop = useRef(new Animated.Value(0)).current;
 
@@ -261,7 +265,7 @@ export function Sidebar() {
 
   if (!user) return null;
 
-  const sections =
+  const roleSections =
     activeRole === 'admin'
       ? ADMIN_SECTIONS
       : activeRole === 'provider'
@@ -269,6 +273,11 @@ export function Sidebar() {
         : activeRole === 'enterprise'
           ? ENTERPRISE_SECTIONS
           : CLIENT_SECTIONS;
+  const sections = directPayment
+    ? roleSections
+        .map((section) => ({ ...section, items: section.items.filter((item) => !item.escrowOnly) }))
+        .filter((section) => section.items.length > 0)
+    : roleSections;
 
   const isActive = (item: NavItem) => {
     if (item.exact) return pathname === item.match || (item.match === '/' && pathname === '/(tabs)');

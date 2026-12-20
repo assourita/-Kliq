@@ -67,7 +67,19 @@ def _accept_application(mission, application, changed_by):
         responded_at=timezone.now()
     )
 
+    from apps.common.africa_config import is_direct_payment
     from apps.notifications.services import notify_mission_event
+    if is_direct_payment():
+        notify_mission_event(
+            mission, 'accepted', application.provider,
+            'Candidature acceptée',
+            (
+                f'Votre candidature pour « {mission.title} » a été acceptée. '
+                f'Convenez des détails avec le client dans la messagerie, puis démarrez la mission. '
+                f'Le client vous paiera directement à la fin.'
+            )
+        )
+        return
     notify_mission_event(
         mission, 'accepted', application.provider,
         'Candidature acceptée — déposez votre caution',
@@ -770,6 +782,13 @@ class MissionViewSet(viewsets.ModelViewSet):
         """Déposer la caution mission (prestataire ou solde entreprise)."""
         mission = self.get_object()
 
+        from apps.common.africa_config import is_direct_payment
+        if is_direct_payment():
+            return Response(
+                {'message': 'Aucune caution n\'est demandée sur BlockTask.', 'deposit_paid': True},
+                status=200,
+            )
+
         from decimal import Decimal
         from apps.escrow.services import escrow_service
 
@@ -1159,6 +1178,74 @@ class MissionViewSet(viewsets.ModelViewSet):
             'auto_validation_delay_hours': mission.auto_validation_delay or DEFAULT_AUTO_VALIDATION_HOURS,
         })
     
+    @action(detail=True, methods=['post'], url_path='declare-payment')
+    def declare_payment(self, request, pk=None):
+        """Paiement direct : le client déclare avoir payé le prestataire."""
+        from apps.common.africa_config import is_direct_payment
+        from apps.notifications.services import create_notification
+        from .services import provider_side_recipients
+
+        if not is_direct_payment():
+            return Response({'error': 'Disponible uniquement en paiement direct.'}, status=400)
+        mission = self.get_object()
+        if mission.client_id != request.user.id:
+            return Response({'error': 'Seul le client peut déclarer le paiement.'}, status=403)
+        if mission.status not in (Mission.Status.SUBMITTED, Mission.Status.COMPLETED):
+            return Response({'error': 'Le paiement se déclare une fois le travail rendu.'}, status=400)
+        if mission.direct_payment_declared_at:
+            return Response(MissionDetailSerializer(mission, context={'request': request}).data)
+
+        method = (request.data.get('method') or '').strip()
+        if method not in Mission.DirectPaymentMethod.values:
+            return Response(
+                {'error': 'Moyen de paiement invalide.', 'choices': Mission.DirectPaymentMethod.values},
+                status=400,
+            )
+        mission.direct_payment_method = method
+        mission.direct_payment_declared_at = timezone.now()
+        mission.save(update_fields=['direct_payment_method', 'direct_payment_declared_at', 'updated_at'])
+        for user in provider_side_recipients(mission):
+            create_notification(
+                user, 'payment_sent',
+                'Paiement déclaré par le client',
+                f'Le client indique vous avoir payé pour « {mission.title} » '
+                f'({mission.get_direct_payment_method_display()}). Confirmez la réception.',
+                mission=mission,
+            )
+        return Response(MissionDetailSerializer(mission, context={'request': request}).data)
+
+    @action(detail=True, methods=['post'], url_path='confirm-payment-received')
+    def confirm_payment_received(self, request, pk=None):
+        """Paiement direct : le prestataire (ou l'entreprise) confirme avoir reçu le paiement."""
+        from apps.common.africa_config import is_direct_payment
+        from apps.notifications.services import create_notification
+        from .services import provider_side_recipients
+
+        if not is_direct_payment():
+            return Response({'error': 'Disponible uniquement en paiement direct.'}, status=400)
+        mission = self.get_object()
+        if all(u.id != request.user.id for u in provider_side_recipients(mission)):
+            return Response({'error': 'Seul le prestataire de la mission peut confirmer.'}, status=403)
+        if mission.status not in (Mission.Status.SUBMITTED, Mission.Status.COMPLETED):
+            return Response({'error': 'La réception se confirme une fois le travail rendu.'}, status=400)
+        if mission.direct_payment_confirmed_at:
+            return Response(MissionDetailSerializer(mission, context={'request': request}).data)
+
+        method = (request.data.get('method') or '').strip()
+        fields = ['direct_payment_confirmed_at', 'updated_at']
+        mission.direct_payment_confirmed_at = timezone.now()
+        if not mission.direct_payment_method and method in Mission.DirectPaymentMethod.values:
+            mission.direct_payment_method = method
+            fields.append('direct_payment_method')
+        mission.save(update_fields=fields)
+        create_notification(
+            mission.client, 'payment_received',
+            'Paiement confirmé',
+            f'Le prestataire confirme avoir reçu votre paiement pour « {mission.title} ».',
+            mission=mission,
+        )
+        return Response(MissionDetailSerializer(mission, context={'request': request}).data)
+
     @action(detail=True, methods=['post'])
     def validate(self, request, pk=None):
         """Valider la mission (client)"""

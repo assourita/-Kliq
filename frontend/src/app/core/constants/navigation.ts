@@ -7,6 +7,8 @@ export interface NavItem {
   exact?: boolean;
   /** Mots-clés supplémentaires pour la palette de commandes. */
   keywords?: string;
+  /** Masqué en paiement direct (PAYMENT_MODE=direct) : paiement plateforme, caution, escrow. */
+  escrowOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -57,7 +59,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
       {
         label: 'Argent',
         items: [
-          { path: '/client/payments', label: 'Paiements & escrow', icon: 'account_balance_wallet', keywords: 'remboursement transaction' },
+          { path: '/client/payments', label: 'Paiements & escrow', icon: 'account_balance_wallet', keywords: 'remboursement transaction', escrowOnly: true },
           { path: '/client/disputes', label: 'Litiges', icon: 'gavel' },
         ],
       },
@@ -97,7 +99,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
         label: 'Revenus & confiance',
         items: [
           { path: '/provider/earnings', label: 'Revenus', icon: 'payments', keywords: 'argent paiement' },
-          { path: '/provider/deposit', label: 'Caution', icon: 'shield', keywords: 'dépôt garantie' },
+          { path: '/provider/deposit', label: 'Caution', icon: 'shield', keywords: 'dépôt garantie', escrowOnly: true },
           { path: '/provider/reputation', label: 'Réputation', icon: 'workspace_premium', keywords: 'avis note' },
           { path: '/provider/disputes', label: 'Litiges', icon: 'gavel' },
         ],
@@ -157,9 +159,9 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
         label: 'Finance',
         items: [
           { path: '/enterprise/finances', label: 'Trésorerie', icon: 'account_balance', keywords: 'finances' },
-          { path: '/enterprise/payments', label: 'Paiements & escrow', icon: 'account_balance_wallet' },
+          { path: '/enterprise/payments', label: 'Paiements & escrow', icon: 'account_balance_wallet', escrowOnly: true },
           { path: '/enterprise/payroll', label: 'Rémunérations', icon: 'request_quote', keywords: 'salaires paie commissions' },
-          { path: '/enterprise/deposit', label: 'Caution', icon: 'shield' },
+          { path: '/enterprise/deposit', label: 'Caution', icon: 'shield', escrowOnly: true },
           { path: '/enterprise/disputes', label: 'Litiges', icon: 'gavel' },
         ],
       },
@@ -202,8 +204,8 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
       {
         label: 'Finance',
         items: [
-          { path: '/admin/finance', label: 'Cautions & ledger', icon: 'receipt_long', keywords: 'caution contestation commission registre' },
-          { path: '/admin/blockchain', label: 'Escrow & transactions', icon: 'account_balance_wallet', keywords: 'blockchain cautions journal' },
+          { path: '/admin/finance', label: 'Cautions & ledger', icon: 'receipt_long', keywords: 'caution contestation commission registre', escrowOnly: true },
+          { path: '/admin/blockchain', label: 'Escrow & transactions', icon: 'account_balance_wallet', keywords: 'blockchain cautions journal', escrowOnly: true },
         ],
       },
       {
@@ -241,4 +243,15 @@ export function findNavItem(role: SpaceRole, url: string): NavItem | null {
     }
   }
   return best;
+}
+
+/** Espace sans les entrées liées au paiement plateforme quand le paiement est direct. */
+export function spaceForPaymentMode(space: SpaceConfig, directPayment: boolean): SpaceConfig {
+  if (!directPayment) return space;
+  return {
+    ...space,
+    groups: space.groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => !i.escrowOnly) }))
+      .filter((g) => g.items.length > 0),
+  };
 }

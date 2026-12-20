@@ -39,6 +39,10 @@ export interface Mission {
   deposit_amount?: number;
   required_deposit?: number;
   deposit_paid?: boolean;
+  direct_payment_method?: '' | 'cash' | 'orange_money' | 'moov_money' | 'other';
+  direct_payment_declared_at?: string | null;
+  direct_payment_confirmed_at?: string | null;
+  direct_payment_status?: 'none' | 'declared' | 'confirmed';
   deposit_deadline?: string;
   deposit_tx_hash?: string;
   expiry_decision_pending?: boolean;
@@ -158,6 +162,15 @@ export interface MissionStats {
   reputation_level?: string;
 }
 
+export type DirectPaymentMethod = 'cash' | 'orange_money' | 'moov_money' | 'other';
+
+export const DIRECT_PAYMENT_METHODS: { value: DirectPaymentMethod; label: string }[] = [
+  { value: 'cash', label: 'Espèces' },
+  { value: 'orange_money', label: 'Orange Money' },
+  { value: 'moov_money', label: 'Moov Money' },
+  { value: 'other', label: 'Autre' },
+];
+
 @Injectable({ providedIn: 'root' })
 export class MissionService {
   private apiUrl = `${environment.apiUrl}/missions`;
@@ -268,6 +281,17 @@ export class MissionService {
 
   validateMission(id: string): Observable<unknown> {
     return this.http.post(`${this.apiUrl}/${id}/validate/`, {}, { headers: this.headers() });
+  }
+
+  /** Paiement direct : le client déclare avoir payé le prestataire. */
+  declareDirectPayment(id: string, method: DirectPaymentMethod): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${id}/declare-payment/`, { method }, { headers: this.headers() });
+  }
+
+  /** Paiement direct : le prestataire (ou l'entreprise) confirme avoir reçu le paiement. */
+  confirmDirectPaymentReceived(id: string, method?: DirectPaymentMethod): Observable<any> {
+    const body = method ? { method } : {};
+    return this.http.post(`${this.apiUrl}/${id}/confirm-payment-received/`, body, { headers: this.headers() });
   }
 
   cancelMission(id: string, reason?: string): Observable<unknown> {

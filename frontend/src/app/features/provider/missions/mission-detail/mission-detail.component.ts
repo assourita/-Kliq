@@ -16,6 +16,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { lastValueFrom } from 'rxjs';
 import { MissionService, Mission } from '../../../../core/services/mission.service';
+import { MarketService } from '../../../../core/services/market.service';
 import { MissionThumbComponent } from '../../../../shared/components/premium/premium.components';
 import { EnterpriseService, EnterpriseEmployee, EnterpriseTeam } from '../../../../core/services/enterprise.service';
 import { ProofService } from '../../../../core/services/proof.service';
@@ -123,7 +124,7 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
           </div>
         </div>
 
-        <div class="escrow-main">
+        <div class="escrow-main" *ngIf="!directPayment">
           <bt-escrow-flow
             [status]="mission.status"
             [amount]="mission.final_price ?? mission.budget"
@@ -516,10 +517,19 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
                     <button mat-raised-button color="warn" class="full-width" *ngIf="!mission.deposit_paid" (click)="payDeposit()" [disabled]="actionLoading">
                       <mat-icon>security</mat-icon> Déposer la caution et démarrer
                     </button>
-                    <div class="success-banner" *ngIf="mission.deposit_paid">
+                    <div class="success-banner" *ngIf="mission.deposit_paid && !directPayment">
                       <mat-icon>check_circle</mat-icon>
                       Caution déposée — la mission démarre automatiquement.
                     </div>
+                    <ng-container *ngIf="directPayment">
+                      <div class="info-banner">
+                        <mat-icon>handshake</mat-icon>
+                        Convenez des détails avec le client, puis démarrez. Le client vous paie directement à la fin.
+                      </div>
+                      <button mat-raised-button color="primary" class="full-width" (click)="startMission()" [disabled]="actionLoading">
+                        <mat-icon>play_arrow</mat-icon> Démarrer la mission
+                      </button>
+                    </ng-container>
                   </ng-container>
                 </ng-container>
 
@@ -535,14 +545,36 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
                 <!-- Submitted -->
                 <div class="info-banner" *ngIf="mission.status === 'submitted'">
                   <mat-icon>hourglass_empty</mat-icon>
-                  En attente de validation client (paiement auto sous 48h si aucune action)
+                  {{ directPayment ? 'En attente de validation du client' : 'En attente de validation client (paiement auto sous 48h si aucune action)' }}
                 </div>
 
                 <!-- Completed -->
-                <div class="success-banner" *ngIf="mission.status === 'completed'">
+                <div class="success-banner" *ngIf="mission.status === 'completed' && !directPayment">
                   <mat-icon>check_circle</mat-icon>
                   Mission terminée — paiement libéré
                 </div>
+
+                <!-- Paiement direct : confirmation de réception -->
+                <ng-container *ngIf="directPayment && ['submitted', 'completed'].includes(mission.status)">
+                  <ng-container [ngSwitch]="mission.direct_payment_status || 'none'">
+                    <ng-container *ngSwitchCase="'confirmed'">
+                      <div class="success-banner">
+                        <mat-icon>verified</mat-icon>
+                        Paiement reçu et confirmé.
+                      </div>
+                    </ng-container>
+                    <ng-container *ngSwitchDefault>
+                      <div class="info-banner" *ngIf="mission.direct_payment_status === 'declared'">
+                        <mat-icon>payments</mat-icon>
+                        Le client indique vous avoir payé. Confirmez quand vous avez reçu l’argent.
+                      </div>
+                      <button mat-raised-button color="primary" class="full-width"
+                        (click)="confirmDirectPayment()" [disabled]="actionLoading">
+                        <mat-icon>check</mat-icon> J’ai reçu le paiement
+                      </button>
+                    </ng-container>
+                  </ng-container>
+                </ng-container>
               </mat-card-content>
             </mat-card>
 
@@ -1080,9 +1112,14 @@ export class ProviderMissionDetailComponent implements OnInit {
     private paymentMethodFlow: PaymentMethodFlowService,
     private dialog: MatDialog,
     private offersService: OffersService,
+    private market: MarketService,
   ) {}
 
+  /** PAYMENT_MODE=direct : ni escrow ni caution, le client paie en direct. */
+  directPayment = false;
+
   ngOnInit(): void {
+    this.market.isDirectPayment().subscribe((direct) => { this.directPayment = direct; });
     this.missionId = this.route.snapshot.paramMap.get('id') || '';
     if (this.enterpriseReceived) {
       this.enterpriseService.getEmployees().subscribe({
@@ -1639,6 +1676,21 @@ export class ProviderMissionDetailComponent implements OnInit {
       error: (e) => {
         this.actionLoading = false;
         this.snackBar.open(e.error?.detail || 'Erreur assignation', 'Fermer', { duration: 5000 });
+      },
+    });
+  }
+
+  confirmDirectPayment(): void {
+    this.actionLoading = true;
+    this.missionService.confirmDirectPaymentReceived(this.missionId).subscribe({
+      next: (m) => {
+        this.actionLoading = false;
+        if (this.mission) Object.assign(this.mission, m);
+        this.snackBar.open('Paiement confirmé. Merci !', 'Fermer', { duration: 3000 });
+      },
+      error: (e) => {
+        this.actionLoading = false;
+        this.snackBar.open(e.error?.error || 'Confirmation impossible', 'Fermer', { duration: 4000 });
       },
     });
   }

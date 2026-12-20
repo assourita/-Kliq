@@ -51,6 +51,10 @@ export interface Mission {
   required_deposit?: number;
   deposit_amount?: number;
   deposit_paid?: boolean;
+  direct_payment_method?: '' | 'cash' | 'orange_money' | 'moov_money' | 'other';
+  direct_payment_declared_at?: string | null;
+  direct_payment_confirmed_at?: string | null;
+  direct_payment_status?: 'none' | 'declared' | 'confirmed';
   deposit_deadline?: string;
   expiry_decision_pending?: boolean;
   expiry_decision_due_at?: string;

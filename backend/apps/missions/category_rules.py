@@ -1023,7 +1023,11 @@ def get_custom_field_details(mission) -> list[dict[str, Any]]:
 
 def calculate_category_deposit(mission, provider=None) -> Decimal:
     """Calcule la caution selon catégorie, budget et valeur marchandise."""
+    from apps.common.africa_config import is_direct_payment
     from .requirements import parse_mission_requirements
+
+    if is_direct_payment():
+        return Decimal('0')
 
     rule = get_category_rule(mission.category)
     if not rule.requires_deposit or rule.deposit_mode == 'none':

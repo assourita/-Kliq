@@ -164,6 +164,10 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class MissionListSerializer(serializers.ModelSerializer):
     """Serializer pour la liste des missions (aperçu)"""
+    direct_payment_method = serializers.CharField(read_only=True)
+    direct_payment_declared_at = serializers.DateTimeField(read_only=True)
+    direct_payment_confirmed_at = serializers.DateTimeField(read_only=True)
+    direct_payment_status = serializers.CharField(read_only=True)
     client = UserBasicSerializer(read_only=True)
     provider = UserBasicSerializer(read_only=True)
     category_name = serializers.SerializerMethodField()
@@ -188,6 +192,7 @@ class MissionListSerializer(serializers.ModelSerializer):
             'client', 'provider', 'status', 'status_before_dispute', 'priority', 'listing_mode',
             'pricing_mode', 'source_service', 'provider_booking_confirmed',
             'budget', 'final_price', 'deposit_amount', 'required_deposit', 'deposit_paid', 'deposit_deadline', 'currency',
+            'direct_payment_method', 'direct_payment_declared_at', 'direct_payment_confirmed_at', 'direct_payment_status',
             'deposit_required', 'requirement_labels', 'requirements',
             'expiry_decision_pending', 'expiry_decision_due_at',
             'late_notified_at', 'cancel_request_status', 'cancel_requested_at',
@@ -297,6 +302,10 @@ class MissionListSerializer(serializers.ModelSerializer):
 
 class MissionDetailSerializer(serializers.ModelSerializer):
     """Serializer détaillé pour une mission"""
+    direct_payment_method = serializers.CharField(read_only=True)
+    direct_payment_declared_at = serializers.DateTimeField(read_only=True)
+    direct_payment_confirmed_at = serializers.DateTimeField(read_only=True)
+    direct_payment_status = serializers.CharField(read_only=True)
     client = UserBasicSerializer(read_only=True)
     provider = UserBasicSerializer(read_only=True)
     category = CategorySerializer(read_only=True)
@@ -339,6 +348,7 @@ class MissionDetailSerializer(serializers.ModelSerializer):
             'delivery_address', 'delivery_latitude', 'delivery_longitude',
             'budget', 'final_price', 'currency',
             'required_deposit', 'deposit_amount', 'deposit_paid', 'deposit_tx_hash', 'deposit_deadline',
+            'direct_payment_method', 'direct_payment_declared_at', 'direct_payment_confirmed_at', 'direct_payment_status',
             'deposit_policy', 'category_rule',
             'expiry_decision_pending', 'expiry_decision_due_at',
             'late_notified_at', 'cancel_request_status', 'cancel_requested_at',
@@ -828,6 +838,18 @@ class MissionCreateSerializer(serializers.ModelSerializer):
         requirements_dict = validated_data.pop('_requirements_dict', None)
         validated_data.pop('custom_data', None)  # Remove custom_data as it's merged into requirements
 
+        from apps.common.africa_config import is_direct_payment
+        if is_direct_payment():
+            # Paiement direct : la mission est publiée immédiatement, sans paiement ni caution.
+            validated_data['status'] = Mission.Status.FUNDED
+            mission = super().create(validated_data)
+            _publish_direct_mission(
+                mission, request.user,
+                preferred_provider_id=preferred_provider_id,
+                preferred_enterprise_id=preferred_enterprise_id,
+            )
+            return mission
+
         mission = super().create(validated_data)
 
         from .category_rules import calculate_category_deposit, get_category_rule, get_purchase_advance_amount
@@ -881,6 +903,43 @@ class MissionCreateSerializer(serializers.ModelSerializer):
             print(f"Error creating payment: {e}")
 
         return mission
+
+
+def _publish_direct_mission(mission, client, *, preferred_provider_id=None, preferred_enterprise_id=None):
+    """Publie une mission en mode paiement direct (équivalent de la confirmation de paiement)."""
+    import logging
+    from .models import MissionStatusHistory
+
+    logger = logging.getLogger(__name__)
+    MissionStatusHistory.objects.create(
+        mission=mission,
+        old_status=Mission.Status.PENDING,
+        new_status=Mission.Status.FUNDED,
+        changed_by=client,
+        reason='Mission publiée (paiement direct entre client et prestataire)',
+    )
+    if preferred_provider_id or preferred_enterprise_id:
+        try:
+            from .services import solicit_preferred_target
+            solicit_preferred_target(
+                mission,
+                provider_id=str(preferred_provider_id) if preferred_provider_id else None,
+                enterprise_id=(
+                    str(preferred_enterprise_id)
+                    if preferred_enterprise_id and not preferred_provider_id else None
+                ),
+            )
+        except Exception:
+            logger.exception('Attribution directe impossible (mission %s)', mission.pk)
+    try:
+        from apps.notifications.services import notify_mission_event
+        notify_mission_event(
+            mission, 'accepted', client,
+            'Mission publiée',
+            f'Votre mission « {mission.title} » est publiée. Vous paierez le prestataire directement à la fin.',
+        )
+    except Exception:
+        logger.exception('Notification de publication impossible (mission %s)', mission.pk)
 
 
 class MissionApplicationSerializer(serializers.ModelSerializer):

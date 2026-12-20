@@ -9,9 +9,16 @@ import {
   expireMissionDecision,
   getMission,
   respondCancelRequest,
+  startMission,
   submitProof,
   validateMission,
 } from '../../src/api/missions';
+import {
+  DIRECT_PAYMENT_METHODS,
+  confirmDirectPaymentReceived,
+  declareDirectPayment,
+  useDirectPayment,
+} from '../../src/api/paymentMode';
 import { submitOffer } from '../../src/api/offers';
 import { createAssignment } from '../../src/api/enterprise';
 import { AssignEmployeeModal } from '../../src/components/AssignEmployeeModal';
@@ -137,6 +144,8 @@ export default function MissionDetailScreen() {
   const [mission, setMission] = useState<Mission | null>(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
+  // PAYMENT_MODE=direct : ni escrow ni caution, le client paie le prestataire en direct.
+  const directPayment = useDirectPayment();
   const [gpsSending, setGpsSending] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [otp, setOtp] = useState('1234');
@@ -788,7 +797,7 @@ export default function MissionDetailScreen() {
         ) : null}
 
         {/* Sécurisation (escrow + blockchain) */}
-        <Card>
+        {directPayment ? null : <Card>
           <Text style={styles.section}>Sécurisation</Text>
           <View style={styles.secRow}>
             <Text style={styles.secLabel}>Escrow</Text>
@@ -806,7 +815,7 @@ export default function MissionDetailScreen() {
               <Text style={styles.secHash} numberOfLines={1}>{mission.escrow_tx_hash}</Text>
             </View>
           ) : null}
-        </Card>
+        </Card>}
 
         {/* En attente / candidatures (client, mission financée non attribuée) */}
         {isClient && !mission.provider && mission.status === 'funded' ? (
@@ -1175,11 +1184,62 @@ export default function MissionDetailScreen() {
 
         {isClient && mission.status === 'submitted' && (
           <PrimaryButton
-            label="Valider et libérer le paiement"
+            label={directPayment ? 'Valider le travail' : 'Valider et libérer le paiement'}
             loading={acting}
-            onPress={() => runAction('Mission validée — paiement libéré', () => validateMission(mission.id))}
+            onPress={() => runAction(
+              directPayment ? 'Travail validé. Payez maintenant le prestataire.' : 'Mission validée — paiement libéré',
+              () => validateMission(mission.id),
+            )}
           />
         )}
+
+        {directPayment && mission.provider && ['submitted', 'completed'].includes(mission.status) && (isClient || isProvider || isEnterpriseReceived) ? (
+          <Card>
+            <Text style={styles.section}>Paiement direct</Text>
+            {mission.direct_payment_status === 'confirmed' ? (
+              <Text style={styles.secValue}>Paiement confirmé par le prestataire.</Text>
+            ) : isClient ? (
+              mission.direct_payment_status === 'declared' ? (
+                <Text style={styles.secValue}>Paiement déclaré. En attente de la confirmation du prestataire.</Text>
+              ) : (
+                <>
+                  <Text style={styles.secLabel}>Payez le prestataire directement, puis indiquez comment :</Text>
+                  {DIRECT_PAYMENT_METHODS.map((m) => (
+                    <SecondaryButton
+                      key={m.value}
+                      label={`J'ai payé : ${m.label}`}
+                      onPress={() => runAction('Paiement déclaré. Le prestataire va le confirmer.', () => declareDirectPayment(mission.id, m.value))}
+                    />
+                  ))}
+                </>
+              )
+            ) : (
+              <>
+                {mission.direct_payment_status === 'declared' ? (
+                  <Text style={styles.secLabel}>Le client indique vous avoir payé. Confirmez quand vous avez reçu l'argent.</Text>
+                ) : null}
+                <PrimaryButton
+                  label="J'ai reçu le paiement"
+                  loading={acting}
+                  onPress={() => runAction('Paiement confirmé. Merci !', () => confirmDirectPaymentReceived(mission.id))}
+                />
+              </>
+            )}
+          </Card>
+        ) : null}
+
+        {directPayment && isProvider && mission.status === 'accepted' && !isEnterpriseReceived ? (
+          <Card>
+            <Text style={styles.secLabel}>
+              Convenez des détails avec le client, puis démarrez. Le client vous paie directement à la fin.
+            </Text>
+            <PrimaryButton
+              label="Démarrer la mission"
+              loading={acting}
+              onPress={() => runAction('Mission démarrée', () => startMission(mission.id))}
+            />
+          </Card>
+        ) : null}
 
         {isClient && canRate && (
           <PrimaryButton label="Noter le prestataire" onPress={openRating} />
@@ -1191,7 +1251,9 @@ export default function MissionDetailScreen() {
             onPress={() =>
               Alert.alert(
                 'Abandonner ?',
-                'Les fonds seront remboursés au client et votre caution sera confisquée.',
+                directPayment
+                  ? 'La mission sera annulée et cela comptera dans votre réputation.'
+                  : 'Les fonds seront remboursés au client et votre caution sera confisquée.',
                 [
                   { text: 'Non', style: 'cancel' },
                   {

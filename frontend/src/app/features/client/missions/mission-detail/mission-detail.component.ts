@@ -14,7 +14,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MissionService, Mission } from '../../../../core/services/mission.service';
+import { MissionService, Mission, DIRECT_PAYMENT_METHODS, DirectPaymentMethod } from '../../../../core/services/mission.service';
+import { MatSelectModule } from '@angular/material/select';
 import { MissionThumbComponent } from '../../../../shared/components/premium/premium.components';
 import { EscrowFlowComponent } from '../../../../shared/components/escrow-flow/escrow-flow.component';
 import { MissionMediaComponent } from '../../../../shared/components/mission-media/mission-media.component';
@@ -37,7 +38,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
     EscrowFlowComponent,
     MissionMediaComponent,
     CommonModule, RouterModule, FormsModule,
-    MatCardModule, MatButtonModule, MatIconModule, MatChipsModule,
+    MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatSelectModule,
     MatProgressBarModule, MatSnackBarModule, MatFormFieldModule, MatInputModule,
     MatDialogModule, MatProgressSpinnerModule,
     MissionApplicationsComponent, ChatComponent, GpsTrackingComponent,
@@ -78,7 +79,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
               <span class="md-kpi__label">Budget</span>
               <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency | cur }}</small></strong>
             </div>
-            <div class="md-kpi" *ngIf="mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit">
+            <div class="md-kpi" *ngIf="!directPayment && (mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit)">
               <span class="md-kpi__label">Caution</span>
               <strong>{{ (mission.deposit_amount || mission.required_deposit || mission.deposit_policy?.required_deposit) | number:'1.0-0' }} <small>{{ mission.currency | cur }}</small></strong>
             </div>
@@ -114,7 +115,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
           </div>
         </div>
 
-        <bt-escrow-flow
+        <bt-escrow-flow *ngIf="!directPayment"
           class="escrow-main"
           [status]="mission.status"
           [amount]="mission.final_price ?? mission.budget"
@@ -407,15 +408,18 @@ import { mediaUrl } from '../../../../core/utils/media-url';
             <mat-card class="section-card decision-card" *ngIf="mission.status === 'submitted'" id="decision-section">
               <mat-card-header>
                 <mat-card-title><mat-icon>gavel</mat-icon> Décision client</mat-card-title>
-                <mat-card-subtitle>
+                <mat-card-subtitle *ngIf="!directPayment">
                   Valider libère le paiement au prestataire. Si quelque chose ne va pas, demandez d’abord une correction ; le litige bloque le paiement jusqu’à résolution.
+                </mat-card-subtitle>
+                <mat-card-subtitle *ngIf="directPayment">
+                  Validez si le travail est conforme, puis payez le prestataire directement. Si quelque chose ne va pas, demandez d’abord une correction, ou signalez le problème.
                 </mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="decision-actions">
                 <button mat-raised-button color="primary" class="decision-btn"
                   (click)="validateMission()" [disabled]="validating || !proofs.length">
                   <mat-icon>check_circle</mat-icon>
-                  {{ validating ? 'Validation…' : 'Valider et libérer le paiement' }}
+                  {{ validating ? 'Validation…' : (directPayment ? 'Valider le travail' : 'Valider et libérer le paiement') }}
                 </button>
                 <button mat-stroked-button class="decision-btn" (click)="requestRevision()" [disabled]="validating">
                   <mat-icon>edit_note</mat-icon>
@@ -432,8 +436,9 @@ import { mediaUrl } from '../../../../core/utils/media-url';
               <mat-card-content>
                 <mat-icon>pause_circle</mat-icon>
                 <div>
-                  <strong>Litige en cours — paiement bloqué</strong>
-                  <p>Les fonds restent en escrow jusqu’à la résolution du litige par l’administration.</p>
+                  <strong>{{ directPayment ? 'Signalement en cours' : 'Litige en cours — paiement bloqué' }}</strong>
+                  <p *ngIf="!directPayment">Les fonds restent en escrow jusqu’à la résolution du litige par l’administration.</p>
+                  <p *ngIf="directPayment">L’administration examine le dossier avec les deux parties.</p>
                   <a mat-button color="primary" [routerLink]="['/client/disputes']" [queryParams]="{ mission: missionId }">
                     Suivre le litige
                   </a>
@@ -485,7 +490,27 @@ import { mediaUrl } from '../../../../core/utils/media-url';
                 <mat-card-subtitle>Gérez cette mission</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="action-list">
-                <mat-card class="payment-inline" *ngIf="mission.status === 'pending' && mission.payment_id">
+                <mat-card class="payment-inline" *ngIf="directPayment && mission.provider && ['submitted', 'completed'].includes(mission.status)">
+                  <ng-container [ngSwitch]="mission.direct_payment_status || 'none'">
+                    <ng-container *ngSwitchCase="'none'">
+                      <p><mat-icon>handshake</mat-icon> Payez le prestataire directement, puis indiquez-le ici.</p>
+                      <mat-form-field appearance="outline" class="full-width">
+                        <mat-label>Moyen de paiement</mat-label>
+                        <mat-select [(ngModel)]="directPaymentMethod">
+                          <mat-option *ngFor="let m of directPaymentMethods" [value]="m.value">{{ m.label }}</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                      <button mat-raised-button color="primary" class="full-width"
+                        (click)="declareDirectPayment()" [disabled]="declaringPayment">
+                        <mat-icon>check</mat-icon> J’ai payé le prestataire
+                      </button>
+                    </ng-container>
+                    <p *ngSwitchCase="'declared'"><mat-icon>hourglass_top</mat-icon> Paiement déclaré. En attente de la confirmation du prestataire.</p>
+                    <p *ngSwitchCase="'confirmed'"><mat-icon>verified</mat-icon> Paiement confirmé par le prestataire.</p>
+                  </ng-container>
+                </mat-card>
+
+                <mat-card class="payment-inline" *ngIf="!directPayment && mission.status === 'pending' && mission.payment_id">
                   <p><mat-icon>payments</mat-icon> Paiement Mobile Money requis</p>
                   <mat-form-field appearance="outline" class="full-width" *ngIf="!phoneValidation">
                     <mat-label>Code OTP</mat-label>
@@ -520,7 +545,7 @@ import { mediaUrl } from '../../../../core/utils/media-url';
                     <mat-icon>photo_camera</mat-icon>
                     Voir preuves et décider
                   </button>
-                  <p class="side-decision-note">
+                  <p class="side-decision-note" *ngIf="!directPayment">
                     Validez pour payer le prestataire, ou ouvrez un litige pour bloquer le paiement.
                   </p>
                 </div>
@@ -1009,6 +1034,11 @@ export class MissionDetailComponent implements OnInit {
   loading = true;
   missionId = '';
   paymentOtp = '1234';
+  /** PAYMENT_MODE=direct : ni escrow ni caution, le client paie le prestataire en direct. */
+  directPayment = false;
+  readonly directPaymentMethods = DIRECT_PAYMENT_METHODS;
+  directPaymentMethod: DirectPaymentMethod = 'cash';
+  declaringPayment = false;
   phoneValidation = false;
   paymentWaiting = false;
   checkoutUrl = '';
@@ -1035,7 +1065,11 @@ export class MissionDetailComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.market.loadConfig().subscribe((cfg) => { this.phoneValidation = cfg.payment_gateway === 'jemenipay'; });
+    this.market.loadConfig().subscribe((cfg) => {
+      this.phoneValidation = cfg.payment_gateway === 'jemenipay';
+      this.directPayment = cfg.payment_mode === 'direct';
+      if (this.mission) this.buildTimeline();
+    });
     this.missionId = this.route.snapshot.paramMap.get('id') || '';
     this.loadMission();
   }
@@ -1127,7 +1161,9 @@ export class MissionDetailComponent implements OnInit {
   }
 
   private buildTimeline(): void {
-    const order = ['pending', 'funded', 'accepted', 'in_progress', 'submitted', 'completed'];
+    const order = this.directPayment
+      ? ['funded', 'accepted', 'in_progress', 'submitted', 'completed']
+      : ['pending', 'funded', 'accepted', 'in_progress', 'submitted', 'completed'];
     const labels: Record<string, string> = {
       pending: 'Paiement', funded: 'Publiée', accepted: 'Acceptée',
       in_progress: 'En cours', submitted: 'Validation', completed: 'Terminée',
@@ -1269,7 +1305,8 @@ export class MissionDetailComponent implements OnInit {
 
   getStatusLabel(status: string | undefined): string {
     const labels: Record<string, string> = {
-      pending: 'En attente paiement', funded: 'Financée', accepted: 'Acceptée',
+      pending: this.directPayment ? 'En attente' : 'En attente paiement',
+      funded: this.directPayment ? 'Publiée' : 'Financée', accepted: 'Acceptée',
       in_progress: 'En cours', submitted: 'Preuves soumises', completed: 'Terminée', cancelled: 'Annulée',
       disputed: 'En litige', expired: 'Expirée',
     };
@@ -1469,6 +1506,22 @@ export class MissionDetailComponent implements OnInit {
       error: (e) => {
         this.validating = false;
         this.snackBar.open(e?.error?.error || 'Demande impossible', 'Fermer', { duration: 4500 });
+      },
+    });
+  }
+
+  declareDirectPayment(): void {
+    if (!this.mission || this.declaringPayment) return;
+    this.declaringPayment = true;
+    this.missionService.declareDirectPayment(this.missionId, this.directPaymentMethod).subscribe({
+      next: (m) => {
+        this.declaringPayment = false;
+        if (this.mission) Object.assign(this.mission, m);
+        this.snackBar.open('Paiement déclaré. Le prestataire va le confirmer.', 'Fermer', { duration: 3500 });
+      },
+      error: (err) => {
+        this.declaringPayment = false;
+        this.snackBar.open(err.error?.error || 'Déclaration impossible', 'Fermer', { duration: 4000 });
       },
     });
   }

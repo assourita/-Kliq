@@ -293,6 +293,7 @@ def deactivate_employee(employee):
 
 def accept_enterprise_as_provider(mission, enterprise, changed_by, *, reason=''):
     """L'entreprise devient prestataire contractuelle ; caution sur solde entreprise."""
+    from apps.common.africa_config import is_direct_payment
     from apps.missions.category_rules import calculate_category_deposit
 
     mission.assigned_enterprise = enterprise
@@ -320,11 +321,19 @@ def accept_enterprise_as_provider(mission, enterprise, changed_by, *, reason='')
         mission,
         'accepted',
         enterprise.user,
-        'Mission acceptée — déposez la caution entreprise',
-        (
-            f'Votre entreprise est retenue pour « {mission.title} ». '
-            f'Déposez {mission.required_deposit} {mission.currency} depuis le solde '
-            f'entreprise, puis assignez un employé.'
+        *(
+            (
+                'Mission acceptée',
+                f'Votre entreprise est retenue pour « {mission.title} ». Assignez un employé. '
+                f'Le client vous paiera directement à la fin de la mission.',
+            ) if is_direct_payment() else (
+                'Mission acceptée — déposez la caution entreprise',
+                (
+                    f'Votre entreprise est retenue pour « {mission.title} ». '
+                    f'Déposez {mission.required_deposit} {mission.currency} depuis le solde '
+                    f'entreprise, puis assignez un employé.'
+                ),
+            )
         ),
     )
 

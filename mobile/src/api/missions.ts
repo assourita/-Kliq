@@ -91,11 +91,12 @@ export async function createMission(payload: CreateMissionPayload): Promise<Miss
 }
 
 export interface CreateMissionWithPaymentPayload extends CreateMissionPayload {
-  payment_method: string;
-  phone_number: string;
-  operator: string;
-  escrow_amount: number;
-  platform_fee: number;
+  // Absents en paiement direct (PAYMENT_MODE=direct) : aucun paiement à la création.
+  payment_method?: string;
+  phone_number?: string;
+  operator?: string;
+  escrow_amount?: number;
+  platform_fee?: number;
   country_code?: string;
   pickup_contact_name?: string;
   pickup_contact_phone?: string;

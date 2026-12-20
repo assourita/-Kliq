@@ -273,6 +273,24 @@ class Mission(models.Model):
     mission_contract_id = models.PositiveIntegerField(blank=True, null=True)
     blockchain_status = models.CharField(max_length=20, default='pending')
     
+    # Paiement direct (PAYMENT_MODE=direct) : client et prestataire se paient entre eux.
+    # La plateforme ne fait qu'enregistrer leurs déclarations.
+    class DirectPaymentMethod(models.TextChoices):
+        CASH = 'cash', 'Espèces'
+        ORANGE_MONEY = 'orange_money', 'Orange Money'
+        MOOV_MONEY = 'moov_money', 'Moov Money'
+        OTHER = 'other', 'Autre'
+
+    direct_payment_method = models.CharField(
+        max_length=20, choices=DirectPaymentMethod.choices, blank=True, default='',
+    )
+    direct_payment_declared_at = models.DateTimeField(
+        blank=True, null=True, help_text='Le client déclare avoir payé le prestataire',
+    )
+    direct_payment_confirmed_at = models.DateTimeField(
+        blank=True, null=True, help_text='Le prestataire confirme avoir reçu le paiement',
+    )
+
     # Métadonnées
     views_count = models.PositiveIntegerField(default=0)
     applications_count = models.PositiveIntegerField(default=0)
@@ -292,6 +310,35 @@ class Mission(models.Model):
     
     def __str__(self):
         return f"#{str(self.id)[:8]} - {self.title[:50]}"
+
+    def save(self, *args, **kwargs):
+        # En paiement direct, aucune caution n'est exigée : dès qu'un prestataire ou une
+        # entreprise est retenu, la mission est considérée « prête à démarrer ».
+        from apps.common.africa_config import is_direct_payment
+        if is_direct_payment() and (self.provider_id or self.assigned_enterprise_id):
+            changed = []
+            if not self.deposit_paid:
+                self.deposit_paid = True
+                changed.append('deposit_paid')
+            if self.required_deposit:
+                self.required_deposit = 0
+                self.deposit_amount = 0
+                changed += ['required_deposit', 'deposit_amount']
+            if self.deposit_deadline is not None:
+                self.deposit_deadline = None
+                changed.append('deposit_deadline')
+            update_fields = kwargs.get('update_fields')
+            if update_fields is not None and changed:
+                kwargs['update_fields'] = list(set(update_fields) | set(changed))
+        super().save(*args, **kwargs)
+
+    @property
+    def direct_payment_status(self) -> str:
+        if self.direct_payment_confirmed_at:
+            return 'confirmed'
+        if self.direct_payment_declared_at:
+            return 'declared'
+        return 'none'
     
     @property
     def is_active(self):

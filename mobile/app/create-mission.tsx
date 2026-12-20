@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { createMissionWithPayment, uploadMissionMedia } from '../src/api/missions';
 import { confirmAndWait, getPaymentGateway } from '../src/api/payments';
+import { useDirectPayment } from '../src/api/paymentMode';
 import {
   getCategories,
   getDepositPreview,
@@ -140,6 +141,9 @@ export default function CreateMissionScreen() {
   const { activeRole } = useAuth();
   const isEnterprise = activeRole === 'enterprise';
   const [step, setStep] = useState(0);
+  // PAYMENT_MODE=direct : pas d'étape Paiement, la mission est publiée gratuitement.
+  const directPayment = useDirectPayment();
+  const steps = directPayment ? STEPS.slice(0, 3) : STEPS;
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -392,7 +396,7 @@ export default function CreateMissionScreen() {
         }
       }
     }
-    if (s === 3) {
+    if (s === 3 && !directPayment) {
       if (!form.phone.replace(/\s/g, '')) return 'Saisissez votre numéro Mobile Money.';
       if (!phoneValidation && !form.otp.trim()) return 'Saisissez le code de confirmation.';
     }
@@ -405,13 +409,13 @@ export default function CreateMissionScreen() {
       Alert.alert('Champs requis', err);
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => Math.min(s + 1, steps.length - 1));
   };
   const prev = () => setStep((s) => Math.max(s - 1, 0));
 
   /** Comme le stepper web (linear) : retour libre, avance si les étapes précédentes sont valides. */
   const goToStep = (target: number) => {
-    if (target === step || target < 0 || target >= STEPS.length) return;
+    if (target === step || target < 0 || target >= steps.length) return;
     if (target > 0) {
       const firstErr = validateStep(0);
       if (firstErr) {
@@ -452,7 +456,7 @@ export default function CreateMissionScreen() {
   }, [config.showTimeRange, form.start_time, form.end_time]);
 
   const onSubmit = async () => {
-    for (let s = 0; s <= 3; s += 1) {
+    for (let s = 0; s < steps.length; s += 1) {
       const err = validateStep(s);
       if (err) {
         Alert.alert('Champs requis', err);
@@ -525,6 +529,13 @@ export default function CreateMissionScreen() {
         }
       }
 
+      const paymentFields = directPayment ? {} : {
+        payment_method: 'mobile_money',
+        operator,
+        phone_number: phoneDigits.startsWith('+') ? phoneDigits : `${DEFAULT_PHONE_PREFIX}${phoneDigits}`,
+        escrow_amount: computed.escrowAmount,
+        platform_fee: computed.platformFee,
+      };
       const mission = await createMissionWithPayment({
         title: form.title.trim(),
         description: form.description.trim(),
@@ -541,11 +552,7 @@ export default function CreateMissionScreen() {
         estimated_duration: computedDuration,
         start_time: form.start_time || null,
         end_time: form.end_time || null,
-        payment_method: 'mobile_money',
-        operator,
-        phone_number: phoneDigits.startsWith('+') ? phoneDigits : `${DEFAULT_PHONE_PREFIX}${phoneDigits}`,
-        escrow_amount: computed.escrowAmount,
-        platform_fee: computed.platformFee,
+        ...paymentFields,
         custom_data: serializableCustom,
         listing_mode: selectedProviderId ? 'invite_only' : (isEnterprise ? listingMode : 'open'),
         preferred_provider_id: selectedProviderId,
@@ -563,7 +570,7 @@ export default function CreateMissionScreen() {
       if (failedUploads > 0) {
         Alert.alert(
           'Fichiers manquants',
-          `${failedUploads} fichier(s) n'ont pas pu être envoyés. Ajoutez-les depuis la mission avant de payer.`,
+          `${failedUploads} fichier(s) n'ont pas pu être envoyés. Ajoutez-les depuis la mission${directPayment ? '' : ' avant de payer'}.`,
           [
             { text: 'Voir la mission', onPress: () => router.push(`/mission/${mission.id}`) },
           ],
@@ -576,6 +583,14 @@ export default function CreateMissionScreen() {
         router.replace('/(tabs)/missions');
         setTimeout(() => router.push(`/mission/${mission.id}`), 80);
       };
+
+      if (directPayment) {
+        Alert.alert('Mission publiée', 'Les prestataires peuvent maintenant postuler. Vous paierez le prestataire directement à la fin.', [
+          { text: 'Voir mes missions', onPress: () => router.replace('/(tabs)/missions') },
+          { text: 'Voir la mission', onPress: goToMission },
+        ]);
+        return;
+      }
 
       if (!mission.payment_id) {
         Alert.alert('Mission créée', `Paiement introuvable, à financer plus tard.${uploadNote}`, [
@@ -616,11 +631,14 @@ export default function CreateMissionScreen() {
     <AppLayout showBack title="Nouvelle mission">
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {isEnterprise ? <EnterpriseMissionsNav active="create" /> : null}
-        <PageHeader title="Créer une mission" subtitle="Décrivez le besoin, sécurisez le paiement, publiez." />
+        <PageHeader
+          title="Créer une mission"
+          subtitle={directPayment ? 'Décrivez le besoin et publiez, gratuitement.' : 'Décrivez le besoin, sécurisez le paiement, publiez.'}
+        />
 
         <View style={styles.stepperWrap}>
           <ProgressStepper
-            steps={STEPS}
+            steps={steps}
             current={step}
             onStepPress={goToStep}
             canPressStep={canPressStep}
@@ -1100,7 +1118,17 @@ export default function CreateMissionScreen() {
           </SoftCard>
         )}
 
-        {step === 3 && (
+        {step === 2 && directPayment ? (
+          <SoftCard>
+            <Text style={styles.stepTitle}>Paiement direct</Text>
+            <Text style={styles.hint}>
+              Rien à payer maintenant. Vous convenez du prix avec le prestataire et le payez directement
+              (espèces, Orange Money, Moov Money) une fois le travail terminé.
+            </Text>
+          </SoftCard>
+        ) : null}
+
+        {step === 3 && !directPayment && (
           <SoftCard>
             <Text style={styles.stepTitle}>Paiement sécurisé</Text>
             <Text style={styles.hint}>Les fonds restent bloqués en escrow jusqu'à validation.</Text>
@@ -1148,11 +1176,11 @@ export default function CreateMissionScreen() {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            {step < STEPS.length - 1 ? (
+            {step < steps.length - 1 ? (
               <PrimaryButton label="Suivant" onPress={next} />
             ) : (
               <PrimaryButton
-                label={fees ? `Payer ${formatXOF(fees.escrowAmount + shoppingAdvance)}` : 'Publier'}
+                label={!directPayment && fees ? `Payer ${formatXOF(fees.escrowAmount + shoppingAdvance)}` : 'Publier la mission'}
                 onPress={onSubmit}
                 loading={loading}
               />

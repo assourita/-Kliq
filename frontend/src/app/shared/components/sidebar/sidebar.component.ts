@@ -7,7 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { AuthService, User } from '../../../core/services/auth.service';
 import { SidebarService } from '../../../core/services/sidebar.service';
 import { CommandPaletteService } from '../../../core/services/command-palette.service';
-import { NavItem, SPACES, SpaceConfig, SpaceRole, findNavItem, spaceFromUrl } from '../../../core/constants/navigation';
+import { NavItem, SPACES, SpaceConfig, SpaceRole, findNavItem, spaceForPaymentMode, spaceFromUrl } from '../../../core/constants/navigation';
+import { MarketService } from '../../../core/services/market.service';
 import { BrandMarkComponent } from '../brand/brand-mark.component';
 import { mediaUrl } from '../../../core/utils/media-url';
 
@@ -400,6 +401,7 @@ export class SidebarComponent implements OnDestroy {
     private router: Router,
     public sidebarService: SidebarService,
     private palette: CommandPaletteService,
+    private market: MarketService,
   ) {
     this.currentUrl = this.router.url;
     const url$ = this.router.events.pipe(
@@ -412,14 +414,15 @@ export class SidebarComponent implements OnDestroy {
       this.spaceMenuOpen = false;
     });
 
-    this.vm$ = combineLatest([this.authService.currentUser$, this.authService.activeRole$, url$]).pipe(
+    const direct$ = this.market.isDirectPayment().pipe(startWith(false));
+    this.vm$ = combineLatest([this.authService.currentUser$, this.authService.activeRole$, url$, direct$]).pipe(
       filter(([user]) => !!user),
-      map(([user, activeRole, url]) => {
+      map(([user, activeRole, url, direct]) => {
         const u = user as User;
         const fromUrl = spaceFromUrl(url);
         const role = (fromUrl || activeRole || u.active_role || u.user_type || 'client') as SpaceRole;
         const roles = this.authService.getAvailableRoles().filter((r): r is SpaceRole => r in SPACES);
-        return { user: u, space: SPACES[role] || SPACES.client, roles };
+        return { user: u, space: spaceForPaymentMode(SPACES[role] || SPACES.client, direct), roles };
       }),
     );
   }

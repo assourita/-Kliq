@@ -741,7 +741,14 @@ interface CategoryConfig {
                   </div>
 
                   <!-- Escrow info -->
-                  <div class="escrow-notice">
+                  <div class="escrow-notice" *ngIf="directPayment">
+                    <mat-icon>handshake</mat-icon>
+                    <p>
+                      <strong>Paiement direct au prestataire</strong><br>
+                      Aucun paiement maintenant. Vous convenez du prix avec le prestataire et le payez directement (espèces, Orange Money, Moov Money) une fois le travail terminé.
+                    </p>
+                  </div>
+                  <div class="escrow-notice" *ngIf="!directPayment">
                     <mat-icon>shield</mat-icon>
                     <p>
                       <strong>Paiement sécurisé via escrow</strong><br>
@@ -754,15 +761,23 @@ interface CategoryConfig {
 
               <div class="step-actions">
                 <button mat-button matStepperPrevious>Retour</button>
-                <button mat-flat-button color="primary" type="button" (click)="goNextFromOptions(stepper)">
+                <button *ngIf="!directPayment" mat-flat-button color="primary" type="button" (click)="goNextFromOptions(stepper)">
                   Suivant
                   <mat-icon>arrow_forward</mat-icon>
+                </button>
+                <button *ngIf="directPayment" mat-flat-button color="primary" type="button"
+                        (click)="createMission()" [disabled]="isSubmitting">
+                  <mat-spinner diameter="20" *ngIf="isSubmitting"></mat-spinner>
+                  <ng-container *ngIf="!isSubmitting">
+                    <mat-icon>send</mat-icon>
+                    Publier la mission
+                  </ng-container>
                 </button>
               </div>
             </mat-step>
 
             <!-- Step 4: Payment -->
-            <mat-step [stepControl]="paymentForm" label="Payer">
+            <mat-step *ngIf="!directPayment" [stepControl]="paymentForm" label="Payer">
               <div class="step-content checkout-step" [formGroup]="paymentForm">
                 <div class="step-panel checkout-panel">
                   <div class="step-panel__head">
@@ -952,7 +967,12 @@ interface CategoryConfig {
             </li>
           </ul>
 
-          <dl class="cm-summary__money">
+          <dl class="cm-summary__money" *ngIf="directPayment">
+            <dt>Budget indicatif</dt>
+            <dd>{{ paymentBudget | number:'1.0-0' }} FCFA</dd>
+          </dl>
+
+          <dl class="cm-summary__money" *ngIf="!directPayment">
             <dt>Budget du service</dt>
             <dd>{{ paymentBudget | number:'1.0-0' }} FCFA</dd>
             <ng-container *ngIf="clientFundsPurchase && paymentShoppingAdvance > 0">
@@ -968,7 +988,15 @@ interface CategoryConfig {
           </dl>
         </div>
 
-        <div class="cm-summary__escrow">
+        <div class="cm-summary__escrow" *ngIf="directPayment">
+          <mat-icon>handshake</mat-icon>
+          <div>
+            <strong>Paiement direct</strong>
+            <span>Rien à payer maintenant : vous réglez le prestataire directement, une fois le travail terminé.</span>
+          </div>
+        </div>
+
+        <div class="cm-summary__escrow" *ngIf="!directPayment">
           <mat-icon>lock</mat-icon>
           <div>
             <strong>Protégé par l'escrow BlockTask</strong>
@@ -2805,6 +2833,8 @@ export class CreateMissionComponent implements OnInit {
   /** Paiement Jɛmɛnipay : validation sur le téléphone, pas de code OTP dans l'app. */
   phoneValidation = false;
   paymentsSandbox = false;
+  /** PAYMENT_MODE=direct : pas de paiement à la création, ni caution, ni escrow. */
+  directPayment = false;
   categoryQuery = '';
   geoLoading: 'pickup' | 'delivery' | 'service' | null = null;
   optionsAttempted = false;
@@ -3009,6 +3039,7 @@ export class CreateMissionComponent implements OnInit {
     this.mobileMoneyOperators = this.paymentService.getMobileMoneyOperators('ML');
     this.market.loadConfig().subscribe((cfg) => {
       this.paymentsSandbox = !!cfg.payments_sandbox;
+      this.directPayment = cfg.payment_mode === 'direct';
       this.phoneValidation = cfg.payment_gateway === 'jemenipay';
       if (this.phoneValidation) {
         const otp = this.paymentForm.get('otp');
@@ -3087,6 +3118,7 @@ export class CreateMissionComponent implements OnInit {
   }
 
   showDepositPreview(): boolean {
+    if (this.directPayment) return false;
     if (this.requiresMerchandiseValue && (!this.merchandiseValue || this.merchandiseValue < 1000)) {
       return false;
     }
@@ -3690,7 +3722,7 @@ export class CreateMissionComponent implements OnInit {
       return;
     }
 
-    if (this.paymentForm.invalid) {
+    if (!this.directPayment && this.paymentForm.invalid) {
       this.snackBar.open('Complétez opérateur, numéro et code OTP', 'Fermer', { duration: 3500 });
       return;
     }
@@ -3798,7 +3830,12 @@ export class CreateMissionComponent implements OnInit {
       preferred_provider_id: this.selectedProvider?.id || null,
     };
 
-    console.log('Creating mission with payment data:', missionData);
+    if (this.directPayment) {
+      for (const key of ['payment_method', 'country_code', 'phone_number', 'operator', 'escrow_enabled', 'escrow_amount', 'platform_fee']) {
+        delete (missionData as any)[key];
+      }
+    }
+
 
     this.http.post<any>(`${this.apiUrl}/missions/`, missionData, { headers: this.h() }).subscribe({
       next: async (mission) => {
@@ -3806,10 +3843,17 @@ export class CreateMissionComponent implements OnInit {
         if (failedUploads > 0) {
           this.isSubmitting = false;
           this.snackBar.open(
-            `${failedUploads} fichier(s) n'ont pas pu être envoyés. Réessayez depuis la mission avant de payer.`,
+            `${failedUploads} fichier(s) n'ont pas pu être envoyés. Réessayez depuis la mission${this.directPayment ? '' : ' avant de payer'}.`,
             'Fermer',
             { duration: 8000 },
           );
+          this.router.navigate(this.missionDetailPath(mission.id));
+          return;
+        }
+
+        if (this.directPayment) {
+          this.isSubmitting = false;
+          this.snackBar.open('Mission publiée. Les prestataires peuvent maintenant postuler.', 'Fermer', { duration: 4000 });
           this.router.navigate(this.missionDetailPath(mission.id));
           return;
         }

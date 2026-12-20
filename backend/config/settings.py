@@ -406,6 +406,15 @@ MOBILE_MONEY_CONFIG = {
     'PAYMENT_WEBHOOK_URL': os.getenv('PAYMENT_WEBHOOK_URL', ''),
 }
 
+# Mode de paiement des missions :
+# - 'escrow' (défaut, comportement historique) : le client paie à la création, fonds en séquestre,
+#   caution prestataire/entreprise, commission plateforme.
+# - 'direct' : mise en relation seule. Mission publiée sans paiement, aucune caution,
+#   client et prestataire se paient directement entre eux à la fin.
+PAYMENT_MODE = os.getenv('PAYMENT_MODE', 'escrow').strip().lower()
+if PAYMENT_MODE not in ('escrow', 'direct'):
+    PAYMENT_MODE = 'escrow'
+
 # Passerelle de paiement : 'simulated' (OTP 1234, aucun appel externe) ou 'jemenipay'.
 PAYMENT_GATEWAY = os.getenv('PAYMENT_GATEWAY', 'simulated').lower()
 
