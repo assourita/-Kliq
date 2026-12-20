@@ -141,7 +141,7 @@ class ProviderApplicationSerializer(serializers.ModelSerializer):
 
 class CategorySerializer(serializers.ModelSerializer):
     """Serializer pour les catégories de missions"""
-    mission_count = serializers.IntegerField(source='missions.count', read_only=True)
+    mission_count = serializers.SerializerMethodField()
     rules = serializers.SerializerMethodField()
 
     class Meta:
@@ -151,6 +151,11 @@ class CategorySerializer(serializers.ModelSerializer):
             'order', 'is_active', 'mission_count', 'rules', 'created_at'
         ]
         read_only_fields = ['created_at']
+
+    def get_mission_count(self, obj):
+        # Annoté par la vue (une seule requête pour toute la liste), sinon compté.
+        annotated = getattr(obj, 'mission_total', None)
+        return annotated if annotated is not None else obj.missions.count()
 
     def get_rules(self, obj):
         from .category_rules import get_category_rule
@@ -199,7 +204,8 @@ class MissionListSerializer(serializers.ModelSerializer):
     def get_is_applied(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            return obj.applications.filter(provider=request.user).exists()
+            from .eligibility import has_applied
+            return has_applied(request.user, obj)
         return False
 
     def get_can_apply(self, obj):
@@ -367,7 +373,8 @@ class MissionDetailSerializer(serializers.ModelSerializer):
         """Vérifie si l'utilisateur courant a déjà postulé"""
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            return obj.applications.filter(provider=request.user).exists()
+            from .eligibility import has_applied
+            return has_applied(request.user, obj)
         return False
     
     def get_can_apply(self, obj):

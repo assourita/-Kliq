@@ -700,8 +700,12 @@ class EscrowService:
             logger.error(f"Erreur libération caution: {e}")
             return False
     
-    def release_payment_to_provider(self, mission) -> Optional[dict]:
-        """Libère le paiement au prestataire après validation."""
+    def release_payment_to_provider(self, mission, amount: Optional[Decimal] = None) -> Optional[dict]:
+        """Libère le paiement au prestataire après validation.
+
+        ``amount`` limite le versement (partage décidé dans un litige) ; par défaut
+        le prix final de la mission.
+        """
         try:
             escrow = EscrowTransaction.objects.filter(
                 mission=mission,
@@ -721,7 +725,7 @@ class EscrowService:
                 provider=mission.provider,
                 transaction_type='release',
                 status='pending',
-                amount=mission.final_price or mission.budget,
+                amount=amount if amount is not None else (mission.final_price or mission.budget),
                 currency=mission.currency,
                 reason='Paiement libéré après validation',
             )
@@ -757,8 +761,12 @@ class EscrowService:
         """Rembourse la caution bloquée au prestataire (annulation / expiration)."""
         return self.release_provider_deposit(mission)
 
-    def refund_client(self, mission, reason: str = '') -> Optional[dict]:
-        """Rembourse les fonds escrow au client (annulation ou expiration)."""
+    def refund_client(self, mission, reason: str = '', amount: Optional[Decimal] = None) -> Optional[dict]:
+        """Rembourse les fonds escrow au client (annulation ou expiration).
+
+        ``amount`` limite le remboursement (partage décidé dans un litige).
+        Rien n'est remboursé si le client n'a jamais payé.
+        """
         from django.utils import timezone
         from apps.payments.models import Payment, PaymentRefund
 
@@ -776,7 +784,15 @@ class EscrowService:
                 status='confirmed',
             ).first()
 
-            amount = escrow.amount if escrow else (mission.budget or Decimal('0'))
+            payment = getattr(mission, 'payment', None)
+            paid = bool(escrow) or bool(payment and payment.status == Payment.Status.COMPLETED)
+            if not paid:
+                # Mission jamais payée (ex. financée manuellement) : aucun argent à rendre.
+                logger.info(f'Mission {mission.id} jamais payée : aucun remboursement créé')
+                return {'nothing_to_refund': True}
+
+            full = escrow.amount if escrow else (payment.escrow_amount or payment.amount or mission.budget or Decimal('0'))
+            amount = min(Decimal(str(amount)), full) if amount is not None else full
             if amount <= 0:
                 logger.warning(f'Aucun montant à rembourser pour mission {mission.id}')
                 return None
@@ -793,7 +809,6 @@ class EscrowService:
             )
 
             tx_id = None
-            payment = getattr(mission, 'payment', None)
             if payment and payment.status == Payment.Status.COMPLETED:
                 from apps.payments.mobile_money import MobileMoneyService
                 try:
@@ -808,7 +823,7 @@ class EscrowService:
 
                 PaymentRefund.objects.create(
                     payment=payment,
-                    amount=payment.escrow_amount or amount,
+                    amount=amount,
                     reason=PaymentRefund.Reason.MISSION_CANCELLED,
                     reason_details=reason,
                     status=PaymentRefund.Status.COMPLETED,

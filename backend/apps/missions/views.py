@@ -90,8 +90,8 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
         user = self.request.user
         if user.is_authenticated and (user.is_staff or getattr(user, 'user_type', '') == 'admin'):
-            return Category.objects.all().order_by('order', 'name')
-        qs = Category.objects.filter(is_active=True).order_by('order', 'name')
+            return Category.objects.annotate(mission_total=Count('missions')).order_by('order', 'name')
+        qs = Category.objects.filter(is_active=True).annotate(mission_total=Count('missions')).order_by('order', 'name')
         # Liste publique sans doublons legacy ; schéma / détail restent résolvables par alias.
         if getattr(self, 'action', None) == 'list':
             qs = qs.exclude(slug__in=LEGACY_CATALOG_SLUGS)
@@ -297,7 +297,7 @@ class MissionViewSet(viewsets.ModelViewSet):
             queryset = queryset.exclude(status__in=['cancelled', 'failed', 'expired'])
         
         # Optimiser les requêtes
-        queryset = queryset.select_related('client', 'provider', 'category')
+        queryset = queryset.select_related('client', 'client__enterprise_profile', 'provider', 'category')
         queryset = queryset.prefetch_related('applications', 'status_history')
         
         return queryset
@@ -1512,7 +1512,9 @@ class MissionViewSet(viewsets.ModelViewSet):
             from rest_framework.response import Response as R
             return R({'error': 'Accès non autorisé'}, status=403)
         
-        queryset = Mission.objects.select_related('client', 'provider', 'category').order_by('-created_at')
+        queryset = Mission.objects.select_related(
+            'client', 'client__enterprise_profile', 'provider', 'category',
+        ).prefetch_related('applications').order_by('-created_at')
         
         # Filtres optionnels
         status_filter = request.query_params.get('status')

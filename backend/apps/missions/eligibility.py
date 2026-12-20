@@ -6,6 +6,17 @@ from .models import Mission
 from .requirements import mission_requires_id_verification
 
 
+
+def has_applied(user, mission) -> bool:
+    """Vrai si l'utilisateur a déjà postulé. Utilise les candidatures préchargées
+    (prefetch_related) quand elles existent, pour éviter une requête par mission."""
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    cache = getattr(mission, '_prefetched_objects_cache', None) or {}
+    if 'applications' in cache:
+        return any(a.provider_id == user.id for a in cache['applications'])
+    return mission.applications.filter(provider=user).exists()
+
 def mission_is_open_for_applications(mission) -> bool:
     """Mission ouverte aux candidatures : financée, listing ouvert, sans assignation."""
     if mission.status != Mission.Status.FUNDED:
@@ -43,7 +54,7 @@ def provider_can_apply_to_mission(user, mission) -> bool:
         return False
     if getattr(mission, 'enterprise_only', False):
         return False
-    if mission.applications.filter(provider=user).exists():
+    if has_applied(user, mission):
         return False
     if mission.requires_verified_provider and user.kyc_status != User.KYCStatus.VERIFIED:
         return False
@@ -61,7 +72,7 @@ def get_apply_block_reason(user, mission) -> str | None:
     """Code explicite pour l'UI (mobile/web) quand can_apply est False."""
     if not user or not user.is_authenticated:
         return 'auth_required'
-    if mission.applications.filter(provider=user).exists():
+    if has_applied(user, mission):
         return 'already_applied'
     if mission.provider_id or getattr(mission, 'assigned_enterprise_id', None):
         return 'assigned'

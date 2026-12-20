@@ -177,12 +177,13 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 financial['client_refund'] = escrow_service.refund_client(
                     mission,
                     reason=f'Litige résolu — remboursement client ({dispute.decision})',
+                    amount=refund_amt,
                 )
                 if (financial['client_refund'] or {}).get('failed'):
                     from apps.missions.services import mark_refund_failed
                     mark_refund_failed(mission, financial['client_refund'].get('error', ''))
             if pay_amt > 0:
-                financial['provider_payout'] = escrow_service.release_payment_to_provider(mission)
+                financial['provider_payout'] = escrow_service.release_payment_to_provider(mission, amount=pay_amt)
             if mission.deposit_paid and mission.provider_id:
                 penalty = Decimal(str(dispute.deposit_penalty or 0))
                 if penalty > 0:
