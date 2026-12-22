@@ -265,5 +265,12 @@ class JemenipayWebhookView(APIView):
             apply_deposit_gateway_state(wallet_tx, confirmed)
             return Response({'detail': 'ok'})
 
+        from apps.subscriptions.models import Purchase
+        purchase = Purchase.objects.filter(external_reference=tx_id).first()
+        if purchase:
+            from apps.subscriptions.services import apply_gateway_state
+            apply_gateway_state(purchase, confirmed)
+            return Response({'detail': 'ok'})
+
         logger.warning('Webhook Jɛmɛnipay pour une transaction inconnue : %s', tx_id)
         return Response({'detail': 'unknown transaction'})

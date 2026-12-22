@@ -16,6 +16,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { PaymentMethodFlowService } from '../../../../core/services/payment-method-flow.service';
 
 interface Mission {
+  is_boosted?: boolean;
   id: string;
   title: string;
   description?: string;
@@ -167,6 +168,7 @@ interface Mission {
 
             <h2 class="job__title">
               <a [routerLink]="missionDetailLink(mission.id)">{{ mission.title }}</a>
+              <span class="boost-chip" *ngIf="mission.is_boosted">Mise en avant</span>
             </h2>
             <p class="job__desc" *ngIf="mission.description">{{ mission.description }}</p>
 
@@ -231,6 +233,7 @@ interface Mission {
     </div>
   `,
   styles: [`
+    .boost-chip { margin-left: .5rem; font-size: .7rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; background: #fef3c7; color: #92400e; vertical-align: middle; }
     :host { display: block; }
 
     .toolbar {
@@ -438,6 +441,9 @@ export class AvailableMissionsComponent implements OnInit {
       filtered = filtered.filter(m => m.budget >= parseInt(this.filters.minBudget, 10));
     }
     filtered.sort((a, b) => {
+      // Missions mises en avant (paiement direct) toujours en tête
+      const boost = Number(!!b.is_boosted) - Number(!!a.is_boosted);
+      if (boost !== 0) return boost;
       switch (this.filters.sortBy) {
         case 'budget': return b.budget - a.budget;
         case 'deadline': return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();

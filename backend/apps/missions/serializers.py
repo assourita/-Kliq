@@ -184,6 +184,7 @@ class MissionListSerializer(serializers.ModelSerializer):
     direct_payment_declared_at = serializers.DateTimeField(read_only=True)
     direct_payment_confirmed_at = serializers.DateTimeField(read_only=True)
     direct_payment_status = serializers.CharField(read_only=True)
+    is_boosted = serializers.SerializerMethodField()
     client = UserBasicSerializer(read_only=True)
     provider = UserBasicSerializer(read_only=True)
     category_name = serializers.SerializerMethodField()
@@ -219,8 +220,12 @@ class MissionListSerializer(serializers.ModelSerializer):
             'application_count',
             'mission_contract_id', 'blockchain_status', 'escrow_tx_hash',
             'distance_km', 'is_applied', 'can_apply', 'apply_block_reason', 'applications_open',
-            'is_enterprise_call', 'client_display_name', 'created_at'
+            'is_enterprise_call', 'client_display_name', 'is_boosted', 'created_at'
         ]
+
+    def get_is_boosted(self, obj):
+        # Annoté par la liste des missions disponibles (paiement direct)
+        return bool(getattr(obj, 'is_boosted', False))
     
     def get_is_applied(self, obj):
         request = self.context.get('request')
@@ -325,6 +330,7 @@ class MissionDetailSerializer(serializers.ModelSerializer):
     client = UserBasicSerializer(read_only=True)
     provider = UserBasicSerializer(read_only=True)
     category = CategorySerializer(read_only=True)
+    boosted_until = serializers.SerializerMethodField()
     status_history = serializers.SerializerMethodField()
     is_applied = serializers.SerializerMethodField()
     can_apply = serializers.SerializerMethodField()
@@ -364,7 +370,7 @@ class MissionDetailSerializer(serializers.ModelSerializer):
             'delivery_address', 'delivery_latitude', 'delivery_longitude',
             'budget', 'final_price', 'currency',
             'required_deposit', 'deposit_amount', 'deposit_paid', 'deposit_tx_hash', 'deposit_deadline',
-            'direct_payment_method', 'direct_payment_declared_at', 'direct_payment_confirmed_at', 'direct_payment_status',
+            'direct_payment_method', 'direct_payment_declared_at', 'direct_payment_confirmed_at', 'direct_payment_status', 'boosted_until',
             'deposit_policy', 'category_rule',
             'expiry_decision_pending', 'expiry_decision_due_at',
             'late_notified_at', 'cancel_request_status', 'cancel_requested_at',
@@ -390,6 +396,13 @@ class MissionDetailSerializer(serializers.ModelSerializer):
             'cancel_request_reason', 'refund_pending',
         ]
     
+
+    def get_boosted_until(self, obj):
+        from apps.common.africa_config import is_direct_payment
+        if not is_direct_payment():
+            return None
+        from apps.subscriptions.services import mission_boost_until
+        return mission_boost_until(obj)
     def get_status_history(self, obj):
         """Récupère l'historique des statuts"""
         history = obj.status_history.all()[:10]

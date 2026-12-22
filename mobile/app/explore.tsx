@@ -6,6 +6,7 @@ import { Loader } from '../src/components/ui';
 import { EmptyState as PremiumEmpty, GradientButton, Panel, ScreenIntro, SoftButton, StatusPill } from '../src/components/premium';
 import { Input } from '../src/components/buttons';
 import { listPublicServices, orderService, type CatalogServiceItem } from '../src/api/catalog';
+import { useDirectPayment } from '../src/api/paymentMode';
 import { startCatalogNegotiation } from '../src/api/offers';
 import { formatXOF } from '../src/constants/africa';
 import { colors, spacing } from '../src/constants/theme';
@@ -36,12 +37,19 @@ export default function ExploreScreen() {
     void load();
   }, []);
 
+  const direct = useDirectPayment();
+
   const order = async (s: CatalogServiceItem) => {
     setActing(s.id);
     try {
       const res = await orderService(s.id, { city: city.trim() || s.city });
       const missionId = res.mission_id || res.id;
-      Alert.alert('Commande créée', 'Mission générée depuis le catalogue.');
+      Alert.alert(
+        'Commande créée',
+        direct
+          ? 'Rien n\'est débité maintenant : vous paierez le prestataire directement à la fin du travail.'
+          : 'Mission générée depuis le catalogue.',
+      );
       if (missionId) router.push(`/mission/${missionId}`);
       else router.push('/(tabs)/missions');
     } catch (e) {

@@ -43,3 +43,32 @@ Après le déploiement, puis chaque jour :
 ```
 python manage.py refresh_verified_badges
 ```
+
+## Signalements et sanctions (semaine 3)
+
+Disponibles dans les deux modes. Depuis la page d'une mission, chaque partie peut signaler l'autre (`POST /api/reports/`, multipart : `reported_user_id`, `reason`, `description` de 20 caractères minimum, `mission_id`, `evidence` facultative de 10 Mo maximum). Motifs : travail non fait, client qui ne paie pas, absence, comportement, fraude, faux profil, autre.
+
+- Un impayé ne peut être signalé que par le prestataire, sur une mission terminée depuis au moins 72 h et dont le paiement n'a pas été confirmé.
+- La personne signalée voit le signalement mais pas son auteur.
+- L'administrateur traite les signalements sur la page Signalements (`POST /api/reports/{id}/review/`, puis `POST /api/reports/{id}/decide/` avec `founded` et `note`).
+- Sanction graduée selon le nombre de signalements fondés : 1er avertissement, 2e suspension de 7 jours (accès bloqué, statut `suspended`), 3e fermeture du compte. Chaque sanction crée une pénalité de réputation, qui retire aussi le badge « Vérifié ».
+
+## Abonnements, mises en avant et quota (semaine 3)
+
+Seulement en mode direct. BlockTask encaisse ces montants via Jɛmɛnipay (ou le simulateur) pour son propre compte ; aucun argent de mission ne transite.
+
+| Offre | Prix par défaut | Durée | Variable |
+|---|---|---|---|
+| Prestataire Pro | 3 000 FCFA | 30 jours | `PRICE_PROVIDER_PRO` |
+| Entreprise | 15 000 FCFA | 30 jours | `PRICE_ENTERPRISE_PRO` |
+| Mise en avant d'une mission | 1 000 FCFA | 3 jours | `PRICE_MISSION_BOOST` |
+| Mise en avant du profil | 1 500 FCFA | 7 jours | `PRICE_PROFILE_BOOST` |
+
+- Sans abonnement, un prestataire ou une entreprise a 5 candidatures gratuites par mois (`FREE_APPLICATIONS_PER_MONTH`), offres commerciales comprises. Au-delà, la candidature est refusée avec le code `quota_reached`.
+- Une mission mise en avant apparaît en tête des missions disponibles. Un profil mis en avant gagne 10 points dans les suggestions.
+- Un renouvellement commence à la fin de la période en cours.
+- API : `GET /api/subscriptions/offers/`, `GET|POST /api/subscriptions/purchases/` (`kind`, `mission_id`, `phone_number`, `operator`), `POST /api/subscriptions/purchases/{id}/sync/`. Le webhook Jɛmɛnipay existant active l'achat à la confirmation.
+
+## Commandes catalogue
+
+En mode direct, une commande catalogue ne crée ni caution ni commission prévisionnelle. Le client paie le prestataire à la fin, comme pour une mission classique.

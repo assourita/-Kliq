@@ -61,6 +61,12 @@ def score_provider(
     if getattr(user, 'verified_badge', False) and user.kyc_status == user.KYCStatus.VERIFIED and user.phone_verified:
         score += 8
         reasons.insert(0, 'Badge Vérifié')
+    from apps.common.africa_config import is_direct_payment
+    if is_direct_payment():
+        from apps.subscriptions.services import has_profile_boost
+        if has_profile_boost(user):
+            score += 10
+            reasons.insert(0, 'Mis en avant')
 
     tokens = _category_tokens(category_slug, category_name)
     cats = [_norm(str(c)) for c in (profile.categories or [])]

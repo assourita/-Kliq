@@ -55,6 +55,9 @@ export interface Mission {
   direct_payment_declared_at?: string | null;
   direct_payment_confirmed_at?: string | null;
   direct_payment_status?: 'none' | 'declared' | 'confirmed';
+  /** Paiement direct : mise en avant payée (liste) / date de fin (détail). */
+  is_boosted?: boolean;
+  boosted_until?: string | null;
   deposit_deadline?: string;
   expiry_decision_pending?: boolean;
   expiry_decision_due_at?: string;

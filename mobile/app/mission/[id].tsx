@@ -448,6 +448,27 @@ export default function MissionDetailScreen() {
     !!mission.provider &&
     ['in_progress', 'submitted', 'disputed', 'completed'].includes(mission.status);
   const canTrack = ['accepted', 'in_progress', 'submitted'].includes(mission.status) && !!mission.provider;
+  const reportable = ['accepted', 'in_progress', 'submitted', 'completed', 'disputed'].includes(mission.status);
+  const isExecutor = (isProvider && mission.provider?.id === user?.id) || isEnterpriseReceived;
+  const reportTarget: { id: string; name: string; side: 'client' | 'provider'; label: string } | null = !reportable
+    ? null
+    : isClient && mission.provider
+      ? {
+          id: String(mission.provider.id),
+          name: `${mission.provider.first_name || ''} ${mission.provider.last_name || ''}`.trim(),
+          side: 'client',
+          label: 'Signaler le prestataire',
+        }
+      : isExecutor && mission.client
+        ? {
+            id: String(mission.client.id),
+            name: `${mission.client.first_name || ''} ${mission.client.last_name || ''}`.trim(),
+            side: 'provider',
+            label: directPayment && mission.status === 'completed' && mission.direct_payment_status !== 'confirmed'
+              ? 'Signaler un impayé ou le client'
+              : 'Signaler le client',
+          }
+        : null;
   const canDispute = ['in_progress', 'submitted', 'completed'].includes(mission.status);
   const canRate = mission.status === 'completed';
   const deadlinePassed =
@@ -847,7 +868,36 @@ export default function MissionDetailScreen() {
                 onPress={() => router.push({ pathname: '/providers', params: { missionId: mission.id } })}
               />
             </View>
+            {directPayment ? (
+              <View style={styles.waitActions}>
+                {mission.boosted_until ? (
+                  <Text style={styles.waitText}>
+                    Mise en avant jusqu’au {new Date(mission.boosted_until).toLocaleDateString('fr-FR')}
+                  </Text>
+                ) : null}
+                <SecondaryButton
+                  label={mission.boosted_until ? 'Prolonger la mise en avant' : 'Mettre en avant'}
+                  onPress={() => router.push({ pathname: '/subscription', params: { kind: 'mission_boost', missionId: mission.id } })}
+                />
+              </View>
+            ) : null}
           </View>
+        ) : null}
+
+        {/* Signalement */}
+        {reportTarget ? (
+          <SecondaryButton
+            label={reportTarget.label}
+            onPress={() => router.push({
+              pathname: '/report',
+              params: {
+                userId: reportTarget.id,
+                name: reportTarget.name,
+                missionId: mission.id,
+                side: reportTarget.side,
+              },
+            })}
+          />
         ) : null}
 
         {/* Localisation */}

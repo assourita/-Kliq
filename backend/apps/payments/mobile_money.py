@@ -266,6 +266,41 @@ class MobileMoneyService:
         return provider.initiate_payment(payment, otp=otp)
 
     @classmethod
+    def collect_platform_fee(
+        cls,
+        *,
+        amount,
+        phone_number: str,
+        operator: str,
+        otp: Optional[str] = None,
+        reference: str,
+        description: str,
+        kind: str,
+    ) -> dict:
+        """Encaisse un montant pour BlockTask (abonnement, mise en avant) : aucun reversement."""
+        from types import SimpleNamespace
+
+        payment = SimpleNamespace(
+            id=uuid.uuid4(),
+            amount=amount,
+            currency='XOF',
+            phone_number=phone_number,
+            operator=operator,
+            mission_id=reference,
+            payment_method='mobile_money',
+        )
+        if cls.uses_jemenipay():
+            return cls._jemenipay_collect(
+                amount=amount,
+                phone_number=phone_number,
+                reference=f'BT-{reference}-{payment.id.hex[:8]}',
+                metadata={'kind': kind, 'reference': reference},
+                description=description,
+            )
+        provider = cls.get_provider(operator)
+        return provider.initiate_payment(payment, otp=otp)
+
+    @classmethod
     def process_payment(cls, payment, otp: Optional[str] = None) -> dict:
         if payment.payment_method != payment.PaymentMethod.MOBILE_MONEY:
             raise MobileMoneyError('Méthode de paiement non Mobile Money')

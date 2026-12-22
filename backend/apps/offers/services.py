@@ -61,6 +61,13 @@ def submit_mission_offer(*, mission: Mission, provider, data: dict) -> Offer:
             existing.status = Offer.Status.WITHDRAWN
             existing.save(update_fields=['status', 'updated_at'])
 
+        # Paiement direct : quota de candidatures gratuites par mois
+        if not MissionApplication.objects.filter(mission=mission, provider=provider).exists():
+            from apps.subscriptions.services import check_application_quota
+            quota_error = check_application_quota(provider)
+            if quota_error:
+                raise OfferError(quota_error, code='quota_reached')
+
         # Compat : créer / maj MissionApplication
         application, _ = MissionApplication.objects.update_or_create(
             mission=mission,

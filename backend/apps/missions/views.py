@@ -462,6 +462,18 @@ class MissionViewSet(viewsets.ModelViewSet):
                         filtered.append(m.id)
             queryset = queryset.filter(id__in=filtered)
         
+        from apps.common.africa_config import is_direct_payment
+        if is_direct_payment():
+            # Missions mises en avant (payées) en tête de liste
+            from django.db.models import Exists, OuterRef
+            from apps.subscriptions.models import Purchase
+            now = timezone.now()
+            boosted = Purchase.objects.filter(
+                mission=OuterRef('pk'), kind=Purchase.Kind.MISSION_BOOST,
+                status=Purchase.Status.PAID, starts_at__lte=now, ends_at__gt=now,
+            )
+            queryset = queryset.annotate(is_boosted=Exists(boosted)).order_by('-is_boosted', '-created_at')
+
         # Pagination
         page = self.paginate_queryset(queryset)
         ctx = {'request': request}
@@ -548,6 +560,16 @@ class MissionViewSet(viewsets.ModelViewSet):
                     'mission_assigned': True,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from apps.subscriptions.services import check_application_quota
+        quota_error = None
+        if not MissionApplication.objects.filter(mission=mission, provider=request.user).exists():
+            quota_error = check_application_quota(request.user)
+        if quota_error:
+            return Response(
+                {'error': quota_error, 'quota_reached': True, 'code': 'quota_reached'},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         if MissionApplication.objects.filter(mission=mission, provider=request.user).exists():

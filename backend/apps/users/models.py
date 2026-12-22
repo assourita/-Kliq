@@ -109,6 +109,8 @@ class User(AbstractUser):
     # missions terminées, note moyenne et sanctions récentes.
     verified_badge = models.BooleanField(default=False)
     verified_badge_updated_at = models.DateTimeField(blank=True, null=True)
+    # Suspension temporaire après signalements fondés (apps.reports)
+    suspended_until = models.DateTimeField(blank=True, null=True)
     
     # Sécurité
     two_factor_enabled = models.BooleanField(default=False)

@@ -13,6 +13,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { ReportDialogComponent, ReportDialogData } from '../../../../shared/components/report-dialog/report-dialog.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { lastValueFrom } from 'rxjs';
 import { MissionService, Mission } from '../../../../core/services/mission.service';
@@ -578,6 +579,15 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
               </mat-card-content>
             </mat-card>
 
+            <!-- Signalement -->
+            <button mat-stroked-button color="warn" class="full-width report-btn" type="button"
+              *ngIf="mission.client && ['accepted', 'in_progress', 'submitted', 'completed', 'disputed'].includes(mission.status)"
+              (click)="openReport()">
+              <mat-icon>flag</mat-icon>
+              {{ directPayment && mission.status === 'completed' && mission.direct_payment_status !== 'confirmed'
+                  ? 'Signaler un impayé ou le client' : 'Signaler le client' }}
+            </button>
+
             <!-- Client -->
             <mat-card class="side-card" *ngIf="mission.counterparty && mission.can_view_counterparty">
               <mat-card-header>
@@ -654,6 +664,7 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
     </ng-template>
   `,
   styles: [`
+    .report-btn { margin: .75rem 0; }
     .revision-banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 16px;
       border-radius: 14px; background: #FFFAEB; border: 1px solid #FEDF89; color: #7A2E0E; }
     .revision-banner mat-icon { color: #F79009; flex: none; }
@@ -1684,6 +1695,19 @@ export class ProviderMissionDetailComponent implements OnInit {
         this.actionLoading = false;
         this.snackBar.open(e.error?.detail || 'Erreur assignation', 'Fermer', { duration: 5000 });
       },
+    });
+  }
+
+  openReport(): void {
+    if (!this.mission?.client) return;
+    const data: ReportDialogData = {
+      reportedUserId: this.mission.client.id,
+      reportedName: `${this.mission.client.first_name} ${this.mission.client.last_name}`.trim(),
+      missionId: this.missionId,
+      reasons: ['unpaid', 'no_show', 'behavior', 'fraud', 'fake_profile', 'other'],
+    };
+    this.dialog.open(ReportDialogComponent, { data, width: '520px' }).afterClosed().subscribe((sent) => {
+      if (sent) this.snackBar.open('Signalement envoyé à l’équipe BlockTask', 'OK', { duration: 3500 });
     });
   }
 

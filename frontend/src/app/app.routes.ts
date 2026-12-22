@@ -112,6 +112,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/client/disputes/disputes.component').then(m => m.ClientDisputesComponent)
       },
       {
+        path: 'reports',
+        loadComponent: () => import('./features/reports/my-reports.component').then(m => m.MyReportsComponent)
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./features/client/profile/profile.component').then(m => m.ClientProfileComponent)
       },
@@ -206,6 +210,14 @@ export const routes: Routes = [
       {
         path: 'disputes',
         loadComponent: () => import('./features/client/disputes/disputes.component').then(m => m.ClientDisputesComponent)
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./features/reports/my-reports.component').then(m => m.MyReportsComponent)
+      },
+      {
+        path: 'subscription',
+        loadComponent: () => import('./features/subscription/subscription.component').then(m => m.SubscriptionComponent)
       },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' }
     ]
@@ -327,6 +339,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/enterprise/disputes/disputes.component').then(m => m.EnterpriseDisputesComponent)
       },
       {
+        path: 'reports',
+        loadComponent: () => import('./features/reports/my-reports.component').then(m => m.MyReportsComponent)
+      },
+      {
+        path: 'subscription',
+        loadComponent: () => import('./features/subscription/subscription.component').then(m => m.SubscriptionComponent)
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./features/enterprise/profile/profile.component').then(m => m.EnterpriseProfileComponent)
       },
@@ -367,6 +387,10 @@ export const routes: Routes = [
       {
         path: 'disputes',
         loadComponent: () => import('./features/admin/disputes/disputes.component').then(m => m.AdminDisputesComponent)
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./features/admin/reports/admin-reports.component').then(m => m.AdminReportsComponent)
       },
       {
         path: 'disputes/:id',

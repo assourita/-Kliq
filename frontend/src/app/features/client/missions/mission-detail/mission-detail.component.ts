@@ -30,6 +30,9 @@ import { RatingDialogComponent } from '../../../../shared/components/rating/rati
 import { environment } from '../../../../../environments/environment';
 import { mediaUrl } from '../../../../core/utils/media-url';
 import { VerifiedBadgeComponent } from '../../../../shared/components/verified-badge/verified-badge.component';
+import { ReportDialogComponent, ReportDialogData } from '../../../../shared/components/report-dialog/report-dialog.component';
+import { BuyDialogComponent, BuyDialogData } from '../../../../shared/components/buy-dialog/buy-dialog.component';
+import { SubscriptionsService } from '../../../../core/services/subscriptions.service';
 
 @Component({
   selector: 'app-mission-detail',
@@ -557,8 +560,19 @@ import { VerifiedBadgeComponent } from '../../../../shared/components/verified-b
                   <mat-icon>gavel</mat-icon> Suivre le litige
                 </a>
 
+                <ng-container *ngIf="directPayment && !mission.provider && mission.status === 'funded'">
+                  <p class="side-decision-note" *ngIf="mission.boosted_until">
+                    <mat-icon>trending_up</mat-icon> Mise en avant jusqu’au {{ mission.boosted_until | date:'dd/MM/yyyy HH:mm' }}
+                  </p>
+                  <button mat-stroked-button color="primary" class="full-width" type="button" (click)="boostMission()">
+                    <mat-icon>trending_up</mat-icon> {{ mission.boosted_until ? 'Prolonger la mise en avant' : 'Mettre en avant' }}
+                  </button>
+                </ng-container>
                 <button mat-raised-button color="accent" class="full-width" *ngIf="mission.status === 'completed' && mission.provider && !rated" (click)="openRating()">
                   <mat-icon>star</mat-icon> Noter le prestataire
+                </button>
+                <button mat-stroked-button color="warn" class="full-width" type="button" *ngIf="reportTargetId()" (click)="openReport()">
+                  <mat-icon>flag</mat-icon> Signaler le prestataire
                 </button>
                 <a mat-stroked-button class="full-width" [routerLink]="trackingLink" [queryParams]="{ missionId: missionId }" *ngIf="showGps()">
                   <mat-icon>map</mat-icon> Voir sur la carte
@@ -1022,6 +1036,7 @@ import { VerifiedBadgeComponent } from '../../../../shared/components/verified-b
 })
 export class MissionDetailComponent implements OnInit {
   private ui = inject(UiDialogService);
+  private subscriptionsService = inject(SubscriptionsService);
   mission: (Mission & {
     pickup_contact_name?: string;
     pickup_contact_phone?: string;
@@ -1542,6 +1557,44 @@ export class MissionDetailComponent implements OnInit {
       error: (e) => {
         this.validating = false;
         this.snackBar.open(e?.error?.error || 'Erreur validation', 'Fermer', { duration: 4000 });
+      },
+    });
+  }
+
+  reportTargetId(): string {
+    if (!this.mission) return '';
+    return this.mission.counterparty?.id || this.mission.provider?.id || '';
+  }
+
+  openReport(): void {
+    if (!this.mission) return;
+    const name = this.mission.counterparty
+      ? `${this.mission.counterparty.first_name} ${this.mission.counterparty.last_name}`
+      : `${this.mission.provider?.first_name || ''} ${this.mission.provider?.last_name || ''}`;
+    const data: ReportDialogData = {
+      reportedUserId: this.reportTargetId(),
+      reportedName: name.trim() || 'le prestataire',
+      missionId: this.missionId,
+      reasons: ['work_not_done', 'no_show', 'behavior', 'fraud', 'fake_profile', 'other'],
+    };
+    this.dialog.open(ReportDialogComponent, { data, width: '520px' }).afterClosed().subscribe((sent) => {
+      if (sent) this.snackBar.open('Signalement envoyé à l’équipe BlockTask', 'OK', { duration: 3500 });
+    });
+  }
+
+  boostMission(): void {
+    this.subscriptionsService.offers().subscribe({
+      next: (o) => {
+        const data: BuyDialogData = {
+          kind: 'mission_boost',
+          label: o.labels.mission_boost,
+          price: o.prices.mission_boost,
+          durationDays: o.durations.mission_boost,
+          missionId: this.missionId,
+        };
+        this.dialog.open(BuyDialogComponent, { data, width: '440px' }).afterClosed().subscribe((paid) => {
+          if (paid) this.loadMission();
+        });
       },
     });
   }

@@ -9,6 +9,8 @@ export interface NavItem {
   keywords?: string;
   /** Masqué en paiement direct (PAYMENT_MODE=direct) : paiement plateforme, caution, escrow. */
   escrowOnly?: boolean;
+  /** Visible seulement en paiement direct (abonnements, mises en avant). */
+  directOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -61,6 +63,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
         items: [
           { path: '/client/payments', label: 'Paiements & escrow', icon: 'account_balance_wallet', keywords: 'remboursement transaction', escrowOnly: true },
           { path: '/client/disputes', label: 'Litiges', icon: 'gavel' },
+          { path: '/client/reports', label: 'Signalements', icon: 'flag', keywords: 'signaler sanction' },
         ],
       },
       {
@@ -102,6 +105,8 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
           { path: '/provider/deposit', label: 'Caution', icon: 'shield', keywords: 'dépôt garantie', escrowOnly: true },
           { path: '/provider/reputation', label: 'Réputation', icon: 'workspace_premium', keywords: 'avis note' },
           { path: '/provider/disputes', label: 'Litiges', icon: 'gavel' },
+          { path: '/provider/reports', label: 'Signalements', icon: 'flag', keywords: 'signaler impayé sanction' },
+          { path: '/provider/subscription', label: 'Abonnement Pro', icon: 'star', keywords: 'quota mise en avant boost', directOnly: true },
         ],
       },
       {
@@ -163,6 +168,8 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
           { path: '/enterprise/payroll', label: 'Rémunérations', icon: 'request_quote', keywords: 'salaires paie commissions' },
           { path: '/enterprise/deposit', label: 'Caution', icon: 'shield', escrowOnly: true },
           { path: '/enterprise/disputes', label: 'Litiges', icon: 'gavel' },
+          { path: '/enterprise/reports', label: 'Signalements', icon: 'flag', keywords: 'signaler sanction' },
+          { path: '/enterprise/subscription', label: 'Abonnement', icon: 'star', keywords: 'quota mise en avant boost', directOnly: true },
         ],
       },
       {
@@ -199,6 +206,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
         items: [
           { path: '/admin/missions', label: 'Missions', icon: 'inventory_2' },
           { path: '/admin/disputes', label: 'Litiges', icon: 'gavel', keywords: 'preuves arbitrage' },
+          { path: '/admin/reports', label: 'Signalements', icon: 'flag', keywords: 'sanction suspension bannissement' },
         ],
       },
       {
@@ -247,11 +255,13 @@ export function findNavItem(role: SpaceRole, url: string): NavItem | null {
 
 /** Espace sans les entrées liées au paiement plateforme quand le paiement est direct. */
 export function spaceForPaymentMode(space: SpaceConfig, directPayment: boolean): SpaceConfig {
-  if (!directPayment) return space;
   return {
     ...space,
     groups: space.groups
-      .map((g) => ({ ...g, items: g.items.filter((i) => !i.escrowOnly) }))
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((i) => (directPayment ? !i.escrowOnly : !i.directOnly)),
+      }))
       .filter((g) => g.items.length > 0),
   };
 }

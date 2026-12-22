@@ -8,6 +8,7 @@ KYC_ACCESS_INCOMPLETE = 'incomplete'
 KYC_ACCESS_PENDING = 'pending_review'
 KYC_ACCESS_REJECTED = 'rejected'
 KYC_ACCESS_APPROVED = 'approved'
+KYC_ACCESS_SUSPENDED = 'suspended'
 
 KYC_BLOCK_MESSAGES = {
     KYC_ACCESS_INCOMPLETE: (
@@ -22,6 +23,9 @@ KYC_BLOCK_MESSAGES = {
         'Votre vérification d\'identité a été rejetée. '
         'Corrigez vos documents et resoumettez votre dossier KYC.'
     ),
+    KYC_ACCESS_SUSPENDED: (
+        'Votre compte est suspendu temporairement suite à un signalement fondé.'
+    ),
 }
 
 
@@ -33,6 +37,10 @@ def _require_kyc() -> bool:
 def get_kyc_access_status(user, role: str | None = None) -> str:
     if user.user_type == User.UserType.ADMIN or user.is_staff:
         return KYC_ACCESS_APPROVED
+
+    from apps.reports.services import is_suspended
+    if is_suspended(user):
+        return KYC_ACCESS_SUSPENDED
 
     from apps.common.africa_config import is_direct_payment
     if is_direct_payment():
@@ -74,6 +82,8 @@ def can_access_platform(user, role: str | None = None) -> bool:
 def get_kyc_block_message(user, role: str | None = None) -> str:
     status = get_kyc_access_status(user, role=role)
     base = KYC_BLOCK_MESSAGES.get(status, KYC_BLOCK_MESSAGES[KYC_ACCESS_INCOMPLETE])
+    if status == KYC_ACCESS_SUSPENDED and user.suspended_until:
+        return f"{base} Fin de la suspension : {user.suspended_until:%d/%m/%Y}."
     if status == KYC_ACCESS_REJECTED:
         reason = (getattr(user, 'kyc_rejection_reason', '') or '').strip()
         if reason:

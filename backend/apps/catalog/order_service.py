@@ -113,8 +113,12 @@ def create_fixed_price_order(*, service: Service, client, data: dict) -> Mission
 
     Service.objects.filter(pk=service.pk).update(orders_count=service.orders_count + 1)
 
-    from apps.finance.services import record_agreement_finance
-    record_agreement_finance(mission=mission, provider=service.provider)
+    from apps.common.africa_config import is_direct_payment
+    if not is_direct_payment():
+        # Paiement direct : ni caution ni commission sur la mission (client et
+        # prestataire se paient entre eux à la fin).
+        from apps.finance.services import record_agreement_finance
+        record_agreement_finance(mission=mission, provider=service.provider)
 
     return mission
 

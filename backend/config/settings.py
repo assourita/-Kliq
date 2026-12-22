@@ -60,6 +60,8 @@ LOCAL_APPS = [
     'apps.notifications',
     'apps.analytics',
     'apps.chat',
+    'apps.reports',
+    'apps.subscriptions',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -414,6 +416,16 @@ MOBILE_MONEY_CONFIG = {
 PAYMENT_MODE = os.getenv('PAYMENT_MODE', 'escrow').strip().lower()
 if PAYMENT_MODE not in ('escrow', 'direct'):
     PAYMENT_MODE = 'escrow'
+
+# Paiement direct : revenus de la plateforme (FCFA). Ajustables par variables d'environnement.
+DIRECT_MODE_PRICES = {
+    'provider_pro': int(os.getenv('PRICE_PROVIDER_PRO', '3000')),
+    'enterprise_pro': int(os.getenv('PRICE_ENTERPRISE_PRO', '15000')),
+    'mission_boost': int(os.getenv('PRICE_MISSION_BOOST', '1000')),
+    'profile_boost': int(os.getenv('PRICE_PROFILE_BOOST', '1500')),
+}
+# Candidatures gratuites par mois sans abonnement
+DIRECT_MODE_FREE_APPLICATIONS = int(os.getenv('FREE_APPLICATIONS_PER_MONTH', '5'))
 
 # Passerelle de paiement : 'simulated' (OTP 1234, aucun appel externe) ou 'jemenipay'.
 PAYMENT_GATEWAY = os.getenv('PAYMENT_GATEWAY', 'simulated').lower()

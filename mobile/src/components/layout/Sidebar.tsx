@@ -32,6 +32,8 @@ interface NavItem {
   exact?: boolean;
   /** Masqué en paiement direct (PAYMENT_MODE=direct) : paiement plateforme, caution, escrow. */
   escrowOnly?: boolean;
+  /** Visible seulement en paiement direct : abonnements et mises en avant. */
+  directOnly?: boolean;
 }
 
 interface NavSection {
@@ -67,6 +69,7 @@ const CLIENT_SECTIONS: NavSection[] = [
     items: [
       { label: 'Suivi en temps réel', href: '/tracking', match: '/tracking', icon: 'navigate-outline' },
       { label: 'Paiements', href: '/payments', match: '/payments', icon: 'card-outline', escrowOnly: true },
+      { label: 'Abonnement', href: '/subscription', match: '/subscription', icon: 'star-outline', directOnly: true },
       { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
     ],
   },
@@ -117,6 +120,7 @@ const PROVIDER_SECTIONS: NavSection[] = [
       { label: 'Mes revenus', href: '/earnings', match: '/earnings', icon: 'cash-outline' },
       { label: 'Réputation', href: '/reputation', match: '/reputation', icon: 'star-outline' },
       { label: 'Caution', href: '/deposit', match: '/deposit', icon: 'shield-checkmark-outline', escrowOnly: true },
+      { label: 'Abonnement Pro', href: '/subscription', match: '/subscription', icon: 'star-outline', directOnly: true },
       { label: 'Litiges', href: '/disputes', match: '/disputes', icon: 'alert-circle-outline' },
     ],
   },
@@ -273,11 +277,12 @@ export function Sidebar() {
         : activeRole === 'enterprise'
           ? ENTERPRISE_SECTIONS
           : CLIENT_SECTIONS;
-  const sections = directPayment
-    ? roleSections
-        .map((section) => ({ ...section, items: section.items.filter((item) => !item.escrowOnly) }))
-        .filter((section) => section.items.length > 0)
-    : roleSections;
+  const sections = roleSections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => (directPayment ? !item.escrowOnly : !item.directOnly)),
+    }))
+    .filter((section) => section.items.length > 0);
 
   const isActive = (item: NavItem) => {
     if (item.exact) return pathname === item.match || (item.match === '/' && pathname === '/(tabs)');

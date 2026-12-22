@@ -19,6 +19,7 @@ import {
 import { OffersService } from '../../../core/services/offers.service';
 import { FinanceService, FinanceSummary } from '../../../core/services/finance.service';
 import { formatXOF } from '../../../core/constants/africa.constants';
+import { MarketService } from '../../../core/services/market.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -112,7 +113,11 @@ import { environment } from '../../../../environments/environment';
           <div class="total" *ngIf="selected.pricing_type === 'fixed'">
             Total estimé : <strong>{{ xof(orderTotal) }}</strong>
           </div>
-          <div class="finance-box" *ngIf="financePreview">
+          <div class="finance-box" *ngIf="directPayment">
+            <p>Paiement direct : vous payez le prestataire vous-même (espèces, Orange Money ou Moov Money)
+              une fois le travail terminé. Rien n'est débité maintenant.</p>
+          </div>
+          <div class="finance-box" *ngIf="financePreview && !directPayment">
             <p>Commission ({{ financePreview.commission.fee_percent }}%) :
               {{ xof(financePreview.commission.platform_fee) }}</p>
             <p>Prestataire : {{ xof(financePreview.commission.provider_amount) }}</p>
@@ -188,6 +193,7 @@ export class ClientExploreComponent implements OnInit {
   orderNotes = '';
   negoAmount: number | null = null;
   financePreview: FinanceSummary | null = null;
+  directPayment = false;
 
   xof = formatXOF;
 
@@ -198,9 +204,11 @@ export class ClientExploreComponent implements OnInit {
     private http: HttpClient,
     private snack: MatSnackBar,
     private router: Router,
+    private market: MarketService,
   ) {}
 
   ngOnInit(): void {
+    this.market.isDirectPayment().subscribe((d) => (this.directPayment = d));
     this.load();
     this.http.get<any>(`${environment.apiUrl}/categories/`).subscribe({
       next: (res) => { this.categories = Array.isArray(res) ? res : (res.results || []); },
