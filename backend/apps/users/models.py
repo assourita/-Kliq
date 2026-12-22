@@ -103,6 +103,12 @@ class User(AbstractUser):
     )
     kyc_admin_override_at = models.DateTimeField(blank=True, null=True)
     kyc_admin_override_reason = models.TextField(blank=True)
+
+    # Badge « Vérifié » (prestataires et entreprises) : recalculé par apps.users.trust.
+    # La partie identité (KYC, téléphone) est vérifiée en direct, ce champ couvre
+    # missions terminées, note moyenne et sanctions récentes.
+    verified_badge = models.BooleanField(default=False)
+    verified_badge_updated_at = models.DateTimeField(blank=True, null=True)
     
     # Sécurité
     two_factor_enabled = models.BooleanField(default=False)

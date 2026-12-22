@@ -32,7 +32,7 @@ class RatingView(APIView):
         data = serializer.validated_data
 
         try:
-            mission = Mission.objects.select_related('client', 'provider').get(
+            mission = Mission.objects.select_related('client', 'provider', 'assigned_enterprise').get(
                 id=data['mission_id']
             )
         except Mission.DoesNotExist:
@@ -40,7 +40,9 @@ class RatingView(APIView):
 
         user = request.user
         is_client = mission.client_id == user.id
-        is_provider = mission.provider_id == user.id
+        is_provider = mission.provider_id == user.id or bool(
+            mission.assigned_enterprise_id and mission.assigned_enterprise.user_id == user.id
+        )
 
         if not (is_client or is_provider):
             return Response(
@@ -67,7 +69,7 @@ class RatingView(APIView):
             review.client_rating = rating
             review.client_comment = comment
             review.client_reviewed_at = timezone.now()
-            rated_user = mission.provider
+            rated_user = mission.provider or getattr(mission.assigned_enterprise, 'user', None)
         else:
             if review.provider_rating:
                 return Response(

@@ -22,11 +22,12 @@ import {
   EnterpriseProfileDialogData,
 } from '../../landing/enterprise-profile-dialog/enterprise-profile-dialog.component';
 import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialog/assign-mission-dialog.component';
+import { VerifiedBadgeComponent } from '../../../shared/components/verified-badge/verified-badge.component';
 
 @Component({
   selector: 'app-client-assign-provider',
   standalone: true,
-  imports: [
+  imports: [VerifiedBadgeComponent, 
     CommonModule, FormsModule, RouterModule,
     MatButtonModule, MatIconModule,
     MatProgressSpinnerModule, MatDialogModule,
@@ -93,6 +94,7 @@ import { AssignMissionDialogComponent } from '../../landing/assign-mission-dialo
                   <div class="title-line">
                     <span class="name">{{ name(p) }}</span>
                     <mat-icon class="verified" *ngIf="p.identity_verified" title="Identité vérifiée">verified</mat-icon>
+                    <bt-verified-badge [show]="p.verified_badge"></bt-verified-badge>
                     <span class="city" *ngIf="p.city">· {{ p.city }}</span>
                   </div>
                   <div class="meta-line">

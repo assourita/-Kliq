@@ -67,6 +67,7 @@ export interface SolicitationPreview {
     city?: string;
     country?: string;
     identity_verified?: boolean;
+    verified_badge?: boolean;
   };
   applications: {
     id: string;

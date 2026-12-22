@@ -583,7 +583,13 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
               <mat-card-header>
                 <div mat-card-avatar class="avatar">{{ clientInitials() }}</div>
                 <mat-card-title>{{ mission.counterparty.first_name }} {{ mission.counterparty.last_name }}</mat-card-title>
-                <mat-card-subtitle>Client · {{ statusLabel(mission.status) }}</mat-card-subtitle>
+                <mat-card-subtitle>
+                  Client · {{ statusLabel(mission.status) }}
+                  <ng-container *ngIf="mission.counterparty.client_rating?.avg as avg">
+                    · <mat-icon class="inline-star">star</mat-icon> {{ avg | number:'1.1-1' }}/5
+                    ({{ mission.counterparty.client_rating?.count }} avis de prestataires)
+                  </ng-container>
+                </mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="counterparty-profile">
                 <p *ngIf="mission.counterparty.phone_number"><mat-icon>phone</mat-icon> {{ mission.counterparty.phone_number }}</p>
@@ -985,6 +991,7 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
     .applied-banner { background: #FFFAEB; color: #92400e; }
     .info-banner { background: #EFF8FF; color: #175CD3; }
     .success-banner { background: #ECFDF3; color: #067647; margin-bottom: 8px; }
+    .inline-star { font-size: 14px; width: 14px; height: 14px; vertical-align: -2px; color: #F5A524; }
     .deposit-alert { background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
     .deposit-alert mat-icon { color: #B54708; }
     .deposit-alert strong { display: block; color: #92400e; margin-bottom: 4px; }

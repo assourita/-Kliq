@@ -97,6 +97,34 @@ interface Penalty {
           </div>
         </section>
 
+        <section class="bt-panel badge-progress" *ngIf="badge">
+          <div class="badge-progress__head">
+            <mat-icon>workspace_premium</mat-icon>
+            <div>
+              <strong>{{ badge.earned ? 'Vous avez le badge « Vérifié »' : 'Obtenir le badge « Vérifié »' }}</strong>
+              <p>Il s'affiche sur votre profil et vous place plus haut dans les suggestions faites aux clients.</p>
+            </div>
+          </div>
+          <ul>
+            <li [class.ok]="badge.p.identity_verified">
+              <mat-icon>{{ badge.p.identity_verified ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Identité et téléphone vérifiés
+            </li>
+            <li [class.ok]="badge.p.missions_ok">
+              <mat-icon>{{ badge.p.missions_ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              {{ badge.p.completed_missions }} / {{ badge.p.required_missions }} missions terminées
+            </li>
+            <li [class.ok]="badge.p.rating_ok">
+              <mat-icon>{{ badge.p.rating_ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Note moyenne {{ badge.p.avg_rating != null ? (badge.p.avg_rating | number:'1.1-1') : '—' }} / 5 (minimum {{ badge.p.required_rating }})
+            </li>
+            <li [class.ok]="badge.p.penalties_ok">
+              <mat-icon>{{ badge.p.penalties_ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              Aucune sanction sur les {{ badge.p.penalty_window_days }} derniers jours
+            </li>
+          </ul>
+        </section>
+
         <div class="bt-kpis">
           <div class="bt-kpi">
             <div class="bt-kpi__label"><mat-icon>inventory_2</mat-icon> Missions</div>
@@ -162,6 +190,15 @@ interface Penalty {
     </div>
   `,
   styles: [`
+    .badge-progress { margin: 16px 0; }
+    .badge-progress__head { display: flex; gap: 12px; align-items: flex-start; }
+    .badge-progress__head > mat-icon { color: #C98A00; font-size: 32px; width: 32px; height: 32px; }
+    .badge-progress__head p { margin: 4px 0 0; color: #667085; font-size: 13px; }
+    .badge-progress ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+    .badge-progress li { display: flex; align-items: center; gap: 8px; color: #475467; font-size: 14px; }
+    .badge-progress li mat-icon { font-size: 18px; width: 18px; height: 18px; color: #98A2B3; }
+    .badge-progress li.ok mat-icon { color: #12B76A; }
+
     :host { display: block; }
 
     .rep-hero { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
@@ -218,7 +255,18 @@ export class ProviderReputationComponent implements OnInit {
 
   constructor(private http: HttpClient) {}
 
-  ngOnInit(): void { this.load(); }
+  /** Avancement vers le badge « Vérifié » (champ verified_badge_progress de /users/me/). */
+  badge: { earned: boolean; p: any } | null = null;
+
+  ngOnInit(): void {
+    this.load();
+    this.http.get<any>(`${environment.apiUrl}/users/me/`, { headers: this.h() }).subscribe({
+      next: (me) => {
+        if (me?.verified_badge_progress) this.badge = { earned: !!me.verified_badge, p: me.verified_badge_progress };
+      },
+      error: () => {},
+    });
+  }
 
   private h(): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${localStorage.getItem('access_token')}` });

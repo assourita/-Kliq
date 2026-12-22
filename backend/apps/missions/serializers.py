@@ -89,6 +89,8 @@ class MissionCounterpartySerializer(serializers.ModelSerializer):
     )
     identity_verified = serializers.SerializerMethodField()
     enterprise_name = serializers.SerializerMethodField()
+    verified_badge = serializers.SerializerMethodField()
+    client_rating = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -96,11 +98,20 @@ class MissionCounterpartySerializer(serializers.ModelSerializer):
             'id', 'username', 'first_name', 'last_name', 'profile_picture',
             'email', 'phone_number', 'bio', 'city', 'country',
             'reputation_score', 'completed_missions', 'identity_verified',
-            'enterprise_name',
+            'enterprise_name', 'verified_badge', 'client_rating',
         ]
 
     def get_identity_verified(self, obj):
         return obj.kyc_status == User.KYCStatus.VERIFIED
+
+    def get_verified_badge(self, obj):
+        from apps.users.trust import has_verified_badge
+        return has_verified_badge(obj)
+
+    def get_client_rating(self, obj):
+        """Note reçue en tant que client (avis des prestataires), pour le prestataire."""
+        from apps.users.trust import client_review_stats
+        return client_review_stats(obj)
 
     def get_enterprise_name(self, obj):
         ent = getattr(obj, 'enterprise_profile', None)
@@ -125,6 +136,7 @@ class ProviderApplicationSerializer(serializers.ModelSerializer):
         source='provider_profile.is_available', read_only=True, default=True
     )
     identity_verified = serializers.SerializerMethodField()
+    verified_badge = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -132,8 +144,12 @@ class ProviderApplicationSerializer(serializers.ModelSerializer):
             'id', 'username', 'first_name', 'last_name', 'profile_picture',
             'bio', 'city', 'country',
             'reputation_score', 'completed_missions', 'level', 'skills', 'is_available',
-            'identity_verified',
+            'identity_verified', 'verified_badge',
         ]
+
+    def get_verified_badge(self, obj):
+        from apps.users.trust import has_verified_badge
+        return has_verified_badge(obj)
 
     def get_identity_verified(self, obj):
         return obj.kyc_status == User.KYCStatus.VERIFIED

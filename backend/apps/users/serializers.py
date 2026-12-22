@@ -98,6 +98,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
     has_id_card_front = serializers.SerializerMethodField()
     has_id_card_back = serializers.SerializerMethodField()
     has_selfie_verification = serializers.SerializerMethodField()
+    verified_badge = serializers.SerializerMethodField()
+    verified_badge_progress = serializers.SerializerMethodField()
     
     class Meta:
         model = User
@@ -114,6 +116,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'provider_profile', 'enterprise_profile',
             'profile_complete', 'profile_missing_fields',
             'kyc_access_status', 'can_access_platform', 'kyc_block_message',
+            'verified_badge', 'verified_badge_progress',
         ]
         read_only_fields = [
             'id', 'username', 'email', 'kyc_status', 'email_verified', 'phone_verified',
@@ -162,6 +165,26 @@ class UserProfileSerializer(serializers.ModelSerializer):
     def get_profile_complete(self, obj):
         from .profile_completion import is_profile_complete
         return is_profile_complete(obj)
+
+    def get_verified_badge(self, obj):
+        from apps.users.trust import has_verified_badge
+        return has_verified_badge(obj)
+
+    def get_verified_badge_progress(self, obj):
+        """Conditions du badge « Vérifié », pour les prestataires et entreprises."""
+        if not (hasattr(obj, 'provider_profile') or hasattr(obj, 'enterprise_profile')):
+            return None
+        from apps.users import trust
+        try:
+            c = trust.compute_badge_conditions(obj)
+        except Exception:
+            return None
+        return {
+            **c,
+            'required_missions': trust.BADGE_MIN_COMPLETED_MISSIONS,
+            'required_rating': trust.BADGE_MIN_AVG_RATING,
+            'penalty_window_days': trust.BADGE_PENALTY_WINDOW_DAYS,
+        }
 
     def get_profile_missing_fields(self, obj):
         from .profile_completion import get_profile_missing_fields

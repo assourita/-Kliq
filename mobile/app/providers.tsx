@@ -32,6 +32,7 @@ import { skillLabel } from '../src/constants/profileFields';
 import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
 import type { Mission } from '../src/types';
+import { VerifiedBadge } from '../src/components/VerifiedBadge';
 
 const ASSIGNABLE = ['funded', 'published', 'pending'];
 type Tab = 'providers' | 'enterprises';
@@ -190,6 +191,7 @@ export default function ProvidersScreen() {
                   <View style={styles.nameRow}>
                     <Text style={styles.name} numberOfLines={1}>{p.first_name} {p.last_name}</Text>
                     {p.identity_verified ? <Ionicons name="checkmark-circle" size={15} color={colors.primary} /> : null}
+                    <VerifiedBadge show={p.verified_badge} compact />
                   </View>
                   <View style={styles.metaRow}>
                     {p.avg_rating ? (

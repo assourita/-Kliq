@@ -34,6 +34,21 @@ def get_kyc_access_status(user, role: str | None = None) -> str:
     if user.user_type == User.UserType.ADMIN or user.is_staff:
         return KYC_ACCESS_APPROVED
 
+    from apps.common.africa_config import is_direct_payment
+    if is_direct_payment():
+        # Paiement direct : sans argent bloqué, l'identité validée par un admin est
+        # obligatoire pour exécuter des missions ; le client n'a pas de validation admin.
+        effective = role or get_effective_role(user)
+        if effective == 'client':
+            return KYC_ACCESS_APPROVED if is_profile_complete(user, role=effective) else KYC_ACCESS_INCOMPLETE
+        if not is_profile_complete(user, role=effective):
+            return KYC_ACCESS_INCOMPLETE
+        if user.kyc_status == User.KYCStatus.VERIFIED:
+            return KYC_ACCESS_APPROVED
+        if user.kyc_status == User.KYCStatus.REJECTED:
+            return KYC_ACCESS_REJECTED
+        return KYC_ACCESS_PENDING
+
     if not _require_kyc():
         if is_profile_complete(user, role=role):
             return KYC_ACCESS_APPROVED

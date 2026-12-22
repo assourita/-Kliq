@@ -29,3 +29,17 @@ Le site web et l'application mobile lisent le mode via `GET /api/config/market-c
 - Blockchain et bandeau « mode test des paiements » : désactivés.
 
 Le code du séquestre, des cautions et de la blockchain reste en place et sert toujours en mode `escrow`.
+
+## Confiance (semaine 2)
+
+En mode direct, la confiance remplace l'argent bloqué :
+
+- **Identité** : un prestataire ou une entreprise doit avoir son KYC validé par un administrateur pour accéder aux missions, quel que soit le réglage « KYC requis » des paramètres. Un client n'a besoin que d'un numéro de téléphone vérifié ; la pièce d'identité reste facultative.
+- **Avis** : client et prestataire (ou entreprise) se notent après une mission terminée. Un avis n'est publié qu'une fois les deux parties notées, ou au bout de 7 jours (double aveugle). Le prestataire voit la note moyenne du client sur la fiche de la mission.
+- **Badge « Vérifié »** : attribué automatiquement quand l'identité et le téléphone sont vérifiés, qu'au moins 3 missions sont terminées, que la note moyenne est d'au moins 4/5 et qu'aucune sanction n'a été reçue depuis 90 jours. Il est retiré dès qu'une condition n'est plus remplie. Il s'affiche sur le profil, les candidatures et les suggestions, et donne un bonus dans le classement. Le prestataire voit son avancement sur la page Réputation.
+
+Après le déploiement, puis chaque jour :
+
+```
+python manage.py refresh_verified_badges
+```

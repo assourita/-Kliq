@@ -775,6 +775,11 @@ def provider_public_profile(request, id):
         mission__provider=user,
         client_rating__isnull=False,
     )
+    from apps.common.africa_config import is_direct_payment
+    from apps.users.trust import has_verified_badge, visible_client_reviews_q
+    if is_direct_payment():
+        # Double aveugle : un avis n'apparaît qu'une fois les deux parties notées, ou après 7 jours.
+        reviews_qs = reviews_qs.filter(visible_client_reviews_q())
     review_stats = reviews_qs.aggregate(
         count=Count('id'),
         avg=Avg('client_rating'),
@@ -815,6 +820,7 @@ def provider_public_profile(request, id):
         'review_count': review_stats['count'] or 0,
         'avg_rating': round(float(review_stats['avg']), 1) if review_stats['avg'] else None,
         'identity_verified': user.kyc_status == User.KYCStatus.VERIFIED,
+        'verified_badge': has_verified_badge(user),
         'is_available': profile.is_available,
         'member_since': user.date_joined.isoformat(),
         'vehicle_type': profile.vehicle_type or '',

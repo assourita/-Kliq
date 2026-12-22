@@ -13,6 +13,7 @@ export interface LandingProvider {
   review_count: number;
   avg_rating: number | null;
   identity_verified: boolean;
+  verified_badge?: boolean;
   is_available?: boolean;
   match_score?: number;
   match_reasons?: string[];

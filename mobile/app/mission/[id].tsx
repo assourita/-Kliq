@@ -41,6 +41,7 @@ import type { Mission } from '../../src/types';
 import { applyBlockMessage, missionApplicationsOpen } from '../../src/utils/missionApply';
 import { openMapsAt, openNavigationTo } from '../../src/utils/mapNavigation';
 import { ApiError } from '../../src/api/client';
+import { VerifiedBadge } from '../../src/components/VerifiedBadge';
 
 // Étapes côté prestataire (alignées sur le web) : pas d'étape "Paiement".
 const PROVIDER_STEPS = ['Publiée', 'Acceptée', 'En cours', 'Preuves', 'Terminée'];
@@ -950,6 +951,12 @@ export default function MissionDetailScreen() {
             <Text style={styles.providerName}>
               {mission.counterparty.first_name} {mission.counterparty.last_name}
             </Text>
+            <VerifiedBadge show={isClient && mission.counterparty.verified_badge} />
+            {!isClient && mission.counterparty.client_rating?.avg ? (
+              <Text style={styles.clientPhone}>
+                Note client {mission.counterparty.client_rating.avg.toFixed(1)}/5 ({mission.counterparty.client_rating.count} avis de prestataires)
+              </Text>
+            ) : null}
             {mission.counterparty.phone_number ? (
               <Text style={styles.clientPhone}>{mission.counterparty.phone_number}</Text>
             ) : null}

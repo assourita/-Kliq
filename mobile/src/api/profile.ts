@@ -163,6 +163,7 @@ export interface PublicProviderProfile {
   skills?: string[];
   categories?: string[];
   identity_verified?: boolean;
+  verified_badge?: boolean;
   is_available?: boolean;
   member_since?: string;
   vehicle_type?: string;
@@ -188,6 +189,7 @@ export interface PublicClientProfile {
   bio?: string;
   profile_picture?: string;
   identity_verified?: boolean;
+  verified_badge?: boolean;
   member_since?: string;
   missions_posted?: number;
   missions_completed?: number;

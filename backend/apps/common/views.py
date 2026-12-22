@@ -156,6 +156,9 @@ def platform_settings(request):
     return Response(serializer.data)
 
 
+from apps.users.trust import has_verified_badge  # noqa: E402
+
+
 def _provider_queryset():
     """Tous les prestataires actifs, triés par réputation."""
     return User.objects.filter(
@@ -191,6 +194,7 @@ def _serialize_provider(user, request):
         'review_count': user.review_count or 0,
         'avg_rating': round(float(user.avg_rating), 1) if user.avg_rating else None,
         'identity_verified': user.kyc_status == User.KYCStatus.VERIFIED,
+        'verified_badge': has_verified_badge(user),
         'is_available': user.provider_profile.is_available,
     }
 

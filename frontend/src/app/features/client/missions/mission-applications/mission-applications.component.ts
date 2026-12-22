@@ -14,6 +14,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { VerifiedBadgeComponent } from '../../../../shared/components/verified-badge/verified-badge.component';
 
 interface Application {
   id: string;
@@ -38,6 +39,8 @@ interface Application {
     skills?: string[];
     is_available?: boolean;
     identity_verified?: boolean;
+    /** Badge « Vérifié » calculé par le serveur. */
+    verified_badge?: boolean;
   };
   message: string;
   proposed_price?: number;
@@ -48,7 +51,7 @@ interface Application {
 @Component({
   selector: 'app-mission-applications',
   standalone: true,
-  imports: [
+  imports: [VerifiedBadgeComponent, 
     CommonModule, RouterModule,
     MatCardModule, MatButtonModule, MatIconModule,
     MatChipsModule, MatSnackBarModule, MatDialogModule,
@@ -84,6 +87,7 @@ interface Application {
               <div class="provider-details">
                 <h4>{{ app.provider.first_name }} {{ app.provider.last_name }}</h4>
                 <div class="badges">
+                  <bt-verified-badge [show]="app.provider.verified_badge"></bt-verified-badge>
                   <span class="badge-verified" *ngIf="app.provider.identity_verified">
                     <mat-icon>verified_user</mat-icon> Identité vérifiée
                   </span>

@@ -10,11 +10,12 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
 import { MissionService, MissionSolicitation } from '../../../core/services/mission.service';
 import { formatXOF } from '../../../core/constants/africa.constants';
+import { VerifiedBadgeComponent } from '../../../shared/components/verified-badge/verified-badge.component';
 
 @Component({
   selector: 'app-client-sent-solicitations',
   standalone: true,
-  imports: [
+  imports: [VerifiedBadgeComponent, 
     CommonModule, RouterModule,
     MatCardModule, MatButtonModule, MatIconModule,
     MatTabsModule, MatProgressBarModule, MatSnackBarModule,
@@ -68,6 +69,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
                   <mat-icon>work</mat-icon>
                   {{ s.provider.first_name }} {{ s.provider.last_name }}
                   <mat-icon class="verified" *ngIf="s.provider.identity_verified">verified</mat-icon>
+                  <bt-verified-badge [show]="s.provider.verified_badge" [compact]="true"></bt-verified-badge>
                 </p>
               </div>
               <span class="status-chip" [class]="s.status">{{ statusLabel(s.status) }}</span>

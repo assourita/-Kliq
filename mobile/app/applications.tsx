@@ -26,6 +26,7 @@ import { REPUTATION_LEVEL_LABELS } from '../src/api/reputation';
 import { colors, shadowSoft, spacing } from '../src/constants/theme';
 import { ApiError } from '../src/api/client';
 import type { MissionApplication } from '../src/types';
+import { VerifiedBadge } from '../src/components/VerifiedBadge';
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: 'En attente', tone: 'warning' },
@@ -148,6 +149,7 @@ export default function ApplicationsScreen() {
                     <View style={styles.nameRow}>
                       <Text style={styles.name} numberOfLines={1}>{name}</Text>
                       {p?.identity_verified ? <Ionicons name="checkmark-circle" size={15} color={colors.primary} /> : null}
+                      <VerifiedBadge show={p?.verified_badge} />
                     </View>
                     {p ? (
                       <Text style={styles.meta}>

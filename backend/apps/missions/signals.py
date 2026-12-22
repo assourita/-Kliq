@@ -36,3 +36,17 @@ def on_review_received(sender, instance, created, **kwargs):
             mission=mission,
             description=f'Évaluation reçue: {instance.provider_rating}/5',
         )
+
+
+@receiver(post_save, sender=Mission)
+def refresh_badge_on_completion(sender, instance, **kwargs):
+    if instance.status == Mission.Status.COMPLETED and (instance.provider_id or instance.assigned_enterprise_id):
+        from apps.users.trust import refresh_badges_for_mission
+        refresh_badges_for_mission(instance)
+
+
+@receiver(post_save, sender=MissionReview)
+def refresh_badge_on_review(sender, instance, **kwargs):
+    if instance.client_rating:
+        from apps.users.trust import refresh_badges_for_mission
+        refresh_badges_for_mission(instance.mission)

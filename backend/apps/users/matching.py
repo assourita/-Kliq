@@ -58,6 +58,9 @@ def score_provider(
     if user.kyc_status == user.KYCStatus.VERIFIED:
         score += 12
         reasons.append('Identité vérifiée')
+    if getattr(user, 'verified_badge', False) and user.kyc_status == user.KYCStatus.VERIFIED and user.phone_verified:
+        score += 8
+        reasons.insert(0, 'Badge Vérifié')
 
     tokens = _category_tokens(category_slug, category_name)
     cats = [_norm(str(c)) for c in (profile.categories or [])]

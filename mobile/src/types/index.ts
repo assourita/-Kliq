@@ -105,6 +105,8 @@ export interface Mission {
     city?: string;
     bio?: string;
     reputation_score?: number;
+    verified_badge?: boolean;
+    client_rating?: { count: number; avg: number | null };
   };
   can_view_counterparty?: boolean;
   assigned_enterprise_id?: string | null;
@@ -195,6 +197,7 @@ export interface ProviderSummary {
   completed_missions?: number;
   level?: string;
   identity_verified?: boolean;
+  verified_badge?: boolean;
 }
 
 export interface MissionApplication {

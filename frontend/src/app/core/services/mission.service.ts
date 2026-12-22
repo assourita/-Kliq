@@ -116,6 +116,8 @@ export interface Mission {
     reputation_score?: number;
     completed_missions?: number;
     identity_verified?: boolean;
+    verified_badge?: boolean;
+    client_rating?: { count: number; avg: number | null };
     enterprise_name?: string;
   };
   can_view_counterparty?: boolean;
@@ -516,6 +518,7 @@ export interface ClientPreview {
   city?: string;
   country?: string;
   identity_verified?: boolean;
+  verified_badge?: boolean;
 }
 
 export interface MissionApplicationItem {
@@ -532,6 +535,8 @@ export interface MissionApplicationItem {
     city?: string;
     skills?: string[];
     identity_verified?: boolean;
+    verified_badge?: boolean;
+    client_rating?: { count: number; avg: number | null };
   };
   proposed_price?: string | number;
   message?: string;
@@ -576,6 +581,8 @@ export interface MissionSolicitation {
     level?: string;
     city?: string;
     identity_verified?: boolean;
+    verified_badge?: boolean;
+    client_rating?: { count: number; avg: number | null };
   };
   client?: {
     id: string;

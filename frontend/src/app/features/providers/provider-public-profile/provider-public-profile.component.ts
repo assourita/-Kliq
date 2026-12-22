@@ -12,6 +12,7 @@ import {
   PublicProviderReview,
 } from '../../../core/services/provider-profile.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { VerifiedBadgeComponent } from '../../../shared/components/verified-badge/verified-badge.component';
 
 const DAY_LABELS: Record<string, string> = {
   '1': 'Lun', '2': 'Mar', '3': 'Mer', '4': 'Jeu', '5': 'Ven', '6': 'Sam', '7': 'Dim',
@@ -21,7 +22,7 @@ const DAY_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-provider-public-profile',
   standalone: true,
-  imports: [
+  imports: [VerifiedBadgeComponent, 
     CommonModule, RouterModule,
     MatCardModule, MatButtonModule, MatIconModule,
     MatChipsModule, MatProgressSpinnerModule,
@@ -40,6 +41,7 @@ const DAY_LABELS: Record<string, string> = {
             <h1>
               {{ displayName }}
               <mat-icon class="verified" *ngIf="profile.identity_verified" title="Identité vérifiée">verified</mat-icon>
+              <bt-verified-badge [show]="profile.verified_badge"></bt-verified-badge>
             </h1>
             <p class="location" *ngIf="profile.city">
               <mat-icon>location_on</mat-icon> {{ profile.city }}<span *ngIf="profile.country">, {{ profile.country }}</span>

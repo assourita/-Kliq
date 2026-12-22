@@ -26,7 +26,14 @@ def get_profile_missing_fields(user, role: str | None = None) -> list[str]:
     missing: list[str] = []
 
     if role in ('client', 'provider', 'enterprise'):
-        missing.extend(_kyc_missing_fields(user))
+        from apps.common.africa_config import is_direct_payment
+        if role == 'client' and is_direct_payment():
+            # Paiement direct : un client n'a besoin que d'un téléphone vérifié,
+            # la pièce d'identité reste facultative.
+            if not user.phone_verified:
+                missing.append('phone_verified')
+        else:
+            missing.extend(_kyc_missing_fields(user))
 
     if role in ('client', 'provider'):
         if not user.phone_number:

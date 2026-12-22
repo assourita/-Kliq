@@ -29,11 +29,12 @@ import { GpsTrackingComponent } from '../../../../shared/components/gps-tracking
 import { RatingDialogComponent } from '../../../../shared/components/rating/rating-dialog.component';
 import { environment } from '../../../../../environments/environment';
 import { mediaUrl } from '../../../../core/utils/media-url';
+import { VerifiedBadgeComponent } from '../../../../shared/components/verified-badge/verified-badge.component';
 
 @Component({
   selector: 'app-mission-detail',
   standalone: true,
-  imports: [CurrencyLabelPipe, 
+  imports: [VerifiedBadgeComponent, CurrencyLabelPipe, 
     MissionThumbComponent,
     EscrowFlowComponent,
     MissionMediaComponent,
@@ -568,7 +569,9 @@ import { mediaUrl } from '../../../../core/utils/media-url';
             <mat-card class="side-card" *ngIf="mission.counterparty && mission.can_view_counterparty">
               <mat-card-header>
                 <img mat-card-avatar [src]="counterpartyPhoto() || 'assets/default-avatar.png'" [alt]="mission.counterparty.first_name" />
-                <mat-card-title>{{ mission.counterparty.first_name }} {{ mission.counterparty.last_name }}</mat-card-title>
+                <mat-card-title>{{ mission.counterparty.first_name }} {{ mission.counterparty.last_name }}
+                  <bt-verified-badge [show]="mission.counterparty.verified_badge" [compact]="true"></bt-verified-badge>
+                </mat-card-title>
                 <mat-card-subtitle>Prestataire · {{ getStatusLabel(mission.status) }}</mat-card-subtitle>
               </mat-card-header>
               <mat-card-content class="counterparty-profile">

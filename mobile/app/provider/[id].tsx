@@ -17,6 +17,7 @@ import {
 } from '../../src/components/premium';
 import { skillLabel, vehicleLabel } from '../../src/constants/profileFields';
 import { colors, gradients, shadowHero, spacing } from '../../src/constants/theme';
+import { VerifiedBadge } from '../../src/components/VerifiedBadge';
 
 const DAY_LABELS: Record<string, string> = {
   '1': 'Lun', '2': 'Mar', '3': 'Mer', '4': 'Jeu', '5': 'Ven', '6': 'Sam', '7': 'Dim',
@@ -120,6 +121,7 @@ export default function ProviderPublicScreen() {
                 {profile.identity_verified ? (
                   <View style={styles.tag}><Text style={styles.tagText}>Identité vérifiée</Text></View>
                 ) : null}
+                <VerifiedBadge show={profile.verified_badge} />
                 {memberSince ? (
                   <View style={styles.tag}><Text style={styles.tagText}>Depuis {memberSince}</Text></View>
                 ) : null}

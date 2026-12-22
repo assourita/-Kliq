@@ -11,6 +11,7 @@ import {
   ProviderProfileDialogComponent,
   ProviderProfileDialogData,
 } from '../provider-profile-dialog/provider-profile-dialog.component';
+import { VerifiedBadgeComponent } from '../../../shared/components/verified-badge/verified-badge.component';
 
 export interface ProvidersListDialogData {
   totalCount: number;
@@ -19,7 +20,7 @@ export interface ProvidersListDialogData {
 @Component({
   selector: 'app-providers-list-dialog',
   standalone: true,
-  imports: [
+  imports: [VerifiedBadgeComponent, 
     CommonModule, FormsModule,
     MatDialogModule, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule,
@@ -66,6 +67,7 @@ export interface ProvidersListDialogData {
             <strong>
               {{ name(p) }}
               <mat-icon class="dlg__verified" *ngIf="p.identity_verified">verified</mat-icon>
+              <bt-verified-badge [show]="p.verified_badge" [compact]="true"></bt-verified-badge>
             </strong>
             <span class="dlg__meta">
               <mat-icon>star</mat-icon>
