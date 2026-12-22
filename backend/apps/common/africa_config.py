@@ -1,5 +1,5 @@
 """
-Configuration marché BlockTask — Mali uniquement (phase 1).
+Configuration marché Kliq — Mali uniquement (phase 1).
 Les autres pays d'Afrique seront ajoutés ultérieurement.
 """
 
@@ -82,7 +82,7 @@ def payment_mode() -> str:
 
 
 def is_direct_payment() -> bool:
-    """True quand client et prestataire se paient entre eux (aucun flux d'argent par BlockTask)."""
+    """True quand client et prestataire se paient entre eux (aucun flux d'argent par Kliq)."""
     return payment_mode() == 'direct'
 
 

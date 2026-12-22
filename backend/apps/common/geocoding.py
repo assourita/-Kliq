@@ -8,7 +8,7 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-# Pays UEMOA / voisins BlockTask (autocomplete)
+# Pays UEMOA / voisins Kliq (autocomplete)
 WEST_AFRICA_COUNTRY_CODES = ('ml', 'sn', 'ci', 'bf', 'ne', 'tg', 'bj', 'gw', 'mr', 'gn')
 
 

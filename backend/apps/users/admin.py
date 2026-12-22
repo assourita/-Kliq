@@ -1,5 +1,5 @@
 """
-BlockTask Users Admin
+Kliq Users Admin
 Administration complète des utilisateurs et profils
 """
 

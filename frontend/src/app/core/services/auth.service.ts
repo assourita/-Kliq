@@ -330,7 +330,7 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/users/wallet/connect/`, {
       wallet_address: walletAddress,
       signature: signature,
-      message: 'Connect wallet to BlockTask'
+      message: 'Connect wallet to Kliq'
     }).pipe(
       tap(() => this.loadUserProfile())
     );

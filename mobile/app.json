@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "BlockTask",
+    "name": "Kliq",
     "slug": "blocktask-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,9 +11,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.blocktask.mobile",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "BlockTask utilise votre position pour afficher les missions à proximité.",
-        "NSCameraUsageDescription": "BlockTask utilise la caméra pour les preuves de mission.",
-        "NSPhotoLibraryUsageDescription": "BlockTask accède à vos photos pour les preuves."
+        "NSLocationWhenInUseUsageDescription": "Kliq utilise votre position pour afficher les missions à proximité.",
+        "NSCameraUsageDescription": "Kliq utilise la caméra pour les preuves de mission.",
+        "NSPhotoLibraryUsageDescription": "Kliq accède à vos photos pour les preuves."
       }
     },
     "android": {
@@ -50,14 +50,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "BlockTask utilise votre position pour les missions à proximité."
+          "locationWhenInUsePermission": "Kliq utilise votre position pour les missions à proximité."
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "BlockTask utilise la caméra pour les preuves de mission.",
-          "photosPermission": "BlockTask accède à vos photos pour les preuves.",
+          "cameraPermission": "Kliq utilise la caméra pour les preuves de mission.",
+          "photosPermission": "Kliq accède à vos photos pour les preuves.",
           "microphonePermission": false
         }
       ],

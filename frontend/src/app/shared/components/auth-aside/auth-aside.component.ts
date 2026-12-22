@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
   standalone: true,
   imports: [CommonModule, MatIconModule],
   template: `
-    <aside class="au-aside" aria-label="Pourquoi BlockTask">
+    <aside class="au-aside" aria-label="Pourquoi Kliq">
       <div class="au-aside__media" aria-hidden="true">
         <img [src]="image" alt="" width="1200" height="1600" />
         <div class="au-aside__veil"></div>
@@ -60,7 +60,7 @@ export class AuthAsideComponent implements OnInit {
     this.market.isDirectPayment().subscribe((d) => (this.direct = d));
   }
   @Input() lead =
-    'BlockTask met en relation clients, prestataires et entreprises au Mali, avec un cadre de confiance à chaque étape de la mission.';
+    'Kliq met en relation clients, prestataires et entreprises au Mali, avec un cadre de confiance à chaque étape de la mission.';
   @Input() eyebrow = 'Plateforme de missions';
   @Input() image = 'assets/images/landing/hero-mission.jpg';
 

@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import { getMapPresence, getMapUserDetail, updateMapLocation, type MapUser } from '../src/api/map';
 import { ApiError } from '../src/api/client';
-import { BlockTaskMap, type BlockTaskMapHandle } from '../src/components/BlockTaskMap';
+import { KliqMap, type KliqMapHandle } from '../src/components/KliqMap';
 import { MapUserSheet } from '../src/components/MapUserSheet';
 import { NetworkBanner } from '../src/components/NetworkBanner';
 import { Input } from '../src/components/buttons';
@@ -14,7 +14,7 @@ import { colors, spacing } from '../src/constants/theme';
 
 export default function MapScreen() {
   const { contentInset } = useFooterVisibility();
-  const mapRef = useRef<BlockTaskMapHandle>(null);
+  const mapRef = useRef<KliqMapHandle>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [center, setCenter] = useState({ lat: 12.6392, lng: -8.0029 });
@@ -86,7 +86,7 @@ export default function MapScreen() {
   }, []);
 
   return (
-    <AppLayout scroll={false} title="Carte BlockTask" contentStyle={{ flex: 1, paddingBottom: spacing.md + contentInset }}>
+    <AppLayout scroll={false} title="Carte Kliq" contentStyle={{ flex: 1, paddingBottom: spacing.md + contentInset }}>
       <Input
         placeholder="Rechercher un utilisateur (nom, ville…)"
         value={search}
@@ -116,7 +116,7 @@ export default function MapScreen() {
             <Text style={styles.fallbackText}>La carte s'affichera dès que le serveur sera accessible.</Text>
           </View>
         ) : (
-          <BlockTaskMap
+          <KliqMap
             ref={mapRef}
             center={center}
             users={users}

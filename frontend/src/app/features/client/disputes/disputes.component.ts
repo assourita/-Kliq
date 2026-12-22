@@ -78,7 +78,7 @@ interface MissionOption { id: string; title: string; status: string; }
         <div>
           <span class="bt-eyebrow">Argent</span>
           <h1>Litiges</h1>
-          <p>Ouvrez, documentez et suivez vos litiges.{{ paymentDirect ? ' L’équipe BlockTask examine le dossier avec les deux parties.' : ' Pendant un litige, le paiement reste gelé en escrow.' }}</p>
+          <p>Ouvrez, documentez et suivez vos litiges.{{ paymentDirect ? ' L’équipe Kliq examine le dossier avec les deux parties.' : ' Pendant un litige, le paiement reste gelé en escrow.' }}</p>
         </div>
         <div class="bt-page-head__actions">
           <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>

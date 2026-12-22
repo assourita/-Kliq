@@ -121,7 +121,7 @@ export function HelpIcon({ size = 22, color = colors.textMuted }: { size?: numbe
   );
 }
 
-/** Épingle carte (footer Carte BlockTask). */
+/** Épingle carte (footer Carte Kliq). */
 export function MapPinIcon({ size = 22, color = '#fff' }: { size?: number; color?: string }) {
   const head = size * 0.34;
   return (

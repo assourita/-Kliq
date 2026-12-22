@@ -27,7 +27,7 @@ export function WelcomeBanner({
           {greetingPrefix()}, {name || 'là'} 👋
         </Text>
         <Text style={styles.bannerSubtitle}>
-          {subtitle ?? 'Bienvenue sur votre tableau de bord BlockTask'}
+          {subtitle ?? 'Bienvenue sur votre tableau de bord Kliq'}
         </Text>
       </View>
       {right}

@@ -53,7 +53,7 @@ def sync_blockchain_events_task(from_block: int = 0):
 
 @shared_task(name='offers.expire_commercials')
 def expire_commercials_task():
-    """Expire offres / négociations / propositions dépassées (BlockTask 2.0)."""
+    """Expire offres / négociations / propositions dépassées (Kliq)."""
     try:
         call_command('expire_commercials')
         return {'ok': True}

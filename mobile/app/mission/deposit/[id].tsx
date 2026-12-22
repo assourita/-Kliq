@@ -250,7 +250,7 @@ export default function MissionDepositScreen() {
         ) : (
           <SecureBanner
             title="Solde suffisant"
-            text="La caution sera bloquée depuis votre solde BlockTask, sans nouveau paiement."
+            text="La caution sera bloquée depuis votre solde Kliq, sans nouveau paiement."
           />
         )}
 

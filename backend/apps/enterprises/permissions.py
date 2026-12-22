@@ -1,5 +1,5 @@
 """
-Permissions collaborateurs entreprise — BlockTask 2.0.
+Permissions collaborateurs entreprise — Kliq.
 
 Rôles cahier des charges :
   owner, admin, operations, commercial, technician, agent (intervenant)

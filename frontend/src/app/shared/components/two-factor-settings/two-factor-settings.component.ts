@@ -103,7 +103,7 @@ export class TwoFactorSettingsComponent implements OnInit {
         this.setupSecret = r.secret;
         this.confirmCode = '';
         this.loading = false;
-        this.snack.open('Scannez ce QR (supprimez l’ancien compte BlockTask dans l’app si besoin)', 'OK', { duration: 5000 });
+        this.snack.open('Scannez ce QR (supprimez l’ancien compte Kliq dans l’app si besoin)', 'OK', { duration: 5000 });
       },
       error: () => {
         this.loading = false;

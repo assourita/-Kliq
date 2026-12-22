@@ -1,9 +1,9 @@
 <div class="lp">
   <header class="lp-nav" [class.is-scrolled]="isScrolled" [class.is-open]="menuOpen">
     <div class="lp-wrap lp-nav__inner">
-      <a class="lp-brand" routerLink="/" aria-label="BlockTask — accueil">
+      <a class="lp-brand" routerLink="/" aria-label="Kliq — accueil">
         <bt-brand-mark [size]="34"></bt-brand-mark>
-        <span>BlockTask</span>
+        <span>Kliq</span>
       </a>
 
       <nav class="lp-nav__links" aria-label="Navigation principale">
@@ -109,7 +109,7 @@
       <div class="lp-hero__visual">
         <img
           src="assets/images/landing/scene-home.jpg"
-          alt="Une intervention à domicile, suivie et sécurisée sur BlockTask"
+          alt="Une intervention à domicile, suivie et sécurisée sur Kliq"
           width="1152"
           height="864"
           fetchpriority="high"
@@ -135,7 +135,7 @@
   <section class="lp-trust" aria-label="Garanties">
     <div class="lp-wrap lp-trust__grid">
       <div class="lp-trust__intro">
-        <p class="lp-kicker lp-kicker--plain">Pourquoi BlockTask</p>
+        <p class="lp-kicker lp-kicker--plain">Pourquoi Kliq</p>
         <h2>Conçu pour sécuriser chaque collaboration.</h2>
         <p>Chaque mission suit les mêmes règles : identité, suivi et paiement encadré, du premier contact jusqu’à la clôture.</p>
       </div>
@@ -337,7 +337,7 @@
       <h2 *ngIf="!direct">Votre argent est protégé.<br>Votre travail aussi.</h2>
       <h2 *ngIf="direct">Des personnes vérifiées.<br>Des règles claires.</h2>
       <p class="lp-protect__lead" *ngIf="!direct">Le paiement est bloqué dès la publication. Il n’est versé qu’après validation de la mission, ou conservé en cas de litige.</p>
-      <p class="lp-protect__lead" *ngIf="direct">BlockTask ne touche pas à votre argent : le client paie le prestataire directement. La confiance vient de l’identité vérifiée, des avis et des sanctions.</p>
+      <p class="lp-protect__lead" *ngIf="direct">Kliq ne touche pas à votre argent : le client paie le prestataire directement. La confiance vient de l’identité vérifiée, des avis et des sanctions.</p>
       <ol class="lp-protect__steps">
         <li *ngFor="let step of escrowSteps; let i = index">
           <span>{{ i + 1 }}</span>
@@ -374,7 +374,7 @@
             <li><mat-icon>payments</mat-icon>Paie des employés calculée par mission</li>
           </ul>
           <div class="lp-b2b__stats" *ngIf="totalEnterprises">
-            <strong>{{ totalEnterprises }}</strong><span>entreprise{{ totalEnterprises > 1 ? 's' : '' }} déjà sur BlockTask</span>
+            <strong>{{ totalEnterprises }}</strong><span>entreprise{{ totalEnterprises > 1 ? 's' : '' }} déjà sur Kliq</span>
           </div>
           <a class="lp-btn lp-btn--white" routerLink="/register" [queryParams]="{ type: 'enterprise' }">Créer un compte entreprise <mat-icon>arrow_forward</mat-icon></a>
         </div>
@@ -435,7 +435,7 @@
         <div>
           <a class="lp-brand lp-brand--light" routerLink="/">
             <bt-brand-mark [size]="28"></bt-brand-mark>
-            <span>BlockTask</span>
+            <span>Kliq</span>
           </a>
           <p>La plateforme de missions locales avec paiement protégé, au Mali.</p>
         </div>
@@ -461,7 +461,7 @@
         </div>
       </div>
       <div class="lp-footer__bottom">
-        <span>&copy; 2026 BlockTask. Tous droits réservés.</span>
+        <span>&copy; 2026 Kliq. Tous droits réservés.</span>
         <span>Créé par Assourita</span>
       </div>
     </div>

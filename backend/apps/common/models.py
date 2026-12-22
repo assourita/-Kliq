@@ -1,4 +1,4 @@
-"""Modèles partagés BlockTask."""
+"""Modèles partagés Kliq."""
 from django.db import models
 
 
@@ -21,7 +21,7 @@ class PlatformSettings(models.Model):
         verbose_name_plural = 'Paramètres plateforme'
 
     def __str__(self):
-        return 'Paramètres BlockTask'
+        return 'Paramètres Kliq'
 
     @classmethod
     def get_solo(cls) -> 'PlatformSettings':

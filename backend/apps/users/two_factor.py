@@ -14,7 +14,7 @@ def generate_secret() -> str:
 
 
 def provisioning_uri(user, secret: str) -> str:
-    issuer = getattr(settings, 'PLATFORM_NAME', 'BlockTask')
+    issuer = getattr(settings, 'PLATFORM_NAME', 'Kliq')
     return pyotp.TOTP(secret).provisioning_uri(
         name=user.email or user.username,
         issuer_name=issuer,

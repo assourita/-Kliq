@@ -10,11 +10,11 @@ const TYPE_COLORS: Record<string, string> = {
   enterprise: '#2F6BFF',
 };
 
-export interface BlockTaskMapHandle {
+export interface KliqMapHandle {
   focusUser: (userId: string, lat: number, lng: number) => void;
 }
 
-interface BlockTaskMapProps {
+interface KliqMapProps {
   center: { lat: number; lng: number };
   users: MapUser[];
   myLocation?: { lat: number; lng: number } | null;
@@ -269,12 +269,12 @@ function buildMapHtml(
   }
   if (__DEV__) {
     // eslint-disable-next-line no-console
-    console.warn('[BlockTask] EXPO_PUBLIC_GOOGLE_MAPS_API_KEY absente — carte OSM (Leaflet) en secours.');
+    console.warn('[Kliq] EXPO_PUBLIC_GOOGLE_MAPS_API_KEY absente — carte OSM (Leaflet) en secours.');
   }
   return buildLeafletHtml(payload);
 }
 
-export const BlockTaskMap = forwardRef<BlockTaskMapHandle, BlockTaskMapProps>(function BlockTaskMap(
+export const KliqMap = forwardRef<KliqMapHandle, KliqMapProps>(function KliqMap(
   { center, users, myLocation, focusUserId, onUserPress, route },
   ref,
 ) {

@@ -1,5 +1,5 @@
 """
-BlockTask Users Views
+Kliq Users Views
 """
 
 from rest_framework import generics, status, permissions

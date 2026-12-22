@@ -36,7 +36,7 @@ import { BrandMarkComponent } from '../brand/brand-mark.component';
 
       <a *ngIf="!showSidebarToggle" [routerLink]="dashboardLink" class="tb-brand">
         <bt-brand-mark [size]="26"></bt-brand-mark>
-        <span>BlockTask</span>
+        <span>Kliq</span>
       </a>
 
       <nav class="tb-crumbs" aria-label="Fil d'Ariane" *ngIf="showSidebarToggle">
@@ -399,7 +399,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.currentSpace$ = (this.authService.getActiveRole() as SpaceRole) || 'client';
     }
     const role = this.currentSpace$ as SpaceRole;
-    this.spaceLabel = SPACES[role]?.label || 'BlockTask';
+    this.spaceLabel = SPACES[role]?.label || 'Kliq';
     this.pageLabel = url.startsWith('/help') ? 'Aide & support' : (findNavItem(role, url)?.label || '');
     this.closeDropdowns();
   }

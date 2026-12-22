@@ -1,5 +1,5 @@
 """
-Enregistre l'URL du webhook BlockTask chez Jemenipay et affiche le secret (montré une seule fois).
+Enregistre l'URL du webhook Kliq chez Jemenipay et affiche le secret (montré une seule fois).
 
     python manage.py jemenipay_webhook https://blocktask-backend-8v8r.onrender.com/api/payments/webhooks/jemenipay/
 
@@ -23,7 +23,7 @@ class Command(BaseCommand):
         if not (cfg.get('API_KEY') and cfg.get('SECRET_KEY') and cfg.get('TOKEN')):
             raise CommandError("Renseignez JEMENIPAY_API_KEY, JEMENIPAY_SECRET_KEY et JEMENIPAY_TOKEN.")
         try:
-            data = jemenipay.JemenipayClient().register_webhook(url, description='BlockTask')
+            data = jemenipay.JemenipayClient().register_webhook(url, description='Kliq')
         except jemenipay.JemenipayError as exc:
             raise CommandError(f"Jemenipay a refusé l'enregistrement : {exc}") from exc
         self.stdout.write(self.style.SUCCESS(f"Webhook enregistré ({cfg.get('MODE', 'sandbox')}) : {data.get('id', '')}"))

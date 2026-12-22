@@ -12,8 +12,8 @@ def run_command(command):
     return result.returncode == 0, result.stdout, result.stderr
 
 def setup_postgres():
-    """Setup PostgreSQL database for BlockTask"""
-    print("🚀 Setting up PostgreSQL for BlockTask...")
+    """Setup PostgreSQL database for Kliq"""
+    print("🚀 Setting up PostgreSQL for Kliq...")
     
     # Create user
     print("\n1. Creating database user 'blocktask_user'...")

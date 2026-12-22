@@ -83,7 +83,7 @@ export default function LoginScreen() {
       subtitle="Organize. Collaborate. Ship faster — missions locales, paiements sécurisés en FCFA."
     >
       <Text style={styles.formTitle}>Connexion</Text>
-      <Text style={styles.formSubtitle}>Accédez à votre espace BlockTask</Text>
+      <Text style={styles.formSubtitle}>Accédez à votre espace Kliq</Text>
 
       <FieldLabel>Adresse email</FieldLabel>
       <Input placeholder="vous@exemple.com" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />

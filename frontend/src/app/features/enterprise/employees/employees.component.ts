@@ -81,7 +81,7 @@ type PageTab = 'employees' | 'assignments';
         <div class="em-form__head">
           <div>
             <h2>Inviter un prestataire</h2>
-            <p>Pour une personne qui a déjà un compte BlockTask. Elle recevra une invitation à rejoindre votre entreprise.</p>
+            <p>Pour une personne qui a déjà un compte Kliq. Elle recevra une invitation à rejoindre votre entreprise.</p>
           </div>
           <button type="button" class="em-close" (click)="cancelInviteForm()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
         </div>
@@ -232,7 +232,7 @@ type PageTab = 'employees' | 'assignments';
             <div class="bt-empty">
               <div class="bt-empty__icon"><mat-icon>{{ employees.length ? 'search_off' : 'groups' }}</mat-icon></div>
               <strong>{{ employees.length ? 'Aucun collaborateur ne correspond' : 'Aucun collaborateur pour le moment' }}</strong>
-              <p>{{ employees.length ? 'Modifiez la recherche ou le filtre.' : 'Créez un compte ou invitez un prestataire déjà inscrit sur BlockTask.' }}</p>
+              <p>{{ employees.length ? 'Modifiez la recherche ou le filtre.' : 'Créez un compte ou invitez un prestataire déjà inscrit sur Kliq.' }}</p>
               <button type="button" class="bt-btn bt-btn--primary" *ngIf="!employees.length" (click)="openCreateForm()">
                 <mat-icon>person_add</mat-icon> Nouveau collaborateur
               </button>

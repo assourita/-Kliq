@@ -1,5 +1,5 @@
 /**
- * BlockTask Design System - Spacing
+ * Kliq Design System - Spacing
  * Inspired by Linear (consistent 4px base unit)
  */
 

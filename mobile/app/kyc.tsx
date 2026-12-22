@@ -126,7 +126,7 @@ export default function KycScreen() {
             <PremiumEmpty
               icon="shield-checkmark"
               title="Identité vérifiée"
-              text="Votre identité a été validée par l'équipe BlockTask. Le badge est visible sur votre profil."
+              text="Votre identité a été validée par l'équipe Kliq. Le badge est visible sur votre profil."
             />
           </Panel>
         ) : (

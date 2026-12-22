@@ -591,11 +591,11 @@ export default function ProfileScreen() {
 
           {kycVerified ? (
             <View style={[styles.pill, styles.pillOk, { alignSelf: 'flex-start', marginBottom: spacing.md }]}>
-              <Text style={[styles.pillText, styles.pillTextOk]}>Identité vérifiée par l'équipe BlockTask</Text>
+              <Text style={[styles.pillText, styles.pillTextOk]}>Identité vérifiée par l'équipe Kliq</Text>
             </View>
           ) : user?.kyc_access_status === 'pending_review' ? (
             <View style={styles.infoBox}>
-              <Text style={styles.infoBoxText}>Votre dossier est en cours de validation par l'équipe BlockTask.</Text>
+              <Text style={styles.infoBoxText}>Votre dossier est en cours de validation par l'équipe Kliq.</Text>
             </View>
           ) : (
             <>
@@ -718,7 +718,7 @@ export default function ProfileScreen() {
               title={isProvider ? 'Total gagné' : 'Total dépensé'}
               subtitle={directPayment
                 ? (isProvider ? 'Payés directement par vos clients' : 'Payés directement à vos prestataires')
-                : (isProvider ? 'Revenus versés sur BlockTask' : 'Paiements sécurisés par escrow')}
+                : (isProvider ? 'Revenus versés sur Kliq' : 'Paiements sécurisés par escrow')}
               value={formatXOF((isProvider ? stats?.total_earned : stats?.total_spent) ?? 0)}
               last
               onPress={() => router.push(isProvider ? '/earnings' : directPayment ? '/(tabs)/missions' : '/payments')}

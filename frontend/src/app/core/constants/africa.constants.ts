@@ -1,4 +1,4 @@
-/** Configuration marché BlockTask — Mali uniquement (phase 1). */
+/** Configuration marché Kliq — Mali uniquement (phase 1). */
 
 export const MARKET_SCOPE = 'mali';
 export const DEFAULT_COUNTRY = 'Mali';

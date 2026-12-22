@@ -132,9 +132,9 @@ def apply_sanction(report) -> str:
                                  'un deuxième entraînera une suspension.',
         Report.Sanction.SUSPENSION: f'Un deuxième signalement fondé entraîne la suspension de votre compte '
                                     f'pendant {SUSPENSION_DAYS} jours.',
-        Report.Sanction.BAN: 'Après plusieurs signalements fondés, votre compte BlockTask est fermé.',
+        Report.Sanction.BAN: 'Après plusieurs signalements fondés, votre compte Kliq est fermé.',
     }
-    _notify(user, 'Sanction BlockTask', messages[sanction], report)
+    _notify(user, 'Sanction Kliq', messages[sanction], report)
     return sanction
 
 

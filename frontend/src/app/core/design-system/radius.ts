@@ -1,5 +1,5 @@
 /**
- * BlockTask Design System - Border Radius
+ * Kliq Design System - Border Radius
  * Inspired by Linear (subtle, modern) + Stripe (consistent)
  */
 

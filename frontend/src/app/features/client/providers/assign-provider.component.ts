@@ -176,7 +176,7 @@ import { VerifiedBadgeComponent } from '../../../shared/components/verified-badg
                       <span class="dot" *ngIf="e.total_missions_posted && e.total_employees">·</span>
                       <span *ngIf="e.total_employees">{{ e.total_employees }} employé{{ e.total_employees > 1 ? 's' : '' }}</span>
                     </ng-container>
-                    <ng-template #partner>Partenaire BlockTask</ng-template>
+                    <ng-template #partner>Partenaire Kliq</ng-template>
                   </div>
                 </div>
                 <div class="actions">

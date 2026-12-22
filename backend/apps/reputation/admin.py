@@ -1,5 +1,5 @@
 """
-BlockTask Reputation Admin
+Kliq Reputation Admin
 Administration complète du système de réputation
 """
 

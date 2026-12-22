@@ -13,7 +13,7 @@ import {
 import type { MapUser } from '../src/api/map';
 import { useScreenLoad } from '../src/utils/useScreenLoad';
 import { AppLayout } from '../src/components/layout/AppLayout';
-import { BlockTaskMap } from '../src/components/BlockTaskMap';
+import { KliqMap } from '../src/components/KliqMap';
 import { Loader } from '../src/components/ui';
 import {
   Avatar,
@@ -177,7 +177,7 @@ export default function TrackingScreen() {
             ]}
           />
           <View style={[styles.mapBox, shadowSoft]}>
-            {loading ? <Loader /> : <BlockTaskMap center={mapCenter} users={mapUsers} />}
+            {loading ? <Loader /> : <KliqMap center={mapCenter} users={mapUsers} />}
           </View>
         </>
       )}

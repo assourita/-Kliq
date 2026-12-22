@@ -68,7 +68,7 @@ export default function DisputesScreen() {
       <ScreenIntro
         eyebrow="Suivi"
         title="Litiges"
-        subtitle="Vos réclamations et leur suivi par la médiation BlockTask."
+        subtitle="Vos réclamations et leur suivi par la médiation Kliq."
       />
 
       {loading ? (
@@ -98,7 +98,7 @@ export default function DisputesScreen() {
               <InfoBanner
                 icon="lock-closed"
                 text={directPayment
-                  ? "L'équipe BlockTask examine le dossier avec les deux parties. Pour un impayé ou un comportement grave, utilisez aussi « Signaler »."
+                  ? "L'équipe Kliq examine le dossier avec les deux parties. Pour un impayé ou un comportement grave, utilisez aussi « Signaler »."
                   : "Pendant un litige, le paiement reste bloqué en escrow jusqu'à la décision du médiateur."}
               />
             </>

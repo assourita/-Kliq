@@ -1001,7 +1001,7 @@ def open_late_dispute(mission, *, note: str = ''):
             'Litige ouvert',
             (
                 f'Un litige a été ouvert pour « {mission.title} » : '
-                + ('l\'équipe BlockTask examine le dossier. ' if is_direct_payment()
+                + ('l\'équipe Kliq examine le dossier. ' if is_direct_payment()
                    else 'le paiement reste gelé jusqu\'à la décision du médiateur. ')
                 + 'Ajoutez vos preuves sous 72 h.'
             ),

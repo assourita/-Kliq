@@ -88,7 +88,7 @@ export function AppHeader({ title }: { title?: string }) {
           onPress={() => router.push('/(tabs)')}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="BlockTask, accueil"
+          accessibilityLabel="Kliq, accueil"
         >
           <BrandMark size={34} />
         </Pressable>

@@ -244,7 +244,7 @@ def start_purchase(user, *, kind: str, mission=None, data: dict) -> Purchase:
             operator=operator,
             otp=data.get('otp') or data.get('pin'),
             reference=f'{kind}-{purchase.id.hex[:12]}',
-            description=f'{purchase.get_kind_display()} BlockTask',
+            description=f'{purchase.get_kind_display()} Kliq',
             kind=f'purchase_{kind}',
         )
     except MobileMoneyError as exc:

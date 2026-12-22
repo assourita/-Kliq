@@ -346,7 +346,7 @@ const BAMAKO_CENTER: L.LatLngExpression = [12.6392, -8.0029];
       }
     }
 
-    /* Design system BlockTask — suivi façon « course en direct » */
+    /* Design system Kliq — suivi façon « course en direct » */
     .tracking-container .tracking-header { display: none; }
     .tracking-container .tracking-header .status-badge {
       border-radius: 6px; font-size: 12px; font-weight: 600; padding: 2px 8px;

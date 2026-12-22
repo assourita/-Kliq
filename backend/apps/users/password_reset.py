@@ -36,14 +36,14 @@ def build_password_reset_link(user) -> str:
 
 def send_password_reset_email(user) -> str:
     link = build_password_reset_link(user)
-    subject = 'BlockTask — Réinitialisation de votre mot de passe'
+    subject = 'Kliq — Réinitialisation de votre mot de passe'
     message = (
         f'Bonjour {user.get_full_name() or user.email},\n\n'
-        'Vous avez demandé la réinitialisation de votre mot de passe BlockTask.\n'
+        'Vous avez demandé la réinitialisation de votre mot de passe Kliq.\n'
         'Cliquez sur le lien ci-dessous (valide 24 heures) :\n\n'
         f'{link}\n\n'
         'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet email.\n\n'
-        'L\'équipe BlockTask'
+        'L\'équipe Kliq'
     )
     send_platform_email(
         to=user.email,

@@ -1,5 +1,5 @@
 """
-BlockTask Disputes Admin
+Kliq Disputes Admin
 Administration complète des litiges et arbitres
 """
 

@@ -1,6 +1,6 @@
 """Revenus de la plateforme en paiement direct : abonnements et mises en avant.
 
-BlockTask encaisse ces montants pour son propre compte (aucun argent de mission ne transite).
+Kliq encaisse ces montants pour son propre compte (aucun argent de mission ne transite).
 """
 import uuid
 

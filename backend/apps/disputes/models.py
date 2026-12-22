@@ -1,5 +1,5 @@
 """
-BlockTask Dispute Models
+Kliq Dispute Models
 Gestion des litiges et arbitrage
 """
 

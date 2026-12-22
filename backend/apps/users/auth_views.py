@@ -82,7 +82,7 @@ class GoogleAuthView(APIView):
         }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
-class BlockTaskTokenObtainPairSerializer(TokenObtainPairSerializer):
+class KliqTokenObtainPairSerializer(TokenObtainPairSerializer):
     username_field = 'email'
 
     def validate(self, attrs):
@@ -113,8 +113,8 @@ class BlockTaskTokenObtainPairSerializer(TokenObtainPairSerializer):
         return data
 
 
-class BlockTaskTokenObtainPairView(TokenObtainPairView):
-    serializer_class = BlockTaskTokenObtainPairSerializer
+class KliqTokenObtainPairView(TokenObtainPairView):
+    serializer_class = KliqTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

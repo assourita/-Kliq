@@ -1,5 +1,5 @@
 """
-BlockTask Missions Admin
+Kliq Missions Admin
 Administration complète des missions et catégories
 """
 

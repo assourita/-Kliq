@@ -1382,7 +1382,7 @@ export class ProviderProfileComponent implements OnInit {
       this.http.post(`${this.apiUrl}/users/wallet/connect/`, {
         wallet_address,
         signature: 'pending',
-        message: 'Connect wallet to BlockTask',
+        message: 'Connect wallet to Kliq',
       }, { headers: this.h() }).subscribe({
         next: () => {
           this.user = { ...this.user, wallet_address };

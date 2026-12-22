@@ -1,4 +1,4 @@
-# BlockTask
+# Kliq
 
 Plateforme hybride de délégation de tâches physiques entre particuliers et entreprises — paiements Mobile Money, escrow blockchain, KYC et suivi GPS en temps réel.
 
@@ -285,7 +285,7 @@ Un blueprint `render.yaml` est fourni pour déployer automatiquement :
      1. Compte gratuit : https://resend.com → API Keys  
      2. Sur Render :
         - `RESEND_API_KEY` = `re_...`
-        - `DEFAULT_FROM_EMAIL` = `BlockTask <onboarding@resend.dev>` (ou ton domaine vérifié)
+        - `DEFAULT_FROM_EMAIL` = `Kliq <onboarding@resend.dev>` (ou ton domaine vérifié)
         - laisser `SENDGRID_API_KEY` vide
         - `EMAIL_BACKEND` peut rester SMTP (ignoré si Resend est défini)
 
@@ -350,7 +350,7 @@ python update_contracts.py
 - [ ] Extension marchés UEMOA (Sénégal, Côte d'Ivoire…) — config préparée dans `africa_config.py`
 - [ ] Génération APK mobile installable (Android Studio / Gradle) — en cours
 
-### BlockTask 2.0 — Phase 7 (industrialisation)
+### Kliq — Phase 7 (industrialisation)
 
 - [x] Health + readiness (`/api/config/health/`, `/api/config/ready/`)
 - [x] Hardening prod (HSTS, cookies Secure, rate limiting)

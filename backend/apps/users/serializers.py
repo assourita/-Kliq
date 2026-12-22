@@ -1,5 +1,5 @@
 """
-BlockTask Users Serializers
+Kliq Users Serializers
 """
 
 import re

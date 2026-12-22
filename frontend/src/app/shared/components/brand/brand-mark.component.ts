@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 
-/** Monogramme BlockTask : un « B » construit en blocs sur fond bleu nuit. */
+/** Monogramme Kliq : un « K » en blocs, comme un clic sur fond bleu nuit. */
 @Component({
   selector: 'bt-brand-mark',
   standalone: true,
@@ -14,8 +14,8 @@ import { Component, Input } from '@angular/core';
       </defs>
       <rect width="32" height="32" rx="8" [attr.fill]="'url(#' + gradId + ')'" />
       <rect x="8.5" y="7" width="5" height="18" rx="1.4" fill="#FFFFFF" />
-      <path d="M15 7h4.6a4 4 0 0 1 0 8H15z" fill="#B7CCFF" />
-      <path d="M15 16.6h5.4a4.2 4.2 0 0 1 0 8.4H15z" fill="#2F6BFF" />
+      <path d="M14.6 15.4L20.4 7h4.6l-6.4 9.2z" fill="#B7CCFF" />
+      <path d="M14.6 16.6l4-0.8L25.2 25h-4.8z" fill="#2F6BFF" />
     </svg>
   `,
   styles: [`:host { display: inline-flex; flex-shrink: 0; } svg { display: block; }`],

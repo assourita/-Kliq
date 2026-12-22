@@ -130,7 +130,7 @@ function networkErrorMessage(): string {
   const isRender = /onrender\.com/i.test(API_URL);
   if (!__DEV__) {
     return (
-      'Impossible de joindre BlockTask. Vérifiez votre connexion internet, '
+      'Impossible de joindre Kliq. Vérifiez votre connexion internet, '
       + 'patientez quelques secondes puis réessayez.'
     );
   }

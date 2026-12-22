@@ -1,4 +1,4 @@
-"""BlockTask 2.0 Phase 4 — caution conditionnelle, commission, ledger."""
+"""Kliq Phase 4 — caution conditionnelle, commission, ledger."""
 
 from decimal import Decimal
 from datetime import timedelta

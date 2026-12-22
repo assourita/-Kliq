@@ -25,7 +25,7 @@ import { AdminService, PlatformSettings } from '../../../core/services/admin.ser
           <span class="bt-eyebrow">Plateforme</span>
           <h1>Paramètres</h1>
           <p>
-            Règles globales appliquées à tous les espaces BlockTask.
+            Règles globales appliquées à tous les espaces Kliq.
             <ng-container *ngIf="settings.updated_at">Dernière mise à jour le {{ settings.updated_at | date:'d MMM y à HH:mm' }}.</ng-container>
           </p>
         </div>
@@ -69,7 +69,7 @@ import { AdminService, PlatformSettings } from '../../../core/services/admin.ser
         <section class="bt-panel st-sec">
           <div class="st-sec__intro">
             <h2>Paiements</h2>
-            <p>Commission prélevée par BlockTask sur chaque mission et devise d'affichage.</p>
+            <p>Commission prélevée par Kliq sur chaque mission et devise d'affichage.</p>
           </div>
           <div class="st-sec__body st-fields">
             <label class="st-f">

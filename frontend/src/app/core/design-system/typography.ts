@@ -1,5 +1,5 @@
 /**
- * BlockTask Design System - Typography
+ * Kliq Design System - Typography
  * Inspired by Linear (clean, readable) + Stripe (professional)
  */
 

@@ -39,7 +39,7 @@ class Conversation(models.Model):
 
 
 class ConversationParticipant(models.Model):
-    """Participants additionnels (contacts départ/arrivée inscrits sur BlockTask)."""
+    """Participants additionnels (contacts départ/arrivée inscrits sur Kliq)."""
 
     class Role(models.TextChoices):
         PICKUP_CONTACT = 'pickup_contact', 'Contact départ'

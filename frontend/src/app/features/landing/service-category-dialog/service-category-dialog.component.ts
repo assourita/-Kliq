@@ -80,7 +80,7 @@ interface CategorySchema {
         </div>
         <div>
           <h2>{{ data.category.name }}</h2>
-          <p>{{ data.category.description || 'Service disponible sur BlockTask' }}</p>
+          <p>{{ data.category.description || 'Service disponible sur Kliq' }}</p>
         </div>
       </div>
 

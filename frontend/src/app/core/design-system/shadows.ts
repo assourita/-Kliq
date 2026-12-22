@@ -1,5 +1,5 @@
 /**
- * BlockTask Design System - Shadows
+ * Kliq Design System - Shadows
  * Linear / fintech — violet soft glow
  */
 

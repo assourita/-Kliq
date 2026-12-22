@@ -24,7 +24,7 @@ router.register(r'availability', EmployeeAvailabilityViewSet, basename='employee
 
 urlpatterns = [
     path('finances/summary/', enterprise_finances_summary, name='enterprise-finances-summary'),
-    # BlockTask 2.0 — rôles, catalogue collectif, performance
+    # Kliq — rôles, catalogue collectif, performance
     path('roles/', enterprise_roles_catalog, name='enterprise-roles'),
     path('me/permissions/', enterprise_my_permissions, name='enterprise-my-permissions'),
     path('catalog/', enterprise_collective_catalog, name='enterprise-collective-catalog'),

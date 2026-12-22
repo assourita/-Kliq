@@ -99,7 +99,7 @@ export function Sidebar() {
             <View style={styles.headerTop}>
               <View style={styles.brand}>
                 <BrandMark size={22} />
-                <Text style={styles.brandText}>BlockTask</Text>
+                <Text style={styles.brandText}>Kliq</Text>
               </View>
               <Pressable onPress={close} hitSlop={12} style={styles.closeBtn} accessibilityLabel="Fermer le menu">
                 <Ionicons name="close" size={18} color="#fff" />
@@ -167,7 +167,7 @@ export function Sidebar() {
               <Ionicons name="help-buoy" size={20} color="#9CC0FF" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.helpTitle}>Besoin d'aide ?</Text>
-                <Text style={styles.helpText}>Centre d'aide BlockTask</Text>
+                <Text style={styles.helpText}>Centre d'aide Kliq</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#8EA2CC" />
             </Pressable>

@@ -1,4 +1,4 @@
-# BlockTask 2.0 — Phase 7 Industrialisation
+# Kliq — Phase 7 Industrialisation
 
 Guide ops pour durcir et opérer la plateforme après les phases métier 1–6.
 

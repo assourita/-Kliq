@@ -27,7 +27,7 @@ export default function RootLayout() {
         event.preventDefault();
         if (__DEV__ && event.reason.status !== 401 && event.reason.status !== 403) {
           // eslint-disable-next-line no-console
-          console.warn('[BlockTask API]', event.reason.status, event.reason.message);
+          console.warn('[Kliq API]', event.reason.status, event.reason.message);
         }
       }
     };

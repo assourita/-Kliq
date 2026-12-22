@@ -45,7 +45,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           <View style={styles.brandRow}>
             <BrandMark size={48} />
             <View>
-              <Text style={styles.logoText}>BlockTask</Text>
+              <Text style={styles.logoText}>Kliq</Text>
               <Text style={styles.tagline}>Des tâches. De la confiance.</Text>
             </View>
           </View>

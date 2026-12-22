@@ -1,4 +1,4 @@
-"""BlockTask 2.0 Phase 6 — rôles, catalogue collectif, exécutant, performance."""
+"""Kliq Phase 6 — rôles, catalogue collectif, exécutant, performance."""
 
 from decimal import Decimal
 from datetime import timedelta

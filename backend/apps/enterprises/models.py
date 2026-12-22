@@ -1,5 +1,5 @@
 """
-BlockTask Enterprise Models
+Kliq Enterprise Models
 Gestion des entreprises et employés
 """
 
@@ -137,7 +137,7 @@ class EmployeeAssignment(models.Model):
 
 
 class EnterpriseContract(models.Model):
-    """Contrats entreprise avec BlockTask"""
+    """Contrats entreprise avec Kliq"""
     
     class ContractType(models.TextChoices):
         STANDARD = 'standard', 'Standard'

@@ -1,5 +1,5 @@
 """
-BlockTask 2.0 — Caution conditionnelle (Guarantee) et registre financier (Ledger).
+Kliq — Caution conditionnelle (Guarantee) et registre financier (Ledger).
 """
 
 from decimal import Decimal

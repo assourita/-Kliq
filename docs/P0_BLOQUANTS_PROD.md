@@ -1,4 +1,4 @@
-# BlockTask — Bloquants avant production (P0)
+# Kliq — Bloquants avant production (P0)
 
 Document pour l’équipe. Ces points **bloquent** un usage réel (clients qui paient, stores, confiance).  
 Hors P0 = amélioration ; sans P0 = démo seulement.
@@ -59,7 +59,7 @@ Impossible de s’inscrire / récupérer un mot de passe correctement.
 - Créer un compte [Resend](https://resend.com) (ou SMTP pro).
 - Renseigner `RESEND_API_KEY`.
 - Domaine expéditeur vérifié (ou utiliser le domaine de test Resend en staging seulement).
-- `DEFAULT_FROM_EMAIL` cohérent (ex. `BlockTask <noreply@votredomaine.ml>`).
+- `DEFAULT_FROM_EMAIL` cohérent (ex. `Kliq <noreply@votredomaine.ml>`).
 - Retirer le backend console en prod.
 
 **Critère de done**  
@@ -224,7 +224,7 @@ Build release Android sans cleartext ; API joignable uniquement en HTTPS.
 
 ## Message court (à coller dans le groupe)
 
-> **P0 BlockTask (bloquants prod)**  
+> **P0 Kliq (bloquants prod)**  
 > 1) Hébergement always-on (pas free Render sleep/DB 30j)  
 > 2) Celery worker+beat  
 > 3) Email Resend (plus console)  

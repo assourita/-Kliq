@@ -1,5 +1,5 @@
 """
-BlockTask Payment Models
+Kliq Payment Models
 Modèles pour la gestion des paiements et escrow
 """
 

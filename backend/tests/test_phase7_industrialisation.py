@@ -1,4 +1,4 @@
-"""BlockTask 2.0 Phase 7 — health/ready, expiry commerciale, analytics marketplace."""
+"""Kliq Phase 7 — health/ready, expiry commerciale, analytics marketplace."""
 
 from datetime import timedelta
 from decimal import Decimal

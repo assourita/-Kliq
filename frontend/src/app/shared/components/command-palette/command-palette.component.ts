@@ -226,7 +226,7 @@ export class CommandPaletteComponent implements OnDestroy {
     entries.push(this.entry('Sécurité & confidentialité', 'Général', 'verified_user', '/security', 'kyc 2fa privacy'));
     entries.push(this.entry('Politique de confidentialité', 'Général', 'policy', '/privacy', 'rgpd données'));
     entries.push(this.entry('Conditions d’utilisation', 'Général', 'description', '/terms', 'cgu cgv'));
-    entries.push(this.entry('Site BlockTask', 'Général', 'open_in_new', '/', 'accueil landing'));
+    entries.push(this.entry('Site Kliq', 'Général', 'open_in_new', '/', 'accueil landing'));
     this.entries = entries;
   }
 

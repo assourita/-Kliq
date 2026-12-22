@@ -16,7 +16,7 @@ KYC_BLOCK_MESSAGES = {
         'pour accéder à la plateforme.'
     ),
     KYC_ACCESS_PENDING: (
-        'Votre identité est en cours de validation par l\'équipe BlockTask. '
+        'Votre identité est en cours de validation par l\'équipe Kliq. '
         'L\'accès complet sera débloqué après approbation.'
     ),
     KYC_ACCESS_REJECTED: (
@@ -127,7 +127,7 @@ def handle_kyc_status_change(user, old_status: str, new_status: str) -> None:
             title='Identité vérifiée',
             message=(
                 'Félicitations ! Votre identité a été validée. '
-                'Vous avez maintenant accès à toutes les fonctionnalités BlockTask.'
+                'Vous avez maintenant accès à toutes les fonctionnalités Kliq.'
             ),
             action_url=profile_path,
             priority='high',

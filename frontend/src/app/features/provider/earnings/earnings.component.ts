@@ -37,7 +37,7 @@ interface WalletTx {
         <div>
           <span class="bt-eyebrow">Revenus & confiance</span>
           <h1>Revenus</h1>
-          <p>Vos gains de missions et les mouvements de votre portefeuille BlockTask.</p>
+          <p>Vos gains de missions et les mouvements de votre portefeuille Kliq.</p>
         </div>
         <div class="bt-page-head__actions">
           <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>

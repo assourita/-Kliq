@@ -1,6 +1,6 @@
 # Mode paiement direct (`PAYMENT_MODE=direct`)
 
-BlockTask peut fonctionner de deux façons, choisies par une variable d'environnement du serveur :
+Kliq peut fonctionner de deux façons, choisies par une variable d'environnement du serveur :
 
 | `PAYMENT_MODE` | Fonctionnement |
 | --- | --- |
@@ -55,7 +55,7 @@ Disponibles dans les deux modes. Depuis la page d'une mission, chaque partie peu
 
 ## Abonnements, mises en avant et quota (semaine 3)
 
-Seulement en mode direct. BlockTask encaisse ces montants via Jɛmɛnipay (ou le simulateur) pour son propre compte ; aucun argent de mission ne transite.
+Seulement en mode direct. Kliq encaisse ces montants via Jɛmɛnipay (ou le simulateur) pour son propre compte ; aucun argent de mission ne transite.
 
 | Offre | Prix par défaut | Durée | Variable |
 |---|---|---|---|

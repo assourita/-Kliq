@@ -9,6 +9,13 @@ from apps.missions.models import Mission, Category
 from apps.payments.models import Payment
 
 
+@pytest.fixture(autouse=True)
+def _historical_payment_mode(settings):
+    """Kliq tourne en paiement direct par défaut. Les anciens tests couvrent encore le code
+    séquestre présent dans le dépôt : ils gardent 'escrow' sauf s'ils choisissent 'direct'."""
+    settings.PAYMENT_MODE = 'escrow'
+
+
 @pytest.fixture(scope='session')
 def django_db_setup():
     # Uses the configured database as-is; each test runs in a rolled-back transaction.

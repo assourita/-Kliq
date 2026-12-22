@@ -632,7 +632,7 @@ interface MissionDossier {
       .amounts-row { grid-template-columns: 1fr; }
     }
 
-    /* ===== Design system BlockTask ===== */
+    /* ===== Design system Kliq ===== */
     .disputes-container { padding: 0; max-width: 1280px; gap: 20px; }
     .btn-refresh {
       display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px;

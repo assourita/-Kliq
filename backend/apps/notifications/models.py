@@ -1,5 +1,5 @@
 """
-BlockTask Notification Models
+Kliq Notification Models
 Système de notifications multi-canaux
 """
 

@@ -16,7 +16,7 @@ import { sendLocation } from '../../src/api/tracking';
 import { PrimaryButton, SecondaryButton } from '../../src/components/buttons';
 import { Loader } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
-import { BlockTaskMap } from '../../src/components/BlockTaskMap';
+import { KliqMap } from '../../src/components/KliqMap';
 import { InfoBanner, Panel, SoftButton, StatStrip } from '../../src/components/premium';
 import type { MapUser } from '../../src/api/map';
 import { Ionicons } from '@expo/vector-icons';
@@ -333,7 +333,7 @@ export default function TrackingDetailScreen() {
       </View>
 
       <View style={[styles.mapCard, shadowSoft]}>
-        <BlockTaskMap center={mapCenter} users={mapUsers} myLocation={myLocation} route={route} />
+        <KliqMap center={mapCenter} users={mapUsers} myLocation={myLocation} route={route} />
         <View style={[styles.mapBadge, provider ? styles.mapBadgeLive : null]}>
           <View style={[styles.mapBadgeDot, { backgroundColor: provider ? colors.success : colors.textMuted }]} />
           <Text style={styles.mapBadgeText}>{provider ? 'Position en direct' : 'En attente de position'}</Text>

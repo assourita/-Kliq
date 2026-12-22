@@ -135,7 +135,7 @@ export class LandingComponent implements OnInit {
 
   private readonly faqsDirect = [
     { q: 'Quand le prestataire est-il payé ?', a: 'Directement par le client, une fois le travail terminé. Le client indique « J’ai payé » et le prestataire confirme.' },
-    { q: 'Comment se fait le paiement ?', a: 'En espèces, Orange Money ou Moov Money, entre vous. BlockTask ne prend pas de commission sur la mission.' },
+    { q: 'Comment se fait le paiement ?', a: 'En espèces, Orange Money ou Moov Money, entre vous. Kliq ne prend pas de commission sur la mission.' },
     { q: 'Les prestataires sont-ils vérifiés ?', a: 'L’identité est contrôlée avant qu’un prestataire puisse intervenir. Le badge « Vérifié » récompense ensuite les plus fiables.' },
     { q: 'Que se passe-t-il en cas de problème ?', a: 'Signalez la personne depuis la mission. Après examen : avertissement, puis suspension, puis fermeture du compte.' },
   ];

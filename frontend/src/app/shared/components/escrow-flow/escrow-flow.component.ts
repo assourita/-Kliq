@@ -15,7 +15,7 @@ interface FlowNode {
 }
 
 /**
- * Flux de l'argent d'une mission : client → escrow BlockTask → prestataire.
+ * Flux de l'argent d'une mission : client → escrow Kliq → prestataire.
  * L'état est déduit du statut de la mission ; aucun montant n'est inventé.
  */
 @Component({
@@ -97,7 +97,7 @@ export class EscrowFlowComponent {
         if (this.status === 'submitted') {
           return client ? 'Vérifiez les preuves : votre validation déclenche le paiement.' : 'Preuves envoyées : paiement dès la validation du client.';
         }
-        return client ? 'Les fonds sont bloqués par BlockTask jusqu\'à votre validation.' : 'Le montant est déjà bloqué : vous serez payé après validation.';
+        return client ? 'Les fonds sont bloqués par Kliq jusqu\'à votre validation.' : 'Le montant est déjà bloqué : vous serez payé après validation.';
       case 'frozen':
         return 'Un litige est ouvert : les fonds restent gelés jusqu\'à la décision.';
       case 'released':
@@ -120,7 +120,7 @@ export class EscrowFlowComponent {
     };
 
     const escrow: FlowNode = {
-      label: 'Escrow BlockTask',
+      label: 'Escrow Kliq',
       value: stage === 'unfunded' ? '—' : amount,
       hint: {
         unfunded: 'En attente du paiement',

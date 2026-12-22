@@ -1,4 +1,4 @@
-"""BlockTask URL Configuration"""
+"""Kliq URL Configuration"""
 
 from django.contrib import admin
 from django.urls import path, include
@@ -6,13 +6,13 @@ from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
-from apps.users.auth_views import BlockTaskTokenObtainPairView, GoogleAuthView, LogoutView
+from apps.users.auth_views import KliqTokenObtainPairView, GoogleAuthView, LogoutView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     
     # JWT Authentication
-    path('api/auth/token/', BlockTaskTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/token/', KliqTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/logout/', LogoutView.as_view(), name='auth_logout'),
     path('api/auth/google/', GoogleAuthView.as_view(), name='google_auth'),

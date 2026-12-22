@@ -1,4 +1,4 @@
-# BlockTask Backend Requirements
+# Kliq Backend Requirements
 # Python 3.11+
 
 # Django & DRF

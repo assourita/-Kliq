@@ -564,7 +564,7 @@ export default function CreateMissionScreen() {
           await uploadMissionMedia(mission.id, upload.file, upload.fieldName, upload.label);
         } catch (uploadErr) {
           failedUploads += 1;
-          console.warn('[BlockTask] Upload photo mission échoué', uploadErr);
+          console.warn('[Kliq] Upload photo mission échoué', uploadErr);
         }
       }
       if (failedUploads > 0) {

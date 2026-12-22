@@ -1,10 +1,10 @@
 /**
- * BlockTask Design System - Color Palette
+ * Kliq Design System - Color Palette
  * Linear / Airbnb / fintech — violet électrique #2F6BFF
  */
 
 export const colors = {
-  // Primary — BlockTask violet
+  // Primary — Kliq violet
   primary: {
     50: '#F5F8FF',
     100: '#EEF3FF',

@@ -1,4 +1,4 @@
-"""Présence utilisateurs sur la carte BlockTask (style Snap Map)."""
+"""Présence utilisateurs sur la carte Kliq (style Snap Map)."""
 import hashlib
 from datetime import timedelta
 

@@ -124,7 +124,7 @@ import { DEFAULT_PHONE_PREFIX } from '../../../core/constants/africa.constants';
       <div class="kyc-submit">
         <div class="kyc-submit__txt">
           <mat-icon>lock</mat-icon>
-          <span>Vos documents sont transmis de façon sécurisée et ne sont consultés que par l'équipe de vérification BlockTask.</span>
+          <span>Vos documents sont transmis de façon sécurisée et ne sont consultés que par l'équipe de vérification Kliq.</span>
         </div>
         <button type="button" class="bt-btn bt-btn--primary bt-btn--lg" (click)="submitKyc()" [disabled]="submitting || !canSubmit">
           <mat-icon>send</mat-icon> {{ submitting ? 'Envoi du dossier…' : 'Soumettre le dossier' }}
@@ -268,7 +268,7 @@ export class KycVerificationComponent implements OnChanges {
 
   get statusDescription(): string {
     const s = this.user?.kyc_status;
-    if (s === 'verified') return 'Votre identité a été validée par l\'équipe BlockTask. Badge visible sur vos candidatures.';
+    if (s === 'verified') return 'Votre identité a été validée par l\'équipe Kliq. Badge visible sur vos candidatures.';
     if (s === 'pending' && this.documentsComplete) {
       return 'Dossier soumis. L\'accès à la plateforme sera débloqué après validation admin (24-48h).';
     }

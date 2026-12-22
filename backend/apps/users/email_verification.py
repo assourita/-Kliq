@@ -31,19 +31,19 @@ def build_email_verification_link(user) -> str:
 
 def send_verification_email(user) -> str:
     link = build_email_verification_link(user)
-    subject = 'BlockTask — Confirmez votre adresse email'
+    subject = 'Kliq — Confirmez votre adresse email'
     name = user.get_full_name() or user.email
     message = (
         f'Bonjour {name},\n\n'
-        'Bienvenue sur BlockTask ! Confirmez votre adresse email en cliquant sur le lien ci-dessous '
+        'Bienvenue sur Kliq ! Confirmez votre adresse email en cliquant sur le lien ci-dessous '
         '(valide 24 heures) :\n\n'
         f'{link}\n\n'
         'Si vous n\'avez pas créé de compte, ignorez cet email.\n\n'
-        'L\'équipe BlockTask'
+        'L\'équipe Kliq'
     )
     html = (
         f'<p>Bonjour {name},</p>'
-        '<p>Bienvenue sur <strong>BlockTask</strong> ! Confirmez votre adresse email :</p>'
+        '<p>Bienvenue sur <strong>Kliq</strong> ! Confirmez votre adresse email :</p>'
         f'<p><a href="{link}">Activer mon compte</a></p>'
         f'<p style="color:#666;font-size:12px">Ou copiez ce lien : {link}</p>'
     )

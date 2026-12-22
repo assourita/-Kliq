@@ -26,7 +26,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
     <div class="au">
       <main class="au-main">
         <div class="au-top">
-          <a class="au-brand" routerLink="/"><bt-brand-mark [size]="28"></bt-brand-mark><span>BlockTask</span></a>
+          <a class="au-brand" routerLink="/"><bt-brand-mark [size]="28"></bt-brand-mark><span>Kliq</span></a>
           <a class="au-back" routerLink="/login"><mat-icon>arrow_back</mat-icon> Connexion</a>
         </div>
 
@@ -92,7 +92,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
         </div>
 
         <div class="au-foot">
-          <span>&copy; 2026 BlockTask</span>
+          <span>&copy; 2026 Kliq</span>
           <a routerLink="/help">Besoin d'aide ?</a>
         </div>
       </main>

@@ -1,4 +1,4 @@
-# Catalogue pages → composants (base de travail BlockTask 2.0)
+# Catalogue pages → composants (base de travail Kliq)
 
 Chemins relatifs au repo. Utile pour porter / étendre une fonctionnalité sans chercher à tâtons.
 
@@ -170,7 +170,7 @@ Inventaire exhaustif : **55** fichiers sous `mobile/app/` · **49** écrans UI �
 | `AppLayout` → `AppHeader` | `layout/AppLayout.tsx`, `AppHeader.tsx` | Écrans authés (`api/notifications` unread) |
 | `AuthLayout` | `layout/AuthLayout.tsx` | Login/register/… (+ `BrandMark`) |
 | `MissionChat` | `MissionChat.tsx` | `mission/[id]` → `api/chat` |
-| `BlockTaskMap` + `MapUserSheet` | `BlockTaskMap.tsx`, `MapUserSheet.tsx` | `map`, `tracking*` → `api/map` |
+| `KliqMap` + `MapUserSheet` | `KliqMap.tsx`, `MapUserSheet.tsx` | `map`, `tracking*` → `api/map` |
 | `ProofSection` | `ProofSection.tsx` | `mission/[id]` → `api/proofs` |
 | `AssignEmployeeModal` | `AssignEmployeeModal.tsx` | `mission/[id]` → `api/enterprise` |
 | `AddressAutocomplete` | `AddressAutocomplete.tsx` | `create-mission` → `api/places` |
@@ -238,8 +238,8 @@ Inventaire exhaustif : **55** fichiers sous `mobile/app/` · **49** écrans UI �
 | Route | Écran | Composants clés | APIs |
 |-------|-------|-----------------|------|
 | `/mission/[id]` | `mission/[id].tsx` | **Hub** : `MissionChat`, `ProofSection`, `MissionMediaGallery`, `AssignEmployeeModal` | `missions`, `enterprise`, `payments`, `tracking` (+ chat, proofs) |
-| `/map` | `map.tsx` | `BlockTaskMap`, `MapUserSheet`, `NetworkBanner` | `map` |
-| `/tracking` / `/tracking/[id]` | `tracking*.tsx` | `BlockTaskMap` | `missions`, `enterprise`, `tracking`, `map` |
+| `/map` | `map.tsx` | `KliqMap`, `MapUserSheet`, `NetworkBanner` | `map` |
+| `/tracking` / `/tracking/[id]` | `tracking*.tsx` | `KliqMap` | `missions`, `enterprise`, `tracking`, `map` |
 | `/solicitations*` | `solicitations/*` | `widgets`, `buttons` | `solicitations`, `enterprise`, `missions` |
 | `/disputes*` | `disputes/*` | `widgets`, `buttons`, `premium` | `disputes` |
 | `/payments` | `payments.tsx` | `buttons`, `widgets` | `payments` |

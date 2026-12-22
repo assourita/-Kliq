@@ -174,8 +174,8 @@ function RoleDashboard() {
   };
 
   const greetingSub = isProvider
-    ? 'Prêt à trouver de nouvelles missions sur BlockTask ?'
-    : 'Voici un aperçu de votre activité sur BlockTask.';
+    ? 'Prêt à trouver de nouvelles missions sur Kliq ?'
+    : 'Voici un aperçu de votre activité sur Kliq.';
 
   return (
     <AppLayout refreshing={refreshing} onRefresh={refresh}>
@@ -259,7 +259,7 @@ function ProviderHome({
         icon="wallet"
         label="Mes revenus"
         amount={formatXOF(stats?.total_earned ?? 0)}
-        caption="Gagnés sur BlockTask"
+        caption="Gagnés sur Kliq"
         badge={<LevelBadge level={REPUTATION_LEVEL_LABELS[lvl] || lvl} score={score} />}
         stats={[
           { icon: 'checkmark-done', value: stats?.completed_missions ?? 0, label: 'Missions' },

@@ -1,4 +1,4 @@
-# Expo — BlockTask Mobile
+# Expo — Kliq Mobile
 
 Read the versioned docs at https://docs.expo.dev/versions/v58.0.0/ before writing code.
 

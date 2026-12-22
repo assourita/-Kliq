@@ -4,7 +4,7 @@ from apps.offers.services_expiry import expire_stale_commercials
 
 
 class Command(BaseCommand):
-    help = 'Expire les offres / négociations / propositions dépassées (BlockTask 2.0).'
+    help = 'Expire les offres / négociations / propositions dépassées (Kliq).'
 
     def add_arguments(self, parser):
         parser.add_argument(

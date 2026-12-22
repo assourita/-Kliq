@@ -1,5 +1,5 @@
 """
-ASGI config for BlockTask project.
+ASGI config for Kliq project.
 """
 
 import os

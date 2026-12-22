@@ -1,6 +1,6 @@
-# BlockTask Backend
+# Kliq Backend
 
-Backend Django REST API pour la plateforme BlockTask.
+Backend Django REST API pour la plateforme Kliq.
 
 ## 🚀 Configuration PostgreSQL
 

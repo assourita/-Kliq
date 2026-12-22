@@ -62,7 +62,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: 'Comment sont protégés mes fonds ?',
-        a: 'Le paiement du client est bloqué en escrow jusqu’à validation de la mission. Le prestataire peut devoir déposer une caution. Ne payez jamais en dehors de BlockTask.',
+        a: 'Le paiement du client est bloqué en escrow jusqu’à validation de la mission. Le prestataire peut devoir déposer une caution. Ne payez jamais en dehors de Kliq.',
       },
       {
         q: 'Quels moyens de paiement ?',
@@ -80,7 +80,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: 'Que faire en cas de problème ?',
-        a: 'Ouvrez un litige depuis la mission concernée, joignez photos et messages. L’équipe BlockTask examine les preuves et arbitre.',
+        a: 'Ouvrez un litige depuis la mission concernée, joignez photos et messages. L’équipe Kliq examine les preuves et arbitre.',
       },
       {
         q: 'Dans quel délai ouvrir un litige ?',
@@ -139,7 +139,7 @@ export const SECURITY_TIPS: string[] = [
 ];
 
 export const PRIVACY_SUMMARY =
-  'BlockTask traite vos données (compte, localisation de mission, preuves) pour fournir le service de délégation et sécuriser les paiements. Nous ne vendons pas vos données à des tiers.';
+  'Kliq traite vos données (compte, localisation de mission, preuves) pour fournir le service de délégation et sécuriser les paiements. Nous ne vendons pas vos données à des tiers.';
 
 export const LEGAL_STUB_NOTICE =
   'Version provisoire — textes juridiques à finaliser avec un conseil avant mise en production.';
@@ -158,10 +158,10 @@ ${LEGAL_STUB_NOTICE}`;
 
 export const TERMS_BODY = `Conditions générales d’utilisation (provisoires)
 
-1. BlockTask met en relation clients, prestataires et entreprises pour des missions payées en FCFA.
+1. Kliq met en relation clients, prestataires et entreprises pour des missions payées en FCFA.
 2. Les paiements transitent par escrow / Mobile Money ; les parties s’engagent à ne pas contourner la plateforme.
 3. Les utilisateurs s’engagent à fournir des informations exactes et des preuves sincères.
-4. BlockTask peut suspendre un compte en cas de fraude, abus ou non-respect des règles.
+4. Kliq peut suspendre un compte en cas de fraude, abus ou non-respect des règles.
 5. Les litiges sont traités via le module intégré, puis par l’équipe support si besoin.
 
 ${LEGAL_STUB_NOTICE}`;
@@ -196,8 +196,8 @@ const DIRECT_FAQ_OVERRIDES: Record<string, FaqCategory> = {
         a: 'Le client paie directement le prestataire, au prix convenu, une fois le travail terminé : espèces, Orange Money ou Moov Money. Il indique ensuite « J’ai payé » et le prestataire confirme « Paiement reçu ».',
       },
       {
-        q: 'BlockTask prend-il une commission ?',
-        a: 'Non. BlockTask ne touche pas à l’argent des missions. La plateforme se rémunère avec les abonnements (Prestataire Pro, Entreprise) et les mises en avant.',
+        q: 'Kliq prend-il une commission ?',
+        a: 'Non. Kliq ne touche pas à l’argent des missions. La plateforme se rémunère avec les abonnements (Prestataire Pro, Entreprise) et les mises en avant.',
       },
       {
         q: 'Le client ne me paie pas, que faire ?',
@@ -211,7 +211,7 @@ const DIRECT_FAQ_OVERRIDES: Record<string, FaqCategory> = {
     items: [
       {
         q: 'Que faire en cas de problème ?',
-        a: 'Depuis la mission, utilisez « Signaler » (impayé, travail non fait, absence, comportement, fraude, faux profil) et joignez une preuve. L’équipe BlockTask examine chaque signalement.',
+        a: 'Depuis la mission, utilisez « Signaler » (impayé, travail non fait, absence, comportement, fraude, faux profil) et joignez une preuve. L’équipe Kliq examine chaque signalement.',
       },
       {
         q: 'Quelles sont les sanctions ?',
@@ -252,37 +252,37 @@ export function securityTipsFor(direct: boolean): string[] {
 export const TERMS_BODY_DIRECT = `Conditions générales d’utilisation — paiement direct (provisoires)
 
 1. Objet
-BlockTask est une plateforme de mise en relation entre clients, prestataires et entreprises au Mali. Le contrat de prestation est conclu directement entre le client et le prestataire (ou l’entreprise). BlockTask n’est pas partie à ce contrat.
+Kliq est une plateforme de mise en relation entre clients, prestataires et entreprises au Mali. Le contrat de prestation est conclu directement entre le client et le prestataire (ou l’entreprise). Kliq n’est pas partie à ce contrat.
 
 2. Comptes et vérification
-Chaque utilisateur fournit des informations exactes et à jour. Un client doit vérifier son numéro de téléphone. Un prestataire ou une entreprise doit faire valider son identité (KYC) par BlockTask avant d’exécuter des missions.
+Chaque utilisateur fournit des informations exactes et à jour. Un client doit vérifier son numéro de téléphone. Un prestataire ou une entreprise doit faire valider son identité (KYC) par Kliq avant d’exécuter des missions.
 
 3. Publication et candidatures
 La publication d’une mission est gratuite. Sans abonnement, un prestataire ou une entreprise dispose de 5 candidatures gratuites par mois.
 
 4. Paiement des missions
-Le client paie le prestataire directement, au prix convenu, une fois le travail terminé (espèces, Orange Money, Moov Money ou autre moyen convenu). BlockTask ne reçoit, ne détient et ne reverse aucune somme liée aux missions et ne prélève aucune commission sur elles. Le client déclare le paiement dans la mission et le prestataire en confirme la réception. BlockTask ne garantit pas le paiement et ne procède à aucun remboursement entre les parties.
+Le client paie le prestataire directement, au prix convenu, une fois le travail terminé (espèces, Orange Money, Moov Money ou autre moyen convenu). Kliq ne reçoit, ne détient et ne reverse aucune somme liée aux missions et ne prélève aucune commission sur elles. Le client déclare le paiement dans la mission et le prestataire en confirme la réception. Kliq ne garantit pas le paiement et ne procède à aucun remboursement entre les parties.
 
-5. Services payants de BlockTask
-BlockTask propose des abonnements (Prestataire Pro, Entreprise) et des mises en avant de missions ou de profils. Leur prix et leur durée sont affichés avant le paiement, effectué par Mobile Money. Ils ne se renouvellent pas automatiquement. Une période payée n’est pas remboursable, sauf erreur technique imputable à BlockTask.
+5. Services payants de Kliq
+Kliq propose des abonnements (Prestataire Pro, Entreprise) et des mises en avant de missions ou de profils. Leur prix et leur durée sont affichés avant le paiement, effectué par Mobile Money. Ils ne se renouvellent pas automatiquement. Une période payée n’est pas remboursable, sauf erreur technique imputable à Kliq.
 
 6. Avis
 Le client et le prestataire peuvent se noter après une mission terminée. Les avis sont publiés quand les deux parties ont noté, ou au bout de 7 jours. Ils doivent être sincères et porter sur la mission.
 
 7. Signalements et sanctions
-Chaque partie peut signaler l’autre depuis la mission. BlockTask examine les signalements. Pour une même personne, un signalement jugé fondé entraîne : un avertissement la première fois, une suspension de 7 jours la deuxième, la fermeture du compte la troisième. En cas de fraude grave ou d’atteinte à la sécurité, BlockTask peut suspendre ou fermer un compte immédiatement.
+Chaque partie peut signaler l’autre depuis la mission. Kliq examine les signalements. Pour une même personne, un signalement jugé fondé entraîne : un avertissement la première fois, une suspension de 7 jours la deuxième, la fermeture du compte la troisième. En cas de fraude grave ou d’atteinte à la sécurité, Kliq peut suspendre ou fermer un compte immédiatement.
 
 8. Litiges
-Un désaccord sur une mission peut être soumis via le module de litiges. BlockTask agit comme médiateur et statue sur l’issue de la mission (terminée ou annulée), sans mouvement d’argent.
+Un désaccord sur une mission peut être soumis via le module de litiges. Kliq agit comme médiateur et statue sur l’issue de la mission (terminée ou annulée), sans mouvement d’argent.
 
 9. Responsabilité
-BlockTask fournit l’outil de mise en relation, de suivi et de vérification. Il n’est pas responsable de l’exécution de la prestation, de sa qualité ni de son paiement, qui relèvent des parties.
+Kliq fournit l’outil de mise en relation, de suivi et de vérification. Il n’est pas responsable de l’exécution de la prestation, de sa qualité ni de son paiement, qui relèvent des parties.
 
 10. Données personnelles
 Le traitement des données est décrit dans la politique de confidentialité.
 
 11. Modification
-BlockTask peut modifier ces conditions. Les utilisateurs sont informés avant l’entrée en vigueur des changements.
+Kliq peut modifier ces conditions. Les utilisateurs sont informés avant l’entrée en vigueur des changements.
 
 12. Droit applicable
 Ces conditions sont soumises au droit malien.

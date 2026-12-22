@@ -1,4 +1,4 @@
-"""BlockTask 2.0 Phase 2–3 — offres mission + négociation."""
+"""Kliq Phase 2–3 — offres mission + négociation."""
 
 from decimal import Decimal
 from datetime import timedelta

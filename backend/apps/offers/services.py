@@ -1,4 +1,4 @@
-"""Logique métier offres / négociation / accords BlockTask 2.0."""
+"""Logique métier offres / négociation / accords Kliq."""
 
 from decimal import Decimal
 from datetime import timedelta

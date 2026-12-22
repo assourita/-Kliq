@@ -25,8 +25,8 @@ export const GOOGLE_REDIRECT_URI = AuthSession.makeRedirectUri({
 });
 
 if (__DEV__ && GOOGLE_WEB_CLIENT_ID) {
-  console.log('[BlockTask] Google redirectUri =', GOOGLE_REDIRECT_URI);
-  console.log('[BlockTask] Google applicationId =', Application.applicationId);
+  console.log('[Kliq] Google redirectUri =', GOOGLE_REDIRECT_URI);
+  console.log('[Kliq] Google applicationId =', Application.applicationId);
 }
 
 export function useGoogleAuth() {

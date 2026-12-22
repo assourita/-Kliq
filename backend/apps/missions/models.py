@@ -1,5 +1,5 @@
 """
-BlockTask Mission Models
+Kliq Mission Models
 Modèles pour la gestion des missions et tâches
 """
 
@@ -216,7 +216,7 @@ class Mission(models.Model):
         help_text='open = visible sur le marché / appels ; invite_only = sollicitation ciblée uniquement',
     )
 
-    # BlockTask 2.0 — origine commerciale
+    # Kliq — origine commerciale
     pricing_mode = models.CharField(
         max_length=30,
         choices=PricingMode.choices,
@@ -262,7 +262,7 @@ class Mission(models.Model):
     )
     auto_validation_scheduled_at = models.DateTimeField(blank=True, null=True)
 
-    # Demande de correction (client) avant litige — BlockTask 2.0
+    # Demande de correction (client) avant litige — Kliq
     revision_requested = models.BooleanField(default=False)
     revision_reason = models.TextField(blank=True, default='')
     revision_requested_at = models.DateTimeField(blank=True, null=True)

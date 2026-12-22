@@ -8,7 +8,7 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = 'Seed test data for BlockTask demo'
+    help = 'Seed test data for Kliq demo'
 
     def handle(self, *args, **options):
         self.stdout.write('Seeding test data...')

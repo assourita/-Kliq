@@ -44,7 +44,7 @@ function resolveApiUrl(): string {
       ) {
         // eslint-disable-next-line no-console
         console.warn(
-          `[BlockTask] EXPO_PUBLIC_API_URL (${envHost}) ≠ Metro (${lanIp}) → http://${lanIp}:${port}/api`,
+          `[Kliq] EXPO_PUBLIC_API_URL (${envHost}) ≠ Metro (${lanIp}) → http://${lanIp}:${port}/api`,
         );
         return `http://${lanIp}:${port}/api`;
       }
@@ -67,14 +67,14 @@ function resolveApiUrl(): string {
 }
 
 export const API_URL = resolveApiUrl();
-export const APP_NAME = 'BlockTask';
+export const APP_NAME = 'Kliq';
 
 /** Maps JavaScript API — même clé que le frontend Angular (`environment.googleMapsApiKey`). */
 export const GOOGLE_MAPS_API_KEY = (process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '').trim();
 
 if (__DEV__) {
   // eslint-disable-next-line no-console
-  console.log('[BlockTask] API_URL =', API_URL);
+  console.log('[Kliq] API_URL =', API_URL);
 }
 
 /** Base média (host sans le suffixe /api) pour résoudre des chemins relatifs. */

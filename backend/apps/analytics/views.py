@@ -113,7 +113,7 @@ def _is_admin(user):
 
 
 def _marketplace_stats(month_start):
-    """KPIs BlockTask 2.0 — catalogue, offres, négociations, cautions."""
+    """KPIs Kliq — catalogue, offres, négociations, cautions."""
     from apps.catalog.models import Service
     from apps.offers.models import Offer, Negotiation, Agreement
     from apps.finance.models import Guarantee, LedgerEntry

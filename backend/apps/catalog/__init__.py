@@ -1,1 +1,1 @@
-# BlockTask 2.0 — catalogue permanent de services
+# Kliq — catalogue permanent de services

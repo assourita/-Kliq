@@ -207,7 +207,7 @@ def compute_commission(gross_amount: Decimal | int | float | str, currency: str 
     fee_percent = Decimal(str(settings.service_fee_percent or 5))
     from apps.common.africa_config import is_direct_payment
     if is_direct_payment():
-        # Paiement direct : BlockTask ne prélève rien sur la mission.
+        # Paiement direct : Kliq ne prélève rien sur la mission.
         fee_percent = Decimal('0')
     gross = _q(Decimal(str(gross_amount)))
     platform_fee = _q(gross * fee_percent / Decimal('100'))

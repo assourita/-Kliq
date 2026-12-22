@@ -979,7 +979,7 @@ interface CategoryConfig {
               <dt>Courses avancées</dt>
               <dd>{{ paymentShoppingAdvance | number:'1.0-0' }} FCFA</dd>
             </ng-container>
-            <dt class="muted">dont frais BlockTask (5 %)</dt>
+            <dt class="muted">dont frais Kliq (5 %)</dt>
             <dd class="muted">{{ paymentPlatformFee | number:'1.0-0' }} FCFA</dd>
             <dt class="muted">Net pour le prestataire</dt>
             <dd class="muted">{{ paymentProviderNet | number:'1.0-0' }} FCFA</dd>
@@ -999,7 +999,7 @@ interface CategoryConfig {
         <div class="cm-summary__escrow" *ngIf="!directPayment">
           <mat-icon>lock</mat-icon>
           <div>
-            <strong>Protégé par l'escrow BlockTask</strong>
+            <strong>Protégé par l'escrow Kliq</strong>
             <span>Votre paiement est bloqué, puis versé au prestataire uniquement après votre validation des preuves.</span>
           </div>
         </div>
@@ -2437,7 +2437,7 @@ interface CategoryConfig {
       }
     }
 
-    /* ================= Design system BlockTask ================= */
+    /* ================= Design system Kliq ================= */
     .create-mission-container { padding: 0 0 48px; max-width: 1180px; }
 
     .cm-head {

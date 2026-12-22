@@ -297,7 +297,7 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
   @media print { body { padding: 16px; } }
 </style></head><body>
   <h1>${this.companyName}</h1>
-  <p class="meta">Rapport analytics BlockTask — ${dateStr} — période : 30 derniers jours</p>
+  <p class="meta">Rapport analytics Kliq — ${dateStr} — période : 30 derniers jours</p>
   <div class="kpis">
     <div class="kpi"><span class="val">${this.stats.missions_total}</span><span class="lbl">Missions totales</span></div>
     <div class="kpi"><span class="val">${this.stats.missions_active}</span><span class="lbl">En cours</span></div>
@@ -309,7 +309,7 @@ export class EnterpriseAnalyticsComponent implements OnInit, OnDestroy {
   <h2>Tendances (14 derniers jours)</h2>
   <table><thead><tr><th>Date</th><th>Créées</th><th>Terminées</th></tr></thead><tbody>${trendRows}</tbody></table>
   ${this.stats.spent_this_month != null ? `<p><strong>Dépenses du mois :</strong> ${this.stats.spent_this_month} FCFA</p>` : ''}
-  <footer>Généré par BlockTask</footer>
+  <footer>Généré par Kliq</footer>
 </body></html>`;
 
     const win = window.open('', '_blank');

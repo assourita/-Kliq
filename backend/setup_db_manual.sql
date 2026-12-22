@@ -1,4 +1,4 @@
--- Script SQL pour créer la base de données BlockTask manuellement
+-- Script SQL pour créer la base de données Kliq manuellement
 -- À exécuter dans pgAdmin ou psql avec les droits admin
 
 -- 1. Créer l'utilisateur (si n'existe pas)

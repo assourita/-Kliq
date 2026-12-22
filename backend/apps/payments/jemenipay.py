@@ -184,7 +184,7 @@ class JemenipayClient:
         amount,
         phone: str,
         reference: str,
-        source: str = 'BlockTask',
+        source: str = 'Kliq',
         return_url: str = '',
         metadata: Optional[dict] = None,
     ) -> dict:
@@ -216,7 +216,7 @@ class JemenipayClient:
         payload = {
             'amount': to_fcfa_int(amount),
             'country_code': 'ml',
-            'source': 'BlockTask',
+            'source': 'Kliq',
             'reference': reference[:100],
         }
         if description:

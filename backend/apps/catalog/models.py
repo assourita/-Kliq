@@ -1,5 +1,5 @@
 """
-BlockTask 2.0 — Catalogue permanent de services prestataires / entreprises.
+Kliq — Catalogue permanent de services prestataires / entreprises.
 """
 
 from decimal import Decimal

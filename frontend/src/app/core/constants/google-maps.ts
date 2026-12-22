@@ -1,4 +1,4 @@
-/** Centre par défaut (Bamako) — cartes BlockTask. */
+/** Centre par défaut (Bamako) — cartes Kliq. */
 export const BAMAKO_MAP_CENTER = { lat: 12.6392, lng: -8.0029 };
 
 /** Options communes Google Maps (suivi GPS, carte entreprise). */

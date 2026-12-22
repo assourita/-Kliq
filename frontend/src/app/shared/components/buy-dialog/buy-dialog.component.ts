@@ -17,7 +17,7 @@ export interface BuyDialogData {
   missionId?: string;
 }
 
-/** Paiement Mobile Money d'un abonnement ou d'une mise en avant (encaissé par BlockTask). */
+/** Paiement Mobile Money d'un abonnement ou d'une mise en avant (encaissé par Kliq). */
 @Component({
   selector: 'bt-buy-dialog',
   standalone: true,

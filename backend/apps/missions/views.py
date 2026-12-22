@@ -527,7 +527,7 @@ class MissionViewSet(viewsets.ModelViewSet):
 
         if mission.requires_verified_provider and request.user.kyc_status != User.KYCStatus.VERIFIED:
             return Response(
-                {'error': 'Cette mission exige un prestataire dont l\'identité est vérifiée par BlockTask.'},
+                {'error': 'Cette mission exige un prestataire dont l\'identité est vérifiée par Kliq.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -807,7 +807,7 @@ class MissionViewSet(viewsets.ModelViewSet):
         from apps.common.africa_config import is_direct_payment
         if is_direct_payment():
             return Response(
-                {'message': 'Aucune caution n\'est demandée sur BlockTask.', 'deposit_paid': True},
+                {'message': 'Aucune caution n\'est demandée sur Kliq.', 'deposit_paid': True},
                 status=200,
             )
 

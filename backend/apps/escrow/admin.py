@@ -1,5 +1,5 @@
 """
-BlockTask Escrow Admin
+Kliq Escrow Admin
 Administration complète des transactions blockchain
 """
 

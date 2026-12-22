@@ -371,7 +371,7 @@ def landing_data(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def map_presence(request):
-    """Utilisateurs BlockTask visibles sur la carte (hors admin)."""
+    """Utilisateurs Kliq visibles sur la carte (hors admin)."""
     from apps.common.africa_config import DEFAULT_MAP_CENTER
     from apps.common.map import build_map_presence
 

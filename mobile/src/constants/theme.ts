@@ -1,4 +1,4 @@
-/** Identité visuelle BlockTask — alignée sur l’app web (#2F6BFF / navy). */
+/** Identité visuelle Kliq — alignée sur l’app web (#2F6BFF / navy). */
 export const colors = {
   /** Bleu marque (web --bt-blue) */
   primary: '#2F6BFF',

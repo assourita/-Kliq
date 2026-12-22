@@ -23,7 +23,7 @@ export interface UiDialogData {
   readonly?: boolean;
 }
 
-/** Remplace confirm() / prompt() / alert() du navigateur par une boîte aux couleurs BlockTask. */
+/** Remplace confirm() / prompt() / alert() du navigateur par une boîte aux couleurs Kliq. */
 @Component({
   selector: 'app-ui-dialog',
   standalone: true,

@@ -41,7 +41,7 @@ export default function ReportScreen() {
         mission_id: missionId,
         evidence,
       });
-      Alert.alert('Signalement envoyé', 'L’équipe BlockTask va examiner votre signalement.');
+      Alert.alert('Signalement envoyé', 'L’équipe Kliq va examiner votre signalement.');
       router.back();
     } catch (e) {
       Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Envoi impossible');

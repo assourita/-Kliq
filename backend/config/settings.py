@@ -1,5 +1,5 @@
 """
-BlockTask Django Settings
+Kliq Django Settings
 Configuration complète pour la plateforme décentralisée
 """
 
@@ -199,8 +199,8 @@ REST_FRAMEWORK = {
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'BlockTask API',
-    'DESCRIPTION': 'BlockTask 2.0 — marketplace services, négociation, escrow et Mobile Money',
+    'TITLE': 'Kliq API',
+    'DESCRIPTION': 'Kliq — marketplace services, négociation, escrow et Mobile Money',
     'VERSION': '2.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
@@ -413,9 +413,9 @@ MOBILE_MONEY_CONFIG = {
 #   caution prestataire/entreprise, commission plateforme.
 # - 'direct' : mise en relation seule. Mission publiée sans paiement, aucune caution,
 #   client et prestataire se paient directement entre eux à la fin.
-PAYMENT_MODE = os.getenv('PAYMENT_MODE', 'escrow').strip().lower()
+PAYMENT_MODE = os.getenv('PAYMENT_MODE', 'direct').strip().lower()
 if PAYMENT_MODE not in ('escrow', 'direct'):
-    PAYMENT_MODE = 'escrow'
+    PAYMENT_MODE = 'direct'
 
 # Paiement direct : revenus de la plateforme (FCFA). Ajustables par variables d'environnement.
 DIRECT_MODE_PRICES = {

@@ -1,5 +1,5 @@
 """
-WSGI config for BlockTask project.
+WSGI config for Kliq project.
 It exposes the WSGI callable as a module-level variable named ``application``.
 """
 

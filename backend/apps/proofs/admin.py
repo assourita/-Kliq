@@ -1,5 +1,5 @@
 """
-BlockTask Proofs Admin
+Kliq Proofs Admin
 Administration complète des preuves et validations
 """
 

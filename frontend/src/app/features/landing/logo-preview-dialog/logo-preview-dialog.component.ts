@@ -64,7 +64,7 @@ export class LogoPreviewDialogComponent {
     private dialogRef: MatDialogRef<LogoPreviewDialogComponent>,
   ) {
     this.src = data?.src || 'assets/images/logo-blocktask-header-blue.png';
-    this.title = data?.title || 'BlockTask';
+    this.title = data?.title || 'Kliq';
   }
 
   close(): void {

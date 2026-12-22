@@ -1,5 +1,5 @@
 """
-BlockTask Payment Serializers
+Kliq Payment Serializers
 """
 
 from rest_framework import serializers

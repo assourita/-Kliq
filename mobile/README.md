@@ -1,6 +1,6 @@
-# BlockTask Mobile (React Native / Expo)
+# Kliq Mobile (React Native / Expo)
 
-Application mobile **React Native** (Expo) pour les **clients** et **prestataires** du marché malien BlockTask.
+Application mobile **React Native** (Expo) pour les **clients** et **prestataires** du marché malien Kliq.
 
 ## Stack
 

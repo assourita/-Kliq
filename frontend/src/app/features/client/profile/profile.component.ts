@@ -740,7 +740,7 @@ export class ClientProfileComponent implements OnInit {
       const wallet_address = accounts[0];
       this.http.post(
         `${this.apiUrl}/users/wallet/connect/`,
-        { wallet_address, signature: 'pending', message: 'Connect wallet to BlockTask' },
+        { wallet_address, signature: 'pending', message: 'Connect wallet to Kliq' },
         { headers: this.h() },
       ).subscribe({
         next: () => {

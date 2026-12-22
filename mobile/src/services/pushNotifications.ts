@@ -45,7 +45,7 @@ export async function setupPushNotifications(): Promise<string | null> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'BlockTask',
+      name: 'Kliq',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
     });
@@ -59,7 +59,7 @@ export async function registerDevicePushToken(): Promise<void> {
   if (!isRemotePushSupported()) {
     if (__DEV__) {
       // eslint-disable-next-line no-console
-      console.log('[BlockTask] Push distant désactivé (Expo Go ou simulateur).');
+      console.log('[Kliq] Push distant désactivé (Expo Go ou simulateur).');
     }
     return;
   }

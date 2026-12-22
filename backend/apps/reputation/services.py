@@ -1,5 +1,5 @@
 """
-Calcul automatique de la réputation BlockTask.
+Calcul automatique de la réputation Kliq.
 """
 import logging
 from django.db.models import Avg, Count, Q

@@ -1,4 +1,4 @@
-"""Tests du flux MVP BlockTask."""
+"""Tests du flux MVP Kliq."""
 import pytest
 from decimal import Decimal
 from django.utils import timezone

@@ -5,7 +5,7 @@ interface BrandMarkProps {
   size?: number;
 }
 
-/** Monogramme BlockTask : un « B » construit en blocs sur fond bleu nuit (identique au web). */
+/** Monogramme Kliq : un « K » en blocs, comme un clic sur fond bleu nuit (identique au web). */
 export function BrandMark({ size = 28 }: BrandMarkProps) {
   const gradId = `btMark${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
@@ -19,8 +19,8 @@ export function BrandMark({ size = 28 }: BrandMarkProps) {
       </Defs>
       <Rect width="32" height="32" rx="8" fill={`url(#${gradId})`} />
       <Rect x="8.5" y="7" width="5" height="18" rx="1.4" fill="#FFFFFF" />
-      <Path d="M15 7h4.6a4 4 0 0 1 0 8H15z" fill="#B7CCFF" />
-      <Path d="M15 16.6h5.4a4.2 4.2 0 0 1 0 8.4H15z" fill="#2F6BFF" />
+      <Path d="M14.6 15.4L20.4 7h4.6l-6.4 9.2z" fill="#B7CCFF" />
+      <Path d="M14.6 16.6l4-0.8L25.2 25h-4.8z" fill="#2F6BFF" />
     </Svg>
   );
 }

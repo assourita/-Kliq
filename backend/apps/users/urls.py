@@ -1,5 +1,5 @@
 """
-BlockTask Users URLs
+Kliq Users URLs
 """
 
 from django.urls import path

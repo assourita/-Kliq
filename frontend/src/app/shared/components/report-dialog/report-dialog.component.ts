@@ -24,7 +24,7 @@ export interface ReportDialogData {
     <h2 mat-dialog-title>Signaler {{ data.reportedName }}</h2>
     <mat-dialog-content>
       <p class="hint">
-        L'équipe BlockTask examine chaque signalement. S'il est fondé : avertissement la première fois,
+        L'équipe Kliq examine chaque signalement. S'il est fondé : avertissement la première fois,
         suspension de 7 jours la deuxième, fermeture du compte la troisième.
       </p>
       <mat-form-field appearance="outline" class="full">

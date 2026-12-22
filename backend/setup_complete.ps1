@@ -1,4 +1,4 @@
-# Script final pour compléter le setup de BlockTask
+# Script final pour compléter le setup de Kliq
 # À exécuter après fix_postgres_auth.ps1
 
 Write-Host "==========================================" -ForegroundColor Cyan

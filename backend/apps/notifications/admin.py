@@ -1,5 +1,5 @@
 """
-BlockTask Notifications Admin
+Kliq Notifications Admin
 Administration complète des notifications
 """
 

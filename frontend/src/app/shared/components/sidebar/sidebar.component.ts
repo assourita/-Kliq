@@ -34,7 +34,7 @@ interface SidebarVm {
       <div class="sb-head">
         <a class="sb-brand" [routerLink]="['/', vm.space.role, 'dashboard']" (click)="onNavClick()">
           <bt-brand-mark [size]="26"></bt-brand-mark>
-          <span>BlockTask</span>
+          <span>Kliq</span>
         </a>
         <button type="button" class="sb-icon-btn sb-close" (click)="sidebarService.setOpen(false)" aria-label="Fermer le menu">
           <mat-icon>close</mat-icon>
@@ -113,7 +113,7 @@ interface SidebarVm {
         </a>
         <a class="sb-item" routerLink="/" (click)="onNavClick()">
           <mat-icon>open_in_new</mat-icon>
-          <span>Site BlockTask</span>
+          <span>Site Kliq</span>
         </a>
         <a class="sb-user" [routerLink]="['/', vm.space.role, 'profile']" (click)="onNavClick()">
           <span class="sb-user__avatar">

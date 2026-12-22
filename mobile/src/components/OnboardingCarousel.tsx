@@ -265,7 +265,7 @@ export function OnboardingCarousel() {
       <View style={styles.topBar}>
         <View style={styles.brandMark}>
           <BrandMark size={30} />
-          <Text style={styles.brandText}>BlockTask</Text>
+          <Text style={styles.brandText}>Kliq</Text>
         </View>
         {!isLast ? (
           <Pressable

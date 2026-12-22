@@ -55,7 +55,7 @@ mat-icon.material-icons,
   color: #f59e0b;
 }
 
-/* Palette BlockTask — bleu électrique (actions) sur base bleu nuit */
+/* Palette Kliq — bleu électrique (actions) sur base bleu nuit */
 $bt-blue-palette: (
   50: #F5F8FF,
   100: #E8EFFF,
@@ -106,11 +106,11 @@ $blocktask-theme: mat.define-light-theme((
 
 @include mat.all-component-themes($blocktask-theme);
 
-/* Global Styles for BlockTask */
+/* Global Styles for Kliq */
 
 :root {
   /*
-   * Design system BlockTask
+   * Design system Kliq
    * Bleu nuit  → identité, surfaces fortes, console admin
    * Bleu électrique → actions, liens, sélection
    * Vert / orange / rouge → uniquement pour les états (succès, attente, erreur/litige)
@@ -560,7 +560,7 @@ a:hover {
 }
 
 /* ========================================
-   GLOBAL STYLES MINIMAL - BlockTask
+   GLOBAL STYLES MINIMAL - Kliq
    Éviter d'ajouter des styles pour les formulaires ici
    Utiliser des fichiers CSS individuels par composant
    ======================================== */
@@ -706,7 +706,7 @@ a:hover {
 }
 
 /* ========================================
-   RESPONSIVE DESIGN - BlockTask
+   RESPONSIVE DESIGN - Kliq
    ======================================== */
 
 /* Mobile First Approach - Mobile (< 768px) */

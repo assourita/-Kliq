@@ -41,7 +41,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
     <div class="au">
       <main class="au-main">
         <div class="au-top">
-          <a class="au-brand" routerLink="/"><bt-brand-mark [size]="28"></bt-brand-mark><span>BlockTask</span></a>
+          <a class="au-brand" routerLink="/"><bt-brand-mark [size]="28"></bt-brand-mark><span>Kliq</span></a>
           <a class="au-back" routerLink="/"><mat-icon>arrow_back</mat-icon> Retour au site</a>
         </div>
 
@@ -147,7 +147,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
 
             <p class="au-switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
           </div>
-          <ul class="au-trust" aria-label="Garanties BlockTask">
+          <ul class="au-trust" aria-label="Garanties Kliq">
             <li *ngIf="!paymentDirect"><mat-icon>lock</mat-icon>Paiement sous escrow</li>
             <li *ngIf="paymentDirect"><mat-icon>handshake</mat-icon>Paiement direct, sans commission</li>
             <li><mat-icon>verified_user</mat-icon>Prestataires vérifiés</li>
@@ -156,7 +156,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
         </div>
 
         <div class="au-foot">
-          <span>&copy; 2026 BlockTask</span>
+          <span>&copy; 2026 Kliq</span>
           <a routerLink="/help">Besoin d'aide ?</a>
         </div>
       </main>
@@ -164,7 +164,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
       <bt-auth-aside
         eyebrow="Inscription"
         image="assets/images/landing/scene-repair.jpg"
-        title="Rejoignez le réseau de confiance BlockTask."
+        title="Rejoignez le réseau de confiance Kliq."
         lead="Clients, prestataires et entreprises travaillent ensemble avec un paiement protégé et un suivi transparent de chaque mission.">
       </bt-auth-aside>
     </div>
@@ -251,7 +251,7 @@ export class RegisterComponent implements OnInit {
 
   openLogoPreview(): void {
     this.dialog.open(LogoPreviewDialogComponent, {
-      data: { src: 'assets/images/logo-blocktask-header-blue.png', title: 'BlockTask' },
+      data: { src: 'assets/images/logo-blocktask-header-blue.png', title: 'Kliq' },
       maxWidth: '95vw',
       autoFocus: false,
       panelClass: 'logo-preview-dialog',

@@ -1,5 +1,5 @@
 """
-BlockTask User Models
+Kliq User Models
 Modèles pour les utilisateurs (Client, Prestataire, Entreprise, Admin)
 """
 
@@ -10,7 +10,7 @@ import uuid
 
 
 class User(AbstractUser):
-    """Utilisateur principal de BlockTask"""
+    """Utilisateur principal de Kliq"""
     
     class UserType(models.TextChoices):
         CLIENT = 'client', 'Client'
@@ -314,7 +314,7 @@ class Employee(models.Model):
     """Employé rattaché à une entreprise (un prestataire peut lier plusieurs entreprises)."""
 
     class Role(models.TextChoices):
-        # BlockTask 2.0
+        # Kliq
         ADMIN = 'admin', 'Administrateur'
         OPERATIONS = 'operations', 'Responsable opérationnel'
         COMMERCIAL = 'commercial', 'Gestionnaire commercial'

@@ -56,7 +56,7 @@ class OrangeMoneyMali(BaseMobileMoneyProvider):
             'cancel_url': cfg.get('PAYMENT_CANCEL_URL', ''),
             'notif_url': cfg.get('PAYMENT_WEBHOOK_URL', ''),
             'lang': 'fr',
-            'reference': f'BlockTask-{payment.mission_id}',
+            'reference': f'Kliq-{payment.mission_id}',
         }
         try:
             resp = requests.post(
@@ -111,7 +111,7 @@ class MoovMoneyMali(BaseMobileMoneyProvider):
             'currency': payment.currency,
             'phone': payment.phone_number,
             'reference': str(payment.id),
-            'description': f'BlockTask mission {payment.mission_id}',
+            'description': f'Kliq mission {payment.mission_id}',
         }
         try:
             resp = requests.post(
@@ -204,7 +204,7 @@ class MobileMoneyService:
                 data = client.create_checkout(
                     amount=amount,
                     reference=reference,
-                    description=description or 'Paiement BlockTask',
+                    description=description or 'Paiement Kliq',
                     return_url=cfg.get('PAYMENT_RETURN_URL', ''),
                     metadata=metadata,
                 )
@@ -260,7 +260,7 @@ class MobileMoneyService:
                 phone_number=phone_number,
                 reference=f'BT-{payment.mission_id}-{payment.id.hex[:8]}',
                 metadata={'kind': 'deposit_funding', 'reference': str(payment.mission_id)},
-                description='Alimentation de la caution BlockTask',
+                description='Alimentation de la caution Kliq',
             )
         provider = cls.get_provider(operator)
         return provider.initiate_payment(payment, otp=otp)
@@ -277,7 +277,7 @@ class MobileMoneyService:
         description: str,
         kind: str,
     ) -> dict:
-        """Encaisse un montant pour BlockTask (abonnement, mise en avant) : aucun reversement."""
+        """Encaisse un montant pour Kliq (abonnement, mise en avant) : aucun reversement."""
         from types import SimpleNamespace
 
         payment = SimpleNamespace(
@@ -317,7 +317,7 @@ class MobileMoneyService:
                 phone_number=payment.phone_number,
                 reference=f'BT-{payment.id}',
                 metadata={'kind': 'mission_payment', 'payment_id': str(payment.id), 'mission_id': str(payment.mission_id)},
-                description=f'Mission BlockTask : {payment.mission.title}'[:255],
+                description=f'Mission Kliq : {payment.mission.title}'[:255],
             )
             payment.external_transaction_id = result['transaction_id']
             payment.external_reference = f'BT-{payment.id}'

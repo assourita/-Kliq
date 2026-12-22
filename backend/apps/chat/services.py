@@ -105,7 +105,7 @@ def ensure_enterprise_chat_participant(conversation: Conversation, mission: Miss
 
 
 def sync_delivery_contact_participants(conversation: Conversation, mission: Mission) -> list[ConversationParticipant]:
-    """Ajoute les contacts départ/arrivée s'ils ont un compte BlockTask (missions livraison)."""
+    """Ajoute les contacts départ/arrivée s'ils ont un compte Kliq (missions livraison)."""
     from apps.missions.category_rules import get_category_rule
 
     rule = get_category_rule(mission.category)
@@ -144,7 +144,7 @@ def sync_delivery_contact_participants(conversation: Conversation, mission: Miss
                 sender=conversation.client,
                 content=(
                     f'{label} ({contact_user.get_full_name() or contact_user.username}) '
-                    f'a rejoint la conversation (compte BlockTask lié au numéro de contact).'
+                    f'a rejoint la conversation (compte Kliq lié au numéro de contact).'
                 ),
                 message_type=Message.MessageType.SYSTEM,
             )

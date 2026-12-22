@@ -1,5 +1,5 @@
 /**
- * BlockTask Design System
+ * Kliq Design System
  * Inspired by Garden Grid + Linear + Stripe + Airbnb + Uber
  */
 

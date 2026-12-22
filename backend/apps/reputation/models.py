@@ -1,5 +1,5 @@
 """
-BlockTask Reputation Models
+Kliq Reputation Models
 Système de réputation algorithmique
 """
 

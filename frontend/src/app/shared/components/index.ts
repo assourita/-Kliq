@@ -1,5 +1,5 @@
 /**
- * BlockTask Shared Components Library
+ * Kliq Shared Components Library
  * Inspired by Stripe + Linear + Airbnb + Uber
  */
 

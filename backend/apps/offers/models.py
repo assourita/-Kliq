@@ -1,5 +1,5 @@
 """
-BlockTask 2.0 — Offres commerciales, négociation structurée et accords.
+Kliq — Offres commerciales, négociation structurée et accords.
 """
 
 from decimal import Decimal

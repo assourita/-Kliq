@@ -40,7 +40,7 @@ type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
           <div class="bt-kpi__hint">Versée après validation</div>
         </div>
         <div class="bt-kpi">
-          <div class="bt-kpi__label"><mat-icon>percent</mat-icon> Frais BlockTask</div>
+          <div class="bt-kpi__label"><mat-icon>percent</mat-icon> Frais Kliq</div>
           <div class="bt-kpi__value">{{ xof(totals.fees) }}</div>
           <div class="bt-kpi__hint">Commission de service</div>
         </div>
@@ -97,7 +97,7 @@ type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
                         <dl class="bt-dl">
                           <dt>Montant payé</dt><dd>{{ xof(p.amount) }}</dd>
                           <dt>Bloqué en escrow</dt><dd>{{ xof(p.escrow_amount || p.amount) }}</dd>
-                          <dt>Frais BlockTask</dt><dd>{{ xof(p.platform_fee) }}</dd>
+                          <dt>Frais Kliq</dt><dd>{{ xof(p.platform_fee) }}</dd>
                           <dt class="is-total">Versé au prestataire après validation</dt><dd class="is-total">{{ xof(p.provider_amount) }}</dd>
                         </dl>
                         <div class="receipt__side">

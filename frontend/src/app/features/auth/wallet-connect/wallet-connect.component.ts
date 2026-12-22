@@ -30,7 +30,7 @@ import { AuthService } from '../../../core/services/auth.service';
         <mat-card-header class="wallet-header">
           <div class="logo">
             <span class="logo-icon">⛓️</span>
-            <span class="logo-text">BlockTask</span>
+            <span class="logo-text">Kliq</span>
           </div>
           <p class="subtitle">Connexion avec Wallet</p>
         </mat-card-header>
@@ -43,7 +43,7 @@ import { AuthService } from '../../../core/services/auth.service';
             </div>
             <h2>Connectez votre wallet</h2>
             <p class="description">
-              Connectez votre wallet MetaMask ou tout autre portefeuille Web3 pour accéder à BlockTask de manière sécurisée et décentralisée.
+              Connectez votre wallet MetaMask ou tout autre portefeuille Web3 pour accéder à Kliq de manière sécurisée et décentralisée.
             </p>
 
             <div class="wallet-options">
@@ -102,7 +102,7 @@ import { AuthService } from '../../../core/services/auth.service';
             </div>
 
             <p class="info-text">
-              Ce wallet n'est pas encore associé à un compte BlockTask. Veuillez créer un compte ou connectez-vous avec votre email.
+              Ce wallet n'est pas encore associé à un compte Kliq. Veuillez créer un compte ou connectez-vous avec votre email.
             </p>
 
             <div class="actions">

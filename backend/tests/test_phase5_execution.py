@@ -1,4 +1,4 @@
-"""BlockTask 2.0 Phase 5 — avenants, contestation caution, demande de correction."""
+"""Kliq Phase 5 — avenants, contestation caution, demande de correction."""
 
 from decimal import Decimal
 from datetime import timedelta

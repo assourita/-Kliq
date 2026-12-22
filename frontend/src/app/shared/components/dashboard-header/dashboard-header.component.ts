@@ -26,7 +26,7 @@ import { AuthService, User } from '../../../core/services/auth.service';
       <div class="header-left">
         <button mat-button class="home-btn" routerLink="/">
           <mat-icon>home</mat-icon>
-          <span class="logo-text">BlockTask</span>
+          <span class="logo-text">Kliq</span>
         </button>
       </div>
 

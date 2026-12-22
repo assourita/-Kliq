@@ -61,7 +61,7 @@ $content -split "`n" | Select-String "^(host|local)" | Select-Object -First 10 |
 
 # 4. Créer nouvelle configuration
 $newConfig = @"
-# BlockTask PostgreSQL Configuration - Mode TRUST (local development)
+# Kliq PostgreSQL Configuration - Mode TRUST (local development)
 # TYPE  DATABASE        USER            ADDRESS                 METHOD
 
 # Local connections - TRUST (no password needed for local dev)

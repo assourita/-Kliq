@@ -54,7 +54,7 @@ export default function VerifyEmailScreen() {
     return (
       <AuthLayout title="Email confirmé" subtitle="Votre compte est activé.">
         <Text style={styles.okTitle}>✓ Adresse vérifiée</Text>
-        <Text style={styles.okText}>Vous pouvez maintenant vous connecter à BlockTask.</Text>
+        <Text style={styles.okText}>Vous pouvez maintenant vous connecter à Kliq.</Text>
         <PrimaryButton label="Se connecter" onPress={() => router.replace('/login')} />
       </AuthLayout>
     );
@@ -67,7 +67,7 @@ export default function VerifyEmailScreen() {
     >
       <Text style={styles.formTitle}>Confirmez votre compte</Text>
       <Text style={styles.formSubtitle}>
-        Ouvrez l'email BlockTask et cliquez sur le lien. Vérifiez aussi vos spams.
+        Ouvrez l'email Kliq et cliquez sur le lien. Vérifiez aussi vos spams.
       </Text>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

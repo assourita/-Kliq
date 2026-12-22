@@ -605,7 +605,7 @@ def payroll_period_detail(request, period_id):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def enterprise_roles_catalog(request):
-    """Catalogue des roles collaborateurs BlockTask 2.0."""
+    """Catalogue des roles collaborateurs Kliq."""
     from .permissions import role_catalog
     return Response({'roles': role_catalog()})
 

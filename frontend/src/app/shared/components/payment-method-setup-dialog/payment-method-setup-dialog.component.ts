@@ -28,7 +28,7 @@ import { PaymentService } from '../../../core/services/payment.service';
       <p class="info">
         Pour recevoir vos gains après une mission validée, renseignez votre compte
         <strong>Mobile Money</strong> (Orange Money, Moov Money…).
-        Ce numéro servira uniquement aux virements de vos rémunérations BlockTask.
+        Ce numéro servira uniquement aux virements de vos rémunérations Kliq.
       </p>
 
       <div class="form">

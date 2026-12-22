@@ -1,5 +1,5 @@
 """
-BlockTask Payment Views
+Kliq Payment Views
 """
 
 import json

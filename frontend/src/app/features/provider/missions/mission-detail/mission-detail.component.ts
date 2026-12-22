@@ -1707,7 +1707,7 @@ export class ProviderMissionDetailComponent implements OnInit {
       reasons: ['unpaid', 'no_show', 'behavior', 'fraud', 'fake_profile', 'other'],
     };
     this.dialog.open(ReportDialogComponent, { data, width: '520px' }).afterClosed().subscribe((sent) => {
-      if (sent) this.snackBar.open('Signalement envoyé à l’équipe BlockTask', 'OK', { duration: 3500 });
+      if (sent) this.snackBar.open('Signalement envoyé à l’équipe Kliq', 'OK', { duration: 3500 });
     });
   }
 

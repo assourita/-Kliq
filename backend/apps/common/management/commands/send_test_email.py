@@ -46,13 +46,13 @@ class Command(BaseCommand):
 
         send_platform_email(
             to=to,
-            subject='BlockTask — test SMTP',
+            subject='Kliq — test SMTP',
             message=(
-                'Ceci est un email de test BlockTask.\n'
+                'Ceci est un email de test Kliq.\n'
                 'Si vous le recevez, la verification email SMTP fonctionne.\n'
             ),
             html=(
-                '<p>Ceci est un email de test <strong>BlockTask</strong>.</p>'
+                '<p>Ceci est un email de test <strong>Kliq</strong>.</p>'
                 '<p>Si vous le recevez, la verification email SMTP fonctionne.</p>'
             ),
             fail_silently=False,

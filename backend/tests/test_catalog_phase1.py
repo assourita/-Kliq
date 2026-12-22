@@ -1,4 +1,4 @@
-"""BlockTask 2.0 Phase 1 — catalogue + commande prix fixe."""
+"""Kliq Phase 1 — catalogue + commande prix fixe."""
 
 from decimal import Decimal
 

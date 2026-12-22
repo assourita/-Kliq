@@ -1,5 +1,5 @@
 """
-BlockTask Payment URLs
+Kliq Payment URLs
 """
 
 from django.urls import path, include
