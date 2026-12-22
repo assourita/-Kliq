@@ -12,6 +12,7 @@ import { toggleAvailability } from '../../src/api/profile';
 import { useScreenLoad } from '../../src/utils/useScreenLoad';
 import { AppLayout } from '../../src/components/layout/AppLayout';
 import { MissionCard } from '../../src/components/MissionCard';
+import { PaymentTodo } from '../../src/components/PaymentTodo';
 import { AdminDashboard } from '../../src/screens/AdminDashboard';
 import { Loader } from '../../src/components/ui';
 import {
@@ -195,6 +196,7 @@ function RoleDashboard() {
           stats={stats}
           avgRating={avgRating}
           ongoing={ongoing}
+          missions={missions}
           recommended={recommended}
           deposit={providerDeposit}
           isAvailable={isAvailable}
@@ -228,6 +230,7 @@ function ProviderHome({
   stats,
   avgRating,
   ongoing,
+  missions,
   recommended,
   deposit,
   isAvailable,
@@ -238,6 +241,7 @@ function ProviderHome({
   stats: MissionStats | null;
   avgRating: number;
   ongoing: Mission[];
+  missions: Mission[];
   recommended: Mission[];
   deposit: number;
   isAvailable: boolean;
@@ -278,6 +282,8 @@ function ProviderHome({
           thumbColor="#fff"
         />
       </View>
+
+      {directPayment ? <PaymentTodo missions={missions} side="provider" /> : null}
 
       {directPayment ? (
         <SecureBanner
@@ -426,6 +432,8 @@ function ClientOrEnterpriseHome({
         />
       )}
 
+      {directPayment ? <PaymentTodo missions={missions} side="client" /> : null}
+
       <QuickActions
         items={
           isEnterprise
@@ -439,7 +447,9 @@ function ClientOrEnterpriseHome({
                 { icon: 'add', label: 'Créer une mission', onPress: () => router.push('/create-mission') },
                 { icon: 'navigate', label: 'Suivi en direct', onPress: () => router.push('/tracking') },
                 { icon: 'people', label: 'Prestataires', onPress: () => router.push('/providers') },
-                { icon: 'card', label: 'Paiements', onPress: () => router.push('/payments') },
+                directPayment
+                  ? { icon: 'star', label: 'Abonnement', onPress: () => router.push('/subscription') }
+                  : { icon: 'card', label: 'Paiements', onPress: () => router.push('/payments') },
               ]
         }
       />

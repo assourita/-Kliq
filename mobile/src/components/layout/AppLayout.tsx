@@ -13,6 +13,7 @@ import {
 import { router, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader } from './AppHeader';
+import { isFooterHidden } from './AppFooter';
 import { useAuth } from '../../context/AuthContext';
 import { useFooterVisibility } from '../../context/FooterVisibilityContext';
 import { guardPlatformAccess } from '../../utils/navigation';
@@ -47,7 +48,9 @@ export function AppLayout({
     guardPlatformAccess(pathname, user);
   }, [pathname, user]);
 
-  const contentPad = [styles.content, { paddingBottom: spacing.xl + contentInset }, contentStyle];
+  // Sur une page de détail la barre d'onglets est masquée : pas besoin de réserver sa place.
+  const footerSpace = isFooterHidden(pathname, user) ? 0 : contentInset;
+  const contentPad = [styles.content, { paddingBottom: spacing.xl + footerSpace }, contentStyle];
 
   return (
     <KeyboardAvoidingView

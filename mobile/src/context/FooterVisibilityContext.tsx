@@ -10,8 +10,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEY = '@blocktask/footer_collapsed';
 
-/** Padding bas quand le footer est ouvert (hors safe area). */
-export const APP_FOOTER_CONTENT_INSET = 78;
+/** Padding bas sous la barre d’onglets flottante (hors safe area). */
+export const APP_FOOTER_CONTENT_INSET = 100;
 /** Padding bas quand le footer est réduit (chip de réouverture). */
 export const APP_FOOTER_COLLAPSED_INSET = 40;
 

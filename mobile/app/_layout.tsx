@@ -7,7 +7,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/context/AuthContext';
 import { SidebarProvider } from '../src/context/SidebarContext';
 import { FooterVisibilityProvider } from '../src/context/FooterVisibilityContext';
-import { Sidebar } from '../src/components/layout/Sidebar';
 import { AppFooter } from '../src/components/layout/AppFooter';
 import { ApiError, warmUpServer } from '../src/api/client';
 import { ServerWakeBanner } from '../src/components/ServerWakeBanner';
@@ -100,7 +99,6 @@ export default function RootLayout() {
               <Stack.Screen name="my-enterprise/[id]/index" />
               <Stack.Screen name="my-enterprise/[id]/salaires" />
             </Stack>
-            <Sidebar />
             <AppFooter />
             <ServerWakeBanner />
           </FooterVisibilityProvider>

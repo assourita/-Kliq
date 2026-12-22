@@ -42,6 +42,7 @@ import { applyBlockMessage, missionApplicationsOpen } from '../../src/utils/miss
 import { openMapsAt, openNavigationTo } from '../../src/utils/mapNavigation';
 import { ApiError } from '../../src/api/client';
 import { VerifiedBadge } from '../../src/components/VerifiedBadge';
+import { MissionActionBar } from '../../src/components/MissionActionBar';
 
 // Étapes côté prestataire (alignées sur le web) : pas d'étape "Paiement".
 const PROVIDER_STEPS = ['Publiée', 'Acceptée', 'En cours', 'Preuves', 'Terminée'];
@@ -603,8 +604,55 @@ export default function MissionDetailScreen() {
     mission.application_count ??
     0;
 
+  // Barre d'action du bas (paiement direct) : remplace la barre d'onglets sur cette page.
+  const payContext =
+    directPayment &&
+    !!mission.provider &&
+    ['submitted', 'completed'].includes(mission.status) &&
+    (isClient || isProvider || isEnterpriseReceived);
+  const barPrimary: 'declare' | 'confirm' | null = !payContext || mission.direct_payment_status === 'confirmed'
+    ? null
+    : isClient
+      ? mission.direct_payment_status === 'declared' ? null : 'declare'
+      : 'confirm';
+  const barStatus = !payContext
+    ? null
+    : mission.direct_payment_status === 'confirmed'
+      ? 'Paiement confirmé'
+      : isClient && mission.direct_payment_status === 'declared'
+        ? 'Paiement déclaré, en attente de confirmation'
+        : null;
+  const openReport = reportTarget
+    ? () => router.push({
+        pathname: '/report',
+        params: {
+          userId: reportTarget.id,
+          name: reportTarget.name,
+          missionId: mission.id,
+          side: reportTarget.side,
+        },
+      })
+    : null;
+
   return (
-    <AppLayout title="Mission" showBack>
+    <AppLayout
+      title="Mission"
+      showBack
+      footer={
+        directPayment ? (
+          <MissionActionBar
+            primary={barPrimary}
+            status={barStatus}
+            loading={acting}
+            onDeclare={(method) =>
+              runAction('Paiement déclaré. Le prestataire va le confirmer.', () => declareDirectPayment(mission.id, method))
+            }
+            onConfirm={() => runAction('Paiement confirmé. Merci !', () => confirmDirectPaymentReceived(mission.id))}
+            onReport={openReport}
+          />
+        ) : undefined
+      }
+    >
         {/* En-tête mission */}
         <LinearGradient
           colors={gradients.hero}
@@ -884,8 +932,8 @@ export default function MissionDetailScreen() {
           </View>
         ) : null}
 
-        {/* Signalement */}
-        {reportTarget ? (
+        {/* Signalement (en paiement direct, il est dans la barre d'action du bas) */}
+        {reportTarget && !directPayment ? (
           <SecondaryButton
             label={reportTarget.label}
             onPress={() => router.push({

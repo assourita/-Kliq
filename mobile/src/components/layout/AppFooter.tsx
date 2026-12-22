@@ -1,34 +1,54 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
-import { useFooterVisibility } from '../../context/FooterVisibilityContext';
-import { useSidebar } from '../../context/SidebarContext';
-import { colors, gradients, shadowHero, spacing } from '../../constants/theme';
+import { getUnreadCount } from '../../api/notifications';
+import { colors, gradients } from '../../constants/theme';
+import type { IconName } from '../../navigation/navConfig';
 
 /** @deprecated Prefer useFooterVisibility().contentInset */
 export { APP_FOOTER_CONTENT_INSET } from '../../context/FooterVisibilityContext';
 
-type IconName = keyof typeof Ionicons.glyphMap;
+const AUTH_PREFIXES = ['/login', '/register', '/forgot-password', '/verify-email'];
 
-const HIDDEN_PREFIXES = ['/', '/login', '/register', '/forgot-password', '/verify-email'];
+/**
+ * Pages de détail ou de saisie : la barre d'onglets laisse la place
+ * à la barre d'action de la page (ex. « J'ai payé », « Signaler »).
+ */
+const DETAIL_PATTERNS: RegExp[] = [
+  /^\/mission\//,
+  /^\/create-mission/,
+  /^\/report/,
+  /^\/rate/,
+  /^\/disputes\/.+/,
+  /^\/provider\//,
+  /^\/client\//,
+  /^\/employee\//,
+  /^\/tracking\/.+/,
+  /^\/solicitations\/.+/,
+  /^\/payroll\/.+/,
+  /^\/my-enterprise\//,
+  /^\/kyc/,
+  /^\/verify-phone/,
+  /^\/profile-completion/,
+  /^\/profile-edit/,
+];
 
-function isHiddenRoute(pathname: string, hasUser: boolean, user: any) {
-  if (!hasUser) return true;
+/** Vrai quand la barre d'onglets du bas ne doit pas s'afficher. */
+export function isFooterHidden(pathname: string, user: any): boolean {
+  if (!user) return true;
   if (pathname === '/' || pathname === '') return true;
-  if (HIDDEN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  if (AUTH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  if (DETAIL_PATTERNS.some((re) => re.test(pathname))) return true;
 
+  // Un administrateur n'a pas de KYC à fournir : sa barre reste toujours visible.
+  if (user?.user_type === 'admin') return false;
   const isProfileComplete = user?.first_name && user?.last_name && user?.phone_number;
   const isVerified = user?.kyc_status === 'verified' || user?.identity_verified === true;
-
-  // Un administrateur n'a pas de KYC à fournir : son menu reste toujours visible.
-  if (user?.user_type === 'admin') return false;
-  if (!isProfileComplete || !isVerified) return true;
-
-  return false;
+  return !isProfileComplete || !isVerified;
 }
 
 function isDashboardRoute(pathname: string, segments: string[]) {
@@ -41,71 +61,111 @@ interface TabDef {
   label: string;
   icon: IconName;
   iconActive: IconName;
-  href?: string;
+  href: string;
   /** Préfixes de route qui rendent l'onglet actif. */
   match?: string[];
+  /** Gros bouton central. */
   center?: boolean;
-  more?: boolean;
+  badge?: boolean;
 }
 
 const HOME: TabDef = { key: 'home', label: 'Accueil', icon: 'home-outline', iconActive: 'home', href: '/(tabs)' };
 const MISSIONS: TabDef = {
   key: 'missions',
   label: 'Missions',
-  icon: 'list-outline',
-  iconActive: 'list',
+  icon: 'briefcase-outline',
+  iconActive: 'briefcase',
   href: '/(tabs)/missions',
-  match: ['/missions', '/available', '/mission/'],
+  match: ['/missions'],
 };
-const MORE: TabDef = { key: 'more', label: 'Plus', icon: 'ellipsis-horizontal', iconActive: 'ellipsis-horizontal', more: true };
+const ALERTS: TabDef = {
+  key: 'alerts',
+  label: 'Alertes',
+  icon: 'notifications-outline',
+  iconActive: 'notifications',
+  href: '/(tabs)/notifications',
+  match: ['/notifications'],
+  badge: true,
+};
+const PROFILE: TabDef = {
+  key: 'profile',
+  label: 'Profil',
+  icon: 'person-outline',
+  iconActive: 'person',
+  href: '/(tabs)/profile',
+  match: ['/profile'],
+};
+const CREATE: TabDef = {
+  key: 'create',
+  label: 'Publier une mission',
+  icon: 'add',
+  iconActive: 'add',
+  href: '/create-mission',
+  center: true,
+};
 
-const TABS: Record<string, TabDef[]> = {
-  admin: [
+export const FOOTER_TABS: Record<string, TabDef[]> = {
+  client: [HOME, MISSIONS, CREATE, ALERTS, PROFILE],
+  provider: [
     HOME,
-    { key: 'users', label: 'Comptes', icon: 'people-outline', iconActive: 'people', href: '/admin/users', match: ['/admin/users', '/admin/kyc', '/admin/enterprises'] },
-    { key: 'missions', label: 'Missions', icon: 'briefcase-outline', iconActive: 'briefcase', href: '/admin/missions', match: ['/admin/missions'] },
-    { key: 'disputes', label: 'Litiges', icon: 'hammer-outline', iconActive: 'hammer', href: '/admin/disputes', match: ['/admin/disputes'] },
-    MORE,
+    MISSIONS,
+    {
+      key: 'find',
+      label: 'Trouver une mission',
+      icon: 'search',
+      iconActive: 'search',
+      href: '/(tabs)/available',
+      match: ['/available'],
+      center: true,
+    },
+    ALERTS,
+    PROFILE,
   ],
   enterprise: [
     HOME,
     MISSIONS,
-    { key: 'employees', label: 'Employés', icon: 'people-outline', iconActive: 'people', href: '/employees', match: ['/employee'] },
-    { key: 'finances', label: 'Dépenses', icon: 'wallet-outline', iconActive: 'wallet', href: '/finances', match: ['/finances', '/payroll'] },
-    MORE,
+    CREATE,
+    { key: 'employees', label: 'Employés', icon: 'people-outline', iconActive: 'people', href: '/employees', match: ['/employees'] },
+    PROFILE,
   ],
-  provider: [
+  admin: [
     HOME,
-    MISSIONS,
-    { key: 'map', label: 'Carte', icon: 'map-outline', iconActive: 'map', href: '/map', match: ['/map'] },
-    { key: 'earnings', label: 'Revenus', icon: 'cash-outline', iconActive: 'cash', href: '/earnings', match: ['/earnings'] },
-    MORE,
-  ],
-  client: [
-    HOME,
-    MISSIONS,
-    { key: 'create', label: 'Créer', icon: 'add', iconActive: 'add', href: '/create-mission', match: ['/create-mission'], center: true },
-    { key: 'map', label: 'Carte', icon: 'map-outline', iconActive: 'map', href: '/map', match: ['/map'] },
-    MORE,
+    { key: 'users', label: 'Comptes', icon: 'people-outline', iconActive: 'people', href: '/admin/users', match: ['/admin/users', '/admin/kyc', '/admin/enterprises'] },
+    { key: 'admin-missions', label: 'Missions', icon: 'briefcase-outline', iconActive: 'briefcase', href: '/admin/missions', match: ['/admin/missions'] },
+    { key: 'disputes', label: 'Litiges', icon: 'hammer-outline', iconActive: 'hammer', href: '/admin/disputes', match: ['/admin/disputes'] },
+    PROFILE,
   ],
 };
+
+/** Routes déjà présentes dans la barre du bas (pour ne pas les répéter dans Profil). */
+export function footerHrefs(role: string | null | undefined): string[] {
+  return (FOOTER_TABS[role ?? 'client'] ?? FOOTER_TABS.client).map((t) => t.href);
+}
 
 export function AppFooter() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
   const { user, activeRole } = useAuth();
-  const { collapsed, expand } = useFooterVisibility();
-  const { open: openSidebar } = useSidebar();
+  const [unread, setUnread] = useState(0);
+
+  const hidden = isFooterHidden(pathname, user);
 
   useEffect(() => {
-    if (collapsed) expand();
-  }, [collapsed, expand]);
+    if (hidden || !user?.id) return;
+    let active = true;
+    getUnreadCount()
+      .then((c) => active && setUnread(c))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hidden, user?.id, pathname]);
 
-  if (isHiddenRoute(pathname, !!user, user)) return null;
+  if (hidden) return null;
 
-  const tabs = TABS[activeRole] ?? TABS.client;
-  const bottomPad = Math.max(insets.bottom, spacing.sm);
+  const tabs = FOOTER_TABS[activeRole] ?? FOOTER_TABS.client;
+  const bottom = Math.max(insets.bottom, 12);
 
   const isActive = (t: TabDef) => {
     if (t.key === 'home') return isDashboardRoute(pathname, segments);
@@ -113,46 +173,54 @@ export function AppFooter() {
   };
 
   return (
-    <View style={[styles.bar, { paddingBottom: bottomPad }]}>
+    <View style={[styles.bar, { bottom }]} accessibilityRole="tablist">
       {tabs.map((t) => {
         const active = isActive(t);
-        const onPress = () => (t.more ? openSidebar() : router.push(t.href as never));
+        const onPress = () => router.push(t.href as never);
 
         if (t.center) {
           return (
-            <Pressable
-              key={t.key}
-              onPress={onPress}
-              style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={t.label}
-            >
-              <LinearGradient
-                colors={gradients.hero}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.centerBtn, shadowHero, { shadowOpacity: 0.3 }]}
+            <View key={t.key} style={styles.centerSlot}>
+              <Pressable
+                onPress={onPress}
+                style={({ pressed }) => [styles.centerPress, pressed && styles.centerPressed]}
+                accessibilityRole="button"
+                accessibilityLabel={t.label}
               >
-                <Ionicons name="add" size={26} color="#fff" />
-              </LinearGradient>
-              <Text style={[styles.label, active && styles.labelActive]}>{t.label}</Text>
-            </Pressable>
+                <LinearGradient
+                  colors={gradients.hero}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.centerBtn}
+                >
+                  <Ionicons name={t.icon} size={26} color="#fff" />
+                </LinearGradient>
+              </Pressable>
+            </View>
           );
         }
 
+        const showBadge = t.badge && unread > 0;
         return (
           <Pressable
             key={t.key}
             onPress={onPress}
-            style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
-            accessibilityRole="button"
+            style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && styles.tabPressed]}
+            accessibilityRole="tab"
             accessibilityLabel={t.label}
             accessibilityState={{ selected: active }}
           >
-            <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
-              <Ionicons name={active ? t.iconActive : t.icon} size={21} color={active ? colors.primary : colors.textMuted} />
+            <View>
+              <Ionicons name={active ? t.iconActive : t.icon} size={22} color={active ? colors.primary : '#5B6785'} />
+              {showBadge ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+                </View>
+              ) : null}
             </View>
-            <Text style={[styles.label, active && styles.labelActive]}>{t.label}</Text>
+            <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
+              {t.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -163,43 +231,65 @@ export function AppFooter() {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: 14,
+    right: 14,
+    height: 70,
     zIndex: 40,
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
+    justifyContent: 'space-around',
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingTop: 8,
+    borderRadius: 26,
     paddingHorizontal: 6,
     shadowColor: '#0B1B3F',
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 16,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 24,
+    elevation: 18,
   },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
-  pressed: { opacity: 0.7 },
-  iconWrap: {
-    width: 44,
-    height: 30,
-    borderRadius: 15,
+  tab: {
+    flex: 1,
+    maxWidth: 72,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 3,
+    paddingVertical: 8,
+    borderRadius: 16,
   },
-  iconWrapActive: { backgroundColor: colors.primaryLight },
-  label: { fontSize: 10.5, fontWeight: '600', color: colors.textMuted },
+  tabActive: { backgroundColor: colors.primaryLight },
+  tabPressed: { transform: [{ scale: 0.94 }] },
+  label: { fontSize: 11, fontWeight: '600', color: '#5B6785' },
   labelActive: { color: colors.primary, fontWeight: '800' },
-  centerBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
+  badge: {
+    position: 'absolute',
+    top: -5,
+    right: -9,
+    minWidth: 17,
+    height: 17,
+    paddingHorizontal: 3,
+    borderRadius: 9,
+    backgroundColor: '#F97316',
+    borderWidth: 2,
+    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -22,
-    borderWidth: 4,
-    borderColor: colors.surface,
+  },
+  badgeText: { fontSize: 9, fontWeight: '800', color: '#0B1B3F' },
+  centerSlot: { flex: 1, maxWidth: 72, alignItems: 'center' },
+  centerPress: { marginTop: -36 },
+  centerPressed: { transform: [{ scale: 0.93 }] },
+  centerBtn: {
+    width: 62,
+    height: 62,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 5,
+    borderColor: colors.background,
+    shadowColor: '#2F6BFF',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 12,
   },
 });

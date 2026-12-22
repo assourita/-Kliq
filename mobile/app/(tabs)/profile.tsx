@@ -14,6 +14,7 @@ import { getCategories, type Category } from '../../src/api/categories';
 import { PrimaryButton, SecondaryButton, Input, PasswordInput } from '../../src/components/buttons';
 import { ChipGroup, FieldLabel, MultiChipGroup } from '../../src/components/ui';
 import { AppLayout } from '../../src/components/layout/AppLayout';
+import { MoreMenu } from '../../src/components/layout/MoreMenu';
 import { SoftCard, TabBar } from '../../src/components/widgets';
 import {
   Avatar,
@@ -471,6 +472,10 @@ export default function ProfileScreen() {
         </View>
       </LinearGradient>
 
+      {/* Remplace l'ancienne barre latérale : raccourcis, changement de rôle, abonnement. */}
+      {!blocked ? <MoreMenu /> : null}
+
+      <Text style={styles.settingsHeading}>Mon compte</Text>
       <TabBar
         tabs={[
           { id: 'info', label: 'Infos' },
@@ -847,6 +852,7 @@ function ShortcutRow({
 }
 
 const styles = StyleSheet.create({
+  settingsHeading: { fontSize: 15, fontWeight: '800', color: '#3D4866', marginBottom: 8 },
   hint: { color: colors.textMuted, fontSize: 12, marginBottom: 8, lineHeight: 17 },
   banner: {
     borderRadius: 26,

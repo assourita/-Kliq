@@ -3,7 +3,7 @@ import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
-import { useSidebar } from '../../context/SidebarContext';
+import { BrandMark } from '../BrandMark';
 import { Ionicons } from '@expo/vector-icons';
 import { getUnreadCount } from '../../api/notifications';
 import { colors, shadow, shadowSoft, spacing } from '../../constants/theme';
@@ -19,7 +19,6 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function AppHeader({ title }: { title?: string }) {
   const insets = useSafeAreaInsets();
-  const { open } = useSidebar();
   const { user, activeRole, switchRole, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -85,8 +84,13 @@ export function AppHeader({ title }: { title?: string }) {
   return (
     <View style={[styles.header, { paddingTop: insets.top, height: 56 + insets.top }]}>
       <View style={styles.left}>
-        <Pressable onPress={open} hitSlop={12} style={[styles.iconBtn, shadowSoft]} accessibilityLabel="Menu">
-          <Ionicons name="menu" size={20} color={colors.text} />
+        <Pressable
+          onPress={() => router.push('/(tabs)')}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="BlockTask, accueil"
+        >
+          <BrandMark size={34} />
         </Pressable>
         <View style={styles.spacePill}>
           <Text style={styles.spacePillText} numberOfLines={1}>
