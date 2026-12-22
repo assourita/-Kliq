@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -56,7 +57,7 @@ import { formatXOF } from '../../../core/constants/africa.constants';
             <span class="stat-label">Budget</span>
             <span class="stat-value">{{ formatBudget() }}</span>
           </div>
-          <div class="stat" *ngIf="preview.workflow?.required_deposit">
+          <div class="stat" *ngIf="preview.workflow?.required_deposit && !paymentDirect">
             <span class="stat-label">Caution requise</span>
             <span class="stat-value">{{ preview.workflow!.required_deposit | number:'1.0-0' }} FCFA</span>
           </div>
@@ -87,9 +88,16 @@ import { formatXOF } from '../../../core/constants/africa.constants';
             <mat-card-content>
               <p class="info-text">
                 <mat-icon>info</mat-icon>
-                Après acceptation, vous devrez déposer la caution
-                <ng-container *ngIf="preview.workflow?.is_enterprise">, assigner un employé,</ng-container>
-                puis démarrer la mission.
+                <ng-container *ngIf="!paymentDirect">
+                  Après acceptation, vous devrez déposer la caution
+                  <ng-container *ngIf="preview.workflow?.is_enterprise">, assigner un employé,</ng-container>
+                  puis démarrer la mission.
+                </ng-container>
+                <ng-container *ngIf="paymentDirect">
+                  Après acceptation,
+                  <ng-container *ngIf="preview.workflow?.is_enterprise">assignez un employé puis </ng-container>
+                  démarrez la mission. Le client vous paie directement à la fin.
+                </ng-container>
               </p>
             </mat-card-content>
           </mat-card>
@@ -102,23 +110,23 @@ import { formatXOF } from '../../../core/constants/africa.constants';
                   <mat-icon>{{ stepDone('accept') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
                   <span>1. Accepter la sollicitation</span>
                 </div>
-                <div class="step" [class.done]="stepDone('deposit')" [class.active]="preview.workflow.current_step === 'deposit'">
+                <div class="step" *ngIf="!paymentDirect" [class.done]="stepDone('deposit')" [class.active]="preview.workflow.current_step === 'deposit'">
                   <mat-icon>{{ stepDone('deposit') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
                   <span>2. Déposer la caution ({{ preview.workflow.required_deposit | number:'1.0-0' }} FCFA)</span>
                 </div>
                 <div class="step" *ngIf="preview.workflow.is_enterprise" [class.done]="stepDone('assign_employee')" [class.active]="preview.workflow.current_step === 'assign_employee'">
                   <mat-icon>{{ stepDone('assign_employee') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>3. Assigner un employé</span>
+                  <span>{{ paymentDirect ? 2 : 3 }}. Assigner un employé</span>
                 </div>
                 <div class="step" [class.done]="stepDone('start')" [class.active]="preview.workflow.current_step === 'start'">
                   <mat-icon>{{ stepDone('started') ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-                  <span>{{ preview.workflow.is_enterprise ? '4' : '3' }}. Démarrer la mission</span>
+                  <span>{{ (preview.workflow.is_enterprise ? 4 : 3) - (paymentDirect ? 1 : 0) }}. Démarrer la mission</span>
                 </div>
               </div>
-              <p class="wf-hint" *ngIf="preview.workflow.deposit_required && preview.workflow.deposit_deadline">
+              <p class="wf-hint" *ngIf="!paymentDirect && preview.workflow.deposit_required && preview.workflow.deposit_deadline">
                 Caution à déposer avant le {{ preview.workflow.deposit_deadline | date:'dd/MM HH:mm' }}
               </p>
-              <p class="wf-hint balance" *ngIf="preview.workflow.deposit_balance != null">
+              <p class="wf-hint balance" *ngIf="!paymentDirect && preview.workflow.deposit_balance != null">
                 <mat-icon>account_balance_wallet</mat-icon>
                 Solde caution disponible : {{ preview.workflow.deposit_balance | number:'1.0-0' }} FCFA
               </p>
@@ -397,6 +405,9 @@ import { formatXOF } from '../../../core/constants/africa.constants';
   `],
 })
 export class SolicitationDetailComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   preview: SolicitationPreview | null = null;
   loading = true;
   acting = false;
@@ -468,7 +479,7 @@ export class SolicitationDetailComponent implements OnInit {
       ? ['accept', 'deposit', 'assign_employee', 'start', 'started']
       : ['accept', 'deposit', 'start', 'started'];
     const cur = order.indexOf(w.current_step);
-    return steps.map((s) => {
+    return steps.filter((s) => !(this.paymentDirect && s.key === 'deposit')).map((s) => {
       const idx = order.indexOf(s.key);
       return {
         label: s.label,
@@ -504,7 +515,10 @@ export class SolicitationDetailComponent implements OnInit {
     this.missionService.acceptSolicitation(this.solicitationId).subscribe({
       next: () => {
         this.acting = false;
-        this.snackBar.open('Sollicitation acceptée — déposez la caution', 'Fermer', { duration: 5000 });
+        this.snackBar.open(
+          this.paymentDirect ? 'Sollicitation acceptée' : 'Sollicitation acceptée — déposez la caution',
+          'Fermer', { duration: 5000 },
+        );
         this.load();
       },
       error: (err) => {

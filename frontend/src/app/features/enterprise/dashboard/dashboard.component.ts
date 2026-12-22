@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -68,12 +69,17 @@ import { MissionThumbComponent } from '../../../shared/components/premium/premiu
           <a class="bt-kpi" routerLink="/enterprise/finances">
             <div class="bt-kpi__label"><mat-icon>receipt_long</mat-icon> Dépenses du mois</div>
             <div class="bt-kpi__value">{{ xof(monthlyRevenue) }}</div>
-            <div class="bt-kpi__hint">Missions financées en escrow</div>
+            <div class="bt-kpi__hint">{{ paymentDirect ? 'Missions confiées, payées directement' : 'Missions financées en escrow' }}</div>
           </a>
-          <a class="bt-kpi" routerLink="/enterprise/deposit">
+          <a class="bt-kpi" routerLink="/enterprise/deposit" *ngIf="!paymentDirect">
             <div class="bt-kpi__label"><mat-icon>shield</mat-icon> Solde de caution</div>
             <div class="bt-kpi__value">{{ xof(depositBalance) }}</div>
             <div class="bt-kpi__hint">Disponible pour accepter des missions</div>
+          </a>
+          <a class="bt-kpi" routerLink="/enterprise/subscription" *ngIf="paymentDirect">
+            <div class="bt-kpi__label"><mat-icon>star</mat-icon> Abonnement</div>
+            <div class="bt-kpi__value">Entreprise</div>
+            <div class="bt-kpi__hint">Candidatures illimitées et mises en avant</div>
           </a>
         </div>
 
@@ -250,6 +256,9 @@ import { MissionThumbComponent } from '../../../shared/components/premium/premiu
   `],
 })
 export class EnterpriseDashboardComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   loading = true;
   companyName = '';
   employeeCount = 0;

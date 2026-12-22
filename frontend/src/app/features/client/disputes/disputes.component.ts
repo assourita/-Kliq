@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -77,7 +78,7 @@ interface MissionOption { id: string; title: string; status: string; }
         <div>
           <span class="bt-eyebrow">Argent</span>
           <h1>Litiges</h1>
-          <p>Ouvrez, documentez et suivez vos litiges. Pendant un litige, le paiement reste gelé en escrow.</p>
+          <p>Ouvrez, documentez et suivez vos litiges.{{ paymentDirect ? ' L’équipe BlockTask examine le dossier avec les deux parties.' : ' Pendant un litige, le paiement reste gelé en escrow.' }}</p>
         </div>
         <div class="bt-page-head__actions">
           <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
@@ -192,7 +193,7 @@ interface MissionOption { id: string; title: string; status: string; }
 
             <ng-container *ngIf="!detailLoading && selected">
               <!-- Argent -->
-              <div class="funds" [class.is-resolved]="isResolved(selected.status)">
+              <div class="funds" [class.is-resolved]="isResolved(selected.status)" *ngIf="!paymentDirect">
                 <mat-icon>{{ isResolved(selected.status) ? 'task_alt' : 'ac_unit' }}</mat-icon>
                 <div>
                   <strong *ngIf="!isResolved(selected.status)">
@@ -433,6 +434,9 @@ interface MissionOption { id: string; title: string; status: string; }
   `]
 })
 export class ClientDisputesComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private apiUrl = environment.apiUrl;
   disputes: Dispute[] = [];
   eligibleMissions: MissionOption[] = [];

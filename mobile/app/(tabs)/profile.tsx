@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../../src/api/paymentMode';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -45,6 +46,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export default function ProfileScreen() {
+  const directPayment = useDirectPayment();
   const { user, activeRole, logout, switchRole, refreshProfile } = useAuth();
   const isProvider = activeRole === 'provider';
   const isEnterprise = activeRole === 'enterprise' || isEnterpriseAccount(user);
@@ -552,6 +554,7 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
 
+          {!directPayment ? (<>
           <View style={styles.sep} />
           <Text style={styles.section}>Caution</Text>
           <View style={styles.depositRow}>
@@ -567,6 +570,7 @@ export default function ProfileScreen() {
           <Pressable onPress={() => router.push('/deposit')}>
             <Text style={styles.depositLink}>Gérer ma caution ›</Text>
           </Pressable>
+          </>) : null}
 
           <PrimaryButton label="Enregistrer le profil" onPress={saveProvider} loading={savingProvider} />
         </SoftCard>
@@ -707,10 +711,12 @@ export default function ProfileScreen() {
             <ListRow
               leading={<Avatar icon={isProvider ? 'wallet' : 'card'} size={40} />}
               title={isProvider ? 'Total gagné' : 'Total dépensé'}
-              subtitle={isProvider ? 'Revenus versés sur BlockTask' : 'Paiements sécurisés par escrow'}
+              subtitle={directPayment
+                ? (isProvider ? 'Payés directement par vos clients' : 'Payés directement à vos prestataires')
+                : (isProvider ? 'Revenus versés sur BlockTask' : 'Paiements sécurisés par escrow')}
               value={formatXOF((isProvider ? stats?.total_earned : stats?.total_spent) ?? 0)}
               last
-              onPress={() => router.push(isProvider ? '/earnings' : '/payments')}
+              onPress={() => router.push(isProvider ? '/earnings' : directPayment ? '/(tabs)/missions' : '/payments')}
             />
           </Panel>
 
@@ -730,7 +736,9 @@ export default function ProfileScreen() {
         {isProvider ? (
           <>
             <ShortcutRow icon="cash" label="Mes revenus" onPress={() => router.push('/earnings')} />
-            <ShortcutRow icon="shield-checkmark" label="Ma caution" onPress={() => router.push('/deposit')} />
+            {directPayment
+              ? <ShortcutRow icon="star" label="Abonnement Pro" onPress={() => router.push('/subscription')} />
+              : <ShortcutRow icon="shield-checkmark" label="Ma caution" onPress={() => router.push('/deposit')} />}
             <ShortcutRow icon="star" label="Réputation" onPress={() => router.push('/reputation')} />
           </>
         ) : isEnterprise ? (
@@ -739,7 +747,9 @@ export default function ProfileScreen() {
             <ShortcutRow icon="people" label="Employés" onPress={() => router.push('/employees')} />
             <ShortcutRow icon="clipboard" label="Affectations" onPress={() => router.push('/assignments')} />
             <ShortcutRow icon="wallet" label="Finances" onPress={() => router.push('/finances')} />
-            <ShortcutRow icon="shield-checkmark" label="Caution entreprise" onPress={() => router.push('/deposit')} />
+            {directPayment
+              ? <ShortcutRow icon="star" label="Abonnement" onPress={() => router.push('/subscription')} />
+              : <ShortcutRow icon="shield-checkmark" label="Caution entreprise" onPress={() => router.push('/deposit')} />}
           </>
         ) : (
           <>

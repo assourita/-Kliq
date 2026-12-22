@@ -1,4 +1,5 @@
 import { Component, OnInit, ViewChild, AfterViewInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
 import { UiDialogService } from '../../../core/services/ui-dialog.service';
 import { CommonModule } from '@angular/common';
@@ -435,7 +436,11 @@ interface MissionDossier {
                 <textarea class="form-textarea" formControlName="decision_reason" rows="3"
                   placeholder="Expliquez la décision en vous appuyant sur les preuves et la défense de chaque partie…"></textarea>
               </div>
-              <div class="amounts-row">
+              <p class="direct-note" *ngIf="paymentDirect">
+                Paiement direct : la plateforme ne détient pas d'argent. « Client gagne » annule la mission,
+                les autres décisions la terminent. Pour sanctionner, utilisez les Signalements.
+              </p>
+              <div class="amounts-row" *ngIf="!paymentDirect">
                 <div class="form-group">
                   <label>Remboursement client ({{ resolveTarget?.mission_currency | cur }})</label>
                   <input type="number" class="form-input" formControlName="client_refund_amount" min="0" />
@@ -449,7 +454,7 @@ interface MissionDossier {
                   <input type="number" class="form-input" formControlName="deposit_penalty" min="0" />
                 </div>
               </div>
-              <div class="split-summary" *ngIf="resolveTarget?.mission_budget" [class.is-over]="allocatedTotal() > (resolveTarget?.mission_budget || 0)">
+              <div class="split-summary" *ngIf="!paymentDirect && resolveTarget?.mission_budget" [class.is-over]="allocatedTotal() > (resolveTarget?.mission_budget || 0)">
                 <mat-icon>{{ allocatedTotal() > (resolveTarget?.mission_budget || 0) ? 'warning' : 'account_balance_wallet' }}</mat-icon>
                 <span>
                   Réparti : <strong>{{ allocatedTotal() | number:'1.0-0' }}</strong>
@@ -699,6 +704,9 @@ interface MissionDossier {
   `]
 })
 export class AdminDisputesComponent implements OnInit, AfterViewInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private ui = inject(UiDialogService);
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;

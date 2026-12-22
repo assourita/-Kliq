@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -147,7 +148,8 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
             <p class="au-switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
           </div>
           <ul class="au-trust" aria-label="Garanties BlockTask">
-            <li><mat-icon>lock</mat-icon>Paiement sous escrow</li>
+            <li *ngIf="!paymentDirect"><mat-icon>lock</mat-icon>Paiement sous escrow</li>
+            <li *ngIf="paymentDirect"><mat-icon>handshake</mat-icon>Paiement direct, sans commission</li>
             <li><mat-icon>verified_user</mat-icon>Prestataires vérifiés</li>
             <li><mat-icon>support_agent</mat-icon>Support local</li>
           </ul>
@@ -170,6 +172,9 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
   styles: [`:host { display: block; }`]
 })
 export class RegisterComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   accountTypeForm: FormGroup;
   personalInfoForm: FormGroup;
   securityForm: FormGroup;

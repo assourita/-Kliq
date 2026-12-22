@@ -28,6 +28,16 @@ import {
 import { formatXOF } from '../constants/africa';
 import { colors, spacing } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../api/client';
+import { useDirectPayment } from '../api/paymentMode';
+
+interface DirectRevenue {
+  revenue_month: number;
+  revenue_total: number;
+  active_subscriptions: number;
+  purchases_pending: number;
+  reports_open: number;
+}
 
 const ACTIVITY_ICON: Record<string, IconName> = {
   mission: 'briefcase',
@@ -46,14 +56,18 @@ export function AdminDashboard() {
   const [activity, setActivity] = useState<AdminActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const directPayment = useDirectPayment();
+  const [revenue, setRevenue] = useState<DirectRevenue | null>(null);
 
   const load = useCallback(async () => {
-    const [s, a, d, m] = await Promise.allSettled([
+    const [s, a, d, m, r] = await Promise.allSettled([
       getAdminStats(),
       getAdminActivity(),
       getAnalyticsDashboard(),
       getMarketplaceStats(),
+      apiRequest<DirectRevenue>('/subscriptions/admin-summary/'),
     ]);
+    if (r.status === 'fulfilled') setRevenue(r.value);
     if (s.status === 'fulfilled') setStats(s.value);
     if (a.status === 'fulfilled') setActivity(Array.isArray(a.value) ? a.value.slice(0, 8) : []);
     if (d.status === 'fulfilled') {
@@ -80,6 +94,19 @@ export function AdminDashboard() {
         <Loader />
       ) : (
         <>
+          {directPayment ? (
+            <HeroCard
+              icon="trending-up"
+              label="Revenus du mois"
+              amount={formatXOF(revenue?.revenue_month ?? 0)}
+              caption="Abonnements et mises en avant"
+              stats={[
+                { icon: 'cash', value: formatXOF(revenue?.revenue_total ?? 0), label: 'Depuis le lancement' },
+                { icon: 'star', value: revenue?.active_subscriptions ?? 0, label: 'Abonnés' },
+                { icon: 'flag', value: revenue?.reports_open ?? 0, label: 'Signalements' },
+              ]}
+            />
+          ) : (
           <HeroCard
             icon="shield-half"
             label="Fonds bloqués sur la plateforme"
@@ -93,13 +120,20 @@ export function AdminDashboard() {
               { icon: 'trending-up', value: formatXOF(finances?.platform_fees_total ?? 0), label: 'Commissions' },
             ]}
           />
+          )}
 
           <SectionHeader title="À traiter" />
           <MetricGrid>
             <MetricTile icon="shield-checkmark" tone="warning" value={stats?.pending_kyc ?? 0} label="Vérifications KYC en attente" onPress={() => router.push('/admin/kyc')} />
             <MetricTile icon="alert-circle" tone="danger" value={stats?.pending_disputes ?? 0} label="Litiges ouverts" onPress={() => router.push('/admin/disputes')} />
-            <MetricTile icon="time" tone="info" value={finances?.payments_pending ?? 0} label="Paiements en attente" onPress={() => router.push('/admin/escrow')} />
-            <MetricTile icon="close-circle" tone="danger" value={finances?.payments_failed ?? 0} label="Paiements échoués" onPress={() => router.push('/admin/escrow')} />
+            {directPayment ? (
+              <MetricTile icon="flag" tone="danger" value={revenue?.reports_open ?? 0} label="Signalements à traiter (console web)" />
+            ) : (
+              <>
+                <MetricTile icon="time" tone="info" value={finances?.payments_pending ?? 0} label="Paiements en attente" onPress={() => router.push('/admin/escrow')} />
+                <MetricTile icon="close-circle" tone="danger" value={finances?.payments_failed ?? 0} label="Paiements échoués" onPress={() => router.push('/admin/escrow')} />
+              </>
+            )}
           </MetricGrid>
 
           <SectionHeader title="Comptes" actionLabel="Voir tout" onAction={() => router.push('/admin/users')} />

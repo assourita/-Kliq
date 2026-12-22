@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { PRIVACY_BODY, TERMS_BODY } from '../../core/constants/help-content';
+import { PRIVACY_BODY, termsBodyFor } from '../../core/constants/help-content';
 
 @Component({
   selector: 'app-legal-page',
@@ -47,8 +48,16 @@ import { PRIVACY_BODY, TERMS_BODY } from '../../core/constants/help-content';
   `]
 })
 export class LegalPageComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   title = '';
-  body = '';
+  private privacyBody = '';
+  private isTerms = false;
+
+  get body(): string {
+    return this.isTerms ? termsBodyFor(this.paymentDirect) : this.privacyBody;
+  }
 
   constructor(private route: ActivatedRoute) {}
 
@@ -56,10 +65,10 @@ export class LegalPageComponent implements OnInit {
     const kind = this.route.snapshot.data['legal'] as 'privacy' | 'terms';
     if (kind === 'terms') {
       this.title = 'Conditions d’utilisation';
-      this.body = TERMS_BODY;
+      this.isTerms = true;
     } else {
       this.title = 'Politique de confidentialité';
-      this.body = PRIVACY_BODY;
+      this.privacyBody = PRIVACY_BODY;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../../src/api/paymentMode';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { router } from 'expo-router';
@@ -36,6 +37,7 @@ function reasonLabel(id: string) {
 }
 
 export default function DisputesScreen() {
+  const directPayment = useDirectPayment();
   const [items, setItems] = useState<Dispute[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -95,7 +97,9 @@ export default function DisputesScreen() {
               />
               <InfoBanner
                 icon="lock-closed"
-                text="Pendant un litige, le paiement reste bloqué en escrow jusqu'à la décision du médiateur."
+                text={directPayment
+                  ? "L'équipe BlockTask examine le dossier avec les deux parties. Pour un impayé ou un comportement grave, utilisez aussi « Signaler »."
+                  : "Pendant un litige, le paiement reste bloqué en escrow jusqu'à la décision du médiateur."}
               />
             </>
           ) : undefined}

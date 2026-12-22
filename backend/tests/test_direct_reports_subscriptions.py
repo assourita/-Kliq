@@ -255,3 +255,43 @@ def test_offer_path_respects_quota(direct_mode, settings, client_user, provider_
     api.force_authenticate(provider_user)
     res = api.post('/api/offers/offers/submit/', {'mission_id': str(mission.id), 'price': 5000}, format='json')
     assert res.status_code == 400 and res.data['code'] == 'quota_reached'
+
+
+@pytest.mark.django_db
+def test_admin_summary(direct_mode, provider_user, client_user, admin_user):
+    api = APIClient()
+    _buy(api, provider_user, 'provider_pro')
+    _report(api, client_user, provider_user)
+    api.force_authenticate(provider_user)
+    assert api.get('/api/subscriptions/admin-summary/').status_code == 403
+    api.force_authenticate(admin_user)
+    data = api.get('/api/subscriptions/admin-summary/').data
+    assert data['revenue_month'] == 3000 and data['active_subscriptions'] == 1 and data['reports_open'] == 1
+
+
+@pytest.mark.django_db
+def test_direct_mode_has_no_commission_nor_guarantee(direct_mode, category):
+    from apps.finance.services import compute_commission, evaluate_guarantee_from_rule
+    assert compute_commission(10000).platform_fee == 0
+    assert evaluate_guarantee_from_rule(category=category, amount=Decimal('10000')).required is False
+
+
+@pytest.mark.django_db
+def test_direct_dispute_resolution_moves_no_money(direct_mode, client_user, provider_user, admin_user, category):
+    from apps.disputes.models import Dispute
+    mission = _mission(client_user, provider_user, category, status=Mission.Status.DISPUTED)
+    dispute = Dispute.objects.create(
+        mission=mission, plaintiff=client_user, defendant=provider_user,
+        reason=Dispute.Reason.choices[0][0], description='Travail non terminé', requested_resolution='Annuler',
+    )
+    api = APIClient()
+    api.force_authenticate(admin_user)
+    res = api.post(f'/api/disputes/{dispute.id}/resolve/', {
+        'decision': 'client_wins', 'decision_reason': 'Preuves insuffisantes du prestataire.',
+        'client_refund_amount': 5000,
+    }, format='json')
+    assert res.status_code == 200, res.data
+    dispute.refresh_from_db()
+    mission.refresh_from_db()
+    assert dispute.client_refund_amount == 0
+    assert mission.status == Mission.Status.CANCELLED

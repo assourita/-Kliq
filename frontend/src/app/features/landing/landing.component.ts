@@ -16,6 +16,7 @@ import {
   LandingProvider,
   LandingStats,
 } from '../../core/services/landing.service';
+import { MarketService } from '../../core/services/market.service';
 import { ProviderProfileDialogComponent } from './provider-profile-dialog/provider-profile-dialog.component';
 import { ProvidersListDialogComponent } from './providers-list-dialog/providers-list-dialog.component';
 import { EnterpriseProfileDialogComponent } from './enterprise-profile-dialog/enterprise-profile-dialog.component';
@@ -66,27 +67,27 @@ export class LandingComponent implements OnInit {
   menuOpen = false;
   profileOpen = false;
 
-  readonly howSteps = [
+  private readonly howStepsEscrow = [
     { title: 'Publiez ou trouvez une mission', text: 'Décrivez le besoin, le lieu et le budget, ou parcourez les missions déjà financées.' },
     { title: 'Le paiement est sécurisé', text: 'Le client paie via Mobile Money. Les fonds restent bloqués pendant l’intervention.' },
     { title: 'Validez, le prestataire est payé', text: 'Après les preuves et votre validation, le paiement est libéré en FCFA.' },
   ];
 
-  readonly clientBenefits = [
+  private readonly clientBenefitsEscrow = [
     'Prestataires avec profil et identité contrôlés',
     'Paiement bloqué jusqu’à votre validation',
     'Suivi des étapes et des preuves de mission',
     'Litige encadré si quelque chose ne va pas',
   ];
 
-  readonly providerBenefits = [
+  private readonly providerBenefitsEscrow = [
     'Des missions déjà financées avant de démarrer',
     'Une caution et des règles claires selon le service',
     'Un suivi qui protège votre intervention',
     'Un paiement versé après validation du client',
   ];
 
-  readonly escrowSteps = [
+  private readonly escrowStepsEscrow = [
     { title: 'Le client finance', text: 'Le budget est payé à la publication de la mission.' },
     { title: 'Les fonds sont bloqués', text: 'L’argent reste en escrow, hors de portée des deux parties.' },
     { title: 'Le prestataire intervient', text: 'La mission avance avec suivi et preuves.' },
@@ -94,14 +95,59 @@ export class LandingComponent implements OnInit {
     { title: 'Le prestataire est payé', text: 'Les fonds sont versés en FCFA après clôture.' },
   ];
 
-  readonly faqs = [
+  private readonly faqsEscrow = [
     { q: 'Quand le prestataire est-il payé ?', a: 'Après votre validation. Tant que la mission n’est pas validée, le paiement reste bloqué.' },
     { q: 'Comment se fait le paiement ?', a: 'Le client finance la mission via Mobile Money. Les fonds sont conservés en escrow jusqu’à la fin de l’intervention.' },
     { q: 'Les prestataires sont-ils vérifiés ?', a: 'L’identité est contrôlée avant qu’un prestataire puisse intervenir. La réputation vient ensuite des missions réalisées.' },
     { q: 'Que se passe-t-il en cas de litige ?', a: 'Les fonds restent gelés jusqu’à la décision. Rien n’est versé tant que le désaccord n’est pas tranché.' },
   ];
 
+  /** Paiement direct (PAYMENT_MODE=direct) : client et prestataire se paient entre eux. */
+  direct = false;
+
+  private readonly howStepsDirect = [
+    { title: 'Publiez ou trouvez une mission', text: 'Décrivez le besoin, le lieu et le budget. La publication est gratuite et immédiate.' },
+    { title: 'Choisissez un prestataire vérifié', text: 'Identité contrôlée, avis des clients, badge « Vérifié » pour les plus fiables.' },
+    { title: 'Payez-le directement', text: 'Une fois le travail fait, vous payez le prestataire en espèces ou par Mobile Money.' },
+  ];
+
+  private readonly clientBenefitsDirect = [
+    'Prestataires avec identité contrôlée et badge « Vérifié »',
+    'Rien à payer à l’avance : vous payez à la fin, directement',
+    'Suivi des étapes et des preuves de mission',
+    'Signalement et sanctions en cas de problème',
+  ];
+
+  private readonly providerBenefitsDirect = [
+    'Aucune caution, aucune commission sur vos missions',
+    'Payé directement par le client, sans attendre',
+    'Avis et badge « Vérifié » pour gagner la confiance',
+    'Signalement des clients qui ne paient pas',
+  ];
+
+  private readonly escrowStepsDirect = [
+    { title: 'Le client publie', text: 'La mission est publiée gratuitement, sans paiement à l’avance.' },
+    { title: 'Le prestataire est choisi', text: 'Profil vérifié, avis et badge aident à choisir.' },
+    { title: 'Le prestataire intervient', text: 'La mission avance avec suivi et preuves.' },
+    { title: 'Le client valide et paie', text: 'Il paie directement le prestataire, en espèces ou Mobile Money.' },
+    { title: 'Chacun note l’autre', text: 'Les avis et les signalements protègent la communauté.' },
+  ];
+
+  private readonly faqsDirect = [
+    { q: 'Quand le prestataire est-il payé ?', a: 'Directement par le client, une fois le travail terminé. Le client indique « J’ai payé » et le prestataire confirme.' },
+    { q: 'Comment se fait le paiement ?', a: 'En espèces, Orange Money ou Moov Money, entre vous. BlockTask ne prend pas de commission sur la mission.' },
+    { q: 'Les prestataires sont-ils vérifiés ?', a: 'L’identité est contrôlée avant qu’un prestataire puisse intervenir. Le badge « Vérifié » récompense ensuite les plus fiables.' },
+    { q: 'Que se passe-t-il en cas de problème ?', a: 'Signalez la personne depuis la mission. Après examen : avertissement, puis suspension, puis fermeture du compte.' },
+  ];
+
+  get howSteps() { return this.direct ? this.howStepsDirect : this.howStepsEscrow; }
+  get clientBenefits() { return this.direct ? this.clientBenefitsDirect : this.clientBenefitsEscrow; }
+  get providerBenefits() { return this.direct ? this.providerBenefitsDirect : this.providerBenefitsEscrow; }
+  get escrowSteps() { return this.direct ? this.escrowStepsDirect : this.escrowStepsEscrow; }
+  get faqs() { return this.direct ? this.faqsDirect : this.faqsEscrow; }
+
   constructor(
+    private market: MarketService,
     private authService: AuthService,
     private router: Router,
     private landingService: LandingService,
@@ -111,6 +157,7 @@ export class LandingComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.market.isDirectPayment().subscribe((d) => (this.direct = d));
     this.loadLandingData();
   }
 

@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { MarketService } from '../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -9,6 +10,8 @@ import { AuthService } from '../../core/services/auth.service';
 import {
   DEMO_FAQ,
   FAQ_CATEGORIES,
+  faqCategoriesFor,
+  helpGuidesFor,
   HELP_GUIDES,
   SUPPORT_CONTACT,
 } from '../../core/constants/help-content';
@@ -206,9 +209,12 @@ import {
   `]
 })
 export class HelpComponent {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   contact = SUPPORT_CONTACT;
-  faqCategories = FAQ_CATEGORIES;
-  guides = HELP_GUIDES;
+  get faqCategories() { return faqCategoriesFor(this.paymentDirect); }
+  get guides() { return helpGuidesFor(this.paymentDirect); }
   demoFaq = DEMO_FAQ;
 
   constructor(private authService: AuthService) {}

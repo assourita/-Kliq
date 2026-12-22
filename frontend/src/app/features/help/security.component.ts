@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { MarketService } from '../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -9,6 +10,7 @@ import {
   LEGAL_STUB_NOTICE,
   PRIVACY_SUMMARY,
   SECURITY_TIPS,
+  securityTipsFor,
   SUPPORT_CONTACT,
 } from '../../core/constants/help-content';
 
@@ -102,7 +104,10 @@ import {
   `]
 })
 export class SecurityComponent {
-  tips = SECURITY_TIPS;
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
+  get tips() { return securityTipsFor(this.paymentDirect); }
   privacySummary = PRIVACY_SUMMARY;
   legalNotice = LEGAL_STUB_NOTICE;
   contact = SUPPORT_CONTACT;

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -246,6 +247,7 @@ interface ProviderProfile {
               </div>
             </form>
 
+            <ng-container *ngIf="!paymentDirect">
             <mat-divider class="section-divider"></mat-divider>
 
             <h3 class="section-title"><mat-icon>security</mat-icon> Caution</h3>
@@ -264,6 +266,7 @@ interface ProviderProfile {
                 <mat-icon>add</mat-icon> Gérer ma caution
               </button>
             </div>
+            </ng-container>
           </div>
         </mat-tab>
 
@@ -1103,6 +1106,9 @@ interface ProviderProfile {
 })
 
 export class ProviderProfileComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private apiUrl = environment.apiUrl;
 
   user: any = null;

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -17,7 +18,7 @@ interface TrendDay { day: string; created: number; completed: number; }
         <div>
           <span class="bt-eyebrow">Pilotage</span>
           <h1>Statistiques</h1>
-          <p>Activité, volumes et fonds bloqués sur l'ensemble de la plateforme.</p>
+          <p>{{ paymentDirect ? 'Activité et volumes sur l’ensemble de la plateforme.' : 'Activité, volumes et fonds bloqués sur l’ensemble de la plateforme.' }}</p>
         </div>
         <div class="bt-page-head__actions">
           <button type="button" class="bt-btn" (click)="load()" [disabled]="loading"><mat-icon>refresh</mat-icon> Actualiser</button>
@@ -52,7 +53,7 @@ interface TrendDay { day: string; created: number; completed: number; }
           </div>
         </section>
 
-        <section class="bt-panel an-fin" *ngIf="stats.finances as f">
+        <section class="bt-panel an-fin" *ngIf="!paymentDirect && stats.finances as f">
           <div class="an-fin__head">
             <div>
               <h2>Finances de la plateforme</h2>
@@ -182,6 +183,9 @@ interface TrendDay { day: string; created: number; completed: number; }
   `]
 })
 export class AdminAnalyticsComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private apiUrl = environment.apiUrl;
   stats: any = null;
   trends: TrendDay[] = [];

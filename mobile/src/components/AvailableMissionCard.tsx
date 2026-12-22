@@ -87,6 +87,12 @@ export function AvailableMissionCard({ mission }: { mission: Mission }) {
             <Text style={styles.metaText}>{mission.distance_km.toFixed(1)} km</Text>
           </View>
         ) : null}
+        {mission.is_boosted ? (
+          <View style={styles.depositBadge}>
+            <Ionicons name="trending-up" size={11} color="#92400E" />
+            <Text style={[styles.depositText, { color: '#92400E' }]}>Mise en avant</Text>
+          </View>
+        ) : null}
         {deposit > 0 ? (
           <View style={styles.depositBadge}>
             <Ionicons name="shield-checkmark" size={11} color="#C2410C" />

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MissionService } from '../../../../core/services/mission.service';
@@ -63,8 +64,14 @@ interface Mission {
           <span class="bt-eyebrow">{{ enterpriseContext ? 'Marché des missions' : 'Travail' }}</span>
           <h1>Missions disponibles</h1>
           <p>
-            {{ filteredMissions.length }} mission(s) financée(s) en escrow{{ enterpriseContext ? ' — postulez pour votre entreprise' : '' }}.
-            Le paiement est déjà bloqué par le client.
+            <ng-container *ngIf="!paymentDirect">
+              {{ filteredMissions.length }} mission(s) financée(s) en escrow{{ enterpriseContext ? ' — postulez pour votre entreprise' : '' }}.
+              Le paiement est déjà bloqué par le client.
+            </ng-container>
+            <ng-container *ngIf="paymentDirect">
+              {{ filteredMissions.length }} mission(s) publiée(s){{ enterpriseContext ? ' — postulez pour votre entreprise' : '' }}.
+              Le client vous paie directement une fois le travail fait.
+            </ng-container>
           </p>
         </div>
         <div class="bt-page-head__actions">
@@ -191,9 +198,10 @@ interface Mission {
           <aside class="job__side">
             <div class="job__price">
               <strong>{{ mission.budget | number:'1.0-0' }} <small>{{ mission.currency || 'XOF' }}</small></strong>
-              <span><mat-icon>lock</mat-icon> Bloqué en escrow</span>
+              <span *ngIf="!paymentDirect"><mat-icon>lock</mat-icon> Bloqué en escrow</span>
+              <span *ngIf="paymentDirect"><mat-icon>handshake</mat-icon> Payé par le client</span>
             </div>
-            <div class="job__deposit" *ngIf="mission.deposit_amount">
+            <div class="job__deposit" *ngIf="mission.deposit_amount && !paymentDirect">
               <mat-icon>shield</mat-icon>
               <span>Caution {{ mission.deposit_amount | number:'1.0-0' }} {{ mission.currency || 'XOF' }}<small>à déposer après acceptation</small></span>
             </div>
@@ -328,6 +336,9 @@ interface Mission {
   `]
 })
 export class AvailableMissionsComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   missions: Mission[] = [];
   filteredMissions: Mission[] = [];
   loading = true;

@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../src/api/paymentMode';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -8,6 +9,8 @@ import { useAuth } from '../src/context/AuthContext';
 import {
   DEMO_FAQ,
   FAQ_CATEGORIES,
+  faqCategoriesFor,
+  helpGuidesFor,
   HELP_GUIDES,
   SUPPORT_CONTACT,
   type FaqItem,
@@ -15,6 +18,7 @@ import {
 import { colors, radius, spacing } from '../src/constants/theme';
 
 export default function HelpScreen() {
+  const directPayment = useDirectPayment();
   const { user, activeRole } = useAuth();
   const [openKey, setOpenKey] = useState<string | null>(null);
 
@@ -71,7 +75,7 @@ export default function HelpScreen() {
 
       <SoftCard>
         <Text style={styles.sectionTitle}>Guides rapides</Text>
-        {HELP_GUIDES.map((g) => (
+        {helpGuidesFor(directPayment).map((g) => (
           <View key={g.id} style={styles.guideRow}>
             <View style={styles.guideIcon}>
               <Ionicons name={g.icon} size={20} color={colors.primary} />
@@ -84,7 +88,7 @@ export default function HelpScreen() {
         ))}
       </SoftCard>
 
-      {FAQ_CATEGORIES.map((cat) => (
+      {faqCategoriesFor(directPayment).map((cat) => (
         <SoftCard key={cat.id}>
           <Text style={styles.sectionTitle}>{cat.title}</Text>
           {cat.items.map((item, idx) => (

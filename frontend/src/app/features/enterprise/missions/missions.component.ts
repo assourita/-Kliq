@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -192,12 +193,16 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
                   </ng-template>
                 </ng-container>
                 <ng-container *ngIf="missionTab === 'received'">
-                  <div class="counterparty ok" *ngIf="m.deposit_paid; else depositPending">
+                  <div class="counterparty ok" *ngIf="paymentDirect">
+                    <span class="cp-avatar"><mat-icon>handshake</mat-icon></span>
+                    <span class="cp-text"><small>Paiement</small>Direct, par le client</span>
+                  </div>
+                  <div class="counterparty ok" *ngIf="!paymentDirect && m.deposit_paid; else depositPending">
                     <span class="cp-avatar"><mat-icon>verified</mat-icon></span>
                     <span class="cp-text"><small>Caution</small>Versée</span>
                   </div>
                   <ng-template #depositPending>
-                    <div class="counterparty warn">
+                    <div class="counterparty warn" *ngIf="!paymentDirect">
                       <span class="cp-avatar"><mat-icon>warning</mat-icon></span>
                       <span class="cp-text"><small>Caution</small>À verser</span>
                     </div>
@@ -649,6 +654,9 @@ import { EnterpriseMissionsNavComponent } from '../enterprise-missions-nav.compo
   `]
 })
 export class EnterpriseMissionsComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   missions: Mission[] = [];
   assignments: EmployeeAssignment[] = [];
   employees: EnterpriseEmployee[] = [];

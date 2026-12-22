@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -89,9 +90,9 @@ interface Step {
           <div class="bt-hero__top">
             <div class="bt-hero__icon"><mat-icon>lock_clock</mat-icon></div>
             <div>
-              <div class="bt-hero__label">Paiements sécurisés pour vous</div>
+              <div class="bt-hero__label">{{ paymentDirect ? 'Missions en cours et à valider' : 'Paiements sécurisés pour vous' }}</div>
               <div class="bt-hero__amount">{{ xof(upcoming.secured + upcoming.awaiting) }}</div>
-              <div class="bt-hero__caption">Déjà bloqués par vos clients : versés dès la validation de la mission.</div>
+              <div class="bt-hero__caption">{{ paymentDirect ? 'Montant convenu, payé directement par vos clients à la fin du travail.' : 'Déjà bloqués par vos clients : versés dès la validation de la mission.' }}</div>
             </div>
             <a class="bt-hero__action" routerLink="/provider/earnings">Revenus <mat-icon>arrow_forward</mat-icon></a>
           </div>
@@ -104,14 +105,14 @@ interface Step {
               <span><mat-icon>fact_check</mat-icon> En validation client</span>
               <strong>{{ xof(upcoming.awaiting) }}</strong>
             </div>
-            <div class="bt-hero__stat">
+            <div class="bt-hero__stat" *ngIf="!paymentDirect">
               <span><mat-icon>shield</mat-icon> Solde de caution</span>
               <strong>{{ xof(depositBalance) }}</strong>
             </div>
           </div>
         </section>
 
-        <a *ngIf="depositBalance <= 0" class="bt-banner is-alert" routerLink="/provider/deposit">
+        <a *ngIf="depositBalance <= 0 && !paymentDirect" class="bt-banner is-alert" routerLink="/provider/deposit">
           <div class="bt-banner__icon"><mat-icon>shield</mat-icon></div>
           <div>
             <strong>Aucune caution disponible</strong>
@@ -194,7 +195,7 @@ interface Step {
                     <mat-icon>place</mat-icon>{{ m.delivery_address || m.pickup_address }}
                   </span>
                   <span *ngIf="m.distance_km != null"><mat-icon>near_me</mat-icon>{{ m.distance_km | number: '1.0-1' }} km</span>
-                  <span *ngIf="m.required_deposit"><mat-icon>shield</mat-icon>Caution {{ xof(m.required_deposit) }}</span>
+                  <span *ngIf="m.required_deposit && !paymentDirect"><mat-icon>shield</mat-icon>Caution {{ xof(m.required_deposit) }}</span>
                 </div>
                 <div class="bt-reco__foot">
                   <span class="bt-reco__price">{{ xof(m.budget) }}</span>
@@ -240,7 +241,8 @@ interface Step {
           <nav class="links">
             <a routerLink="/provider/missions/solicitations"><mat-icon>move_to_inbox</mat-icon> Sollicitations reçues</a>
             <a routerLink="/provider/tracking"><mat-icon>near_me</mat-icon> Suivi GPS</a>
-            <a routerLink="/provider/deposit"><mat-icon>shield</mat-icon> Gérer ma caution</a>
+            <a routerLink="/provider/deposit" *ngIf="!paymentDirect"><mat-icon>shield</mat-icon> Gérer ma caution</a>
+            <a routerLink="/provider/subscription" *ngIf="paymentDirect"><mat-icon>star</mat-icon> Abonnement Pro</a>
             <a routerLink="/provider/profile"><mat-icon>badge</mat-icon> Profil professionnel</a>
           </nav>
         </div>
@@ -301,6 +303,9 @@ interface Step {
   `],
 })
 export class ProviderDashboardComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   currentUser$: Observable<User | null>;
 
   totalEarnings = formatXOF(0);
@@ -412,7 +417,7 @@ export class ProviderDashboardComponent implements OnInit {
   }
 
   private buildSteps(m: Mission | null): Step[] {
-    const labels = ['Acceptée', 'Caution', 'En cours', 'Preuves', 'Payée'];
+    const labels = ['Acceptée', this.paymentDirect ? 'Prête' : 'Caution', 'En cours', 'Preuves', 'Payée'];
     if (!m) return [];
     let reached = 0;
     if (m.status === 'accepted') reached = m.deposit_paid ? 2 : 1;

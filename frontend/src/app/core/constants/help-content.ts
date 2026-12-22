@@ -165,3 +165,130 @@ export const TERMS_BODY = `Conditions générales d’utilisation (provisoires)
 5. Les litiges sont traités via le module intégré, puis par l’équipe support si besoin.
 
 ${LEGAL_STUB_NOTICE}`;
+
+/* ── Paiement direct (PAYMENT_MODE=direct) ───────────────────────────────── */
+
+const DIRECT_FAQ_OVERRIDES: Record<string, FaqCategory> = {
+  missions: {
+    id: 'missions',
+    title: 'Missions',
+    items: [
+      {
+        q: 'Comment publier une mission ?',
+        a: 'Choisissez le type de service, décrivez le besoin, indiquez le lieu et le budget. La mission est publiée tout de suite, gratuitement : rien n’est payé à l’avance.',
+      },
+      {
+        q: 'Comment accepter une mission en tant que prestataire ?',
+        a: 'Consultez les missions disponibles, candidatez avec un prix proposé, ou répondez à une sollicitation. Une fois retenu, démarrez la mission (aucune caution). Sans abonnement, vous avez 5 candidatures gratuites par mois.',
+      },
+      {
+        q: 'Comment suivre une mission en cours ?',
+        a: 'Ouvrez la mission : chat, localisation et preuves y sont regroupés. Le suivi GPS s’affiche quand le prestataire a partagé sa position.',
+      },
+    ],
+  },
+  paiements: {
+    id: 'paiements',
+    title: 'Paiements',
+    items: [
+      {
+        q: 'Comment se passe le paiement ?',
+        a: 'Le client paie directement le prestataire, au prix convenu, une fois le travail terminé : espèces, Orange Money ou Moov Money. Il indique ensuite « J’ai payé » et le prestataire confirme « Paiement reçu ».',
+      },
+      {
+        q: 'BlockTask prend-il une commission ?',
+        a: 'Non. BlockTask ne touche pas à l’argent des missions. La plateforme se rémunère avec les abonnements (Prestataire Pro, Entreprise) et les mises en avant.',
+      },
+      {
+        q: 'Le client ne me paie pas, que faire ?',
+        a: 'Si le paiement n’est pas confirmé 72 h après la fin de la mission, signalez le client depuis la mission (« Signaler un impayé »). Après examen : avertissement, puis suspension, puis fermeture de son compte.',
+      },
+    ],
+  },
+  litiges: {
+    id: 'litiges',
+    title: 'Signalements & litiges',
+    items: [
+      {
+        q: 'Que faire en cas de problème ?',
+        a: 'Depuis la mission, utilisez « Signaler » (impayé, travail non fait, absence, comportement, fraude, faux profil) et joignez une preuve. L’équipe BlockTask examine chaque signalement.',
+      },
+      {
+        q: 'Quelles sont les sanctions ?',
+        a: 'Pour la même personne : 1er signalement fondé = avertissement, 2e = suspension de 7 jours, 3e = fermeture du compte.',
+      },
+    ],
+  },
+};
+
+export function faqCategoriesFor(direct: boolean): FaqCategory[] {
+  if (!direct) return FAQ_CATEGORIES;
+  return FAQ_CATEGORIES.map((c) => DIRECT_FAQ_OVERRIDES[c.id] || c);
+}
+
+export function helpGuidesFor(direct: boolean): GuideCard[] {
+  if (!direct) return HELP_GUIDES;
+  return HELP_GUIDES.map((g) => {
+    if (g.id === 'publish') return { ...g, body: 'Type de service → détails → lieu → budget. Publication gratuite et immédiate.' };
+    if (g.id === 'pay') return { ...g, body: 'Le client paie le prestataire directement à la fin, puis chacun le confirme dans la mission.' };
+    if (g.id === 'dispute') return { ...g, title: 'Signaler un problème', body: 'Depuis la mission : « Signaler », choisissez le motif et ajoutez une preuve.' };
+    return g;
+  });
+}
+
+export const SECURITY_TIPS_DIRECT: string[] = [
+  'Ne payez qu’une fois le travail terminé et vérifié, jamais à l’avance.',
+  'Payez par Mobile Money quand c’est possible : vous gardez une trace du paiement.',
+  'Choisissez de préférence un prestataire avec le badge « Vérifié » et de bons avis.',
+  'Ne partagez jamais votre code secret Mobile Money ni votre mot de passe.',
+  'En cas de problème, signalez la personne depuis la mission et joignez vos preuves.',
+  'Activez la double authentification (2FA) pour protéger votre compte.',
+];
+
+export function securityTipsFor(direct: boolean): string[] {
+  return direct ? SECURITY_TIPS_DIRECT : SECURITY_TIPS;
+}
+
+export const TERMS_BODY_DIRECT = `Conditions générales d’utilisation — paiement direct (provisoires)
+
+1. Objet
+BlockTask est une plateforme de mise en relation entre clients, prestataires et entreprises au Mali. Le contrat de prestation est conclu directement entre le client et le prestataire (ou l’entreprise). BlockTask n’est pas partie à ce contrat.
+
+2. Comptes et vérification
+Chaque utilisateur fournit des informations exactes et à jour. Un client doit vérifier son numéro de téléphone. Un prestataire ou une entreprise doit faire valider son identité (KYC) par BlockTask avant d’exécuter des missions.
+
+3. Publication et candidatures
+La publication d’une mission est gratuite. Sans abonnement, un prestataire ou une entreprise dispose de 5 candidatures gratuites par mois.
+
+4. Paiement des missions
+Le client paie le prestataire directement, au prix convenu, une fois le travail terminé (espèces, Orange Money, Moov Money ou autre moyen convenu). BlockTask ne reçoit, ne détient et ne reverse aucune somme liée aux missions et ne prélève aucune commission sur elles. Le client déclare le paiement dans la mission et le prestataire en confirme la réception. BlockTask ne garantit pas le paiement et ne procède à aucun remboursement entre les parties.
+
+5. Services payants de BlockTask
+BlockTask propose des abonnements (Prestataire Pro, Entreprise) et des mises en avant de missions ou de profils. Leur prix et leur durée sont affichés avant le paiement, effectué par Mobile Money. Ils ne se renouvellent pas automatiquement. Une période payée n’est pas remboursable, sauf erreur technique imputable à BlockTask.
+
+6. Avis
+Le client et le prestataire peuvent se noter après une mission terminée. Les avis sont publiés quand les deux parties ont noté, ou au bout de 7 jours. Ils doivent être sincères et porter sur la mission.
+
+7. Signalements et sanctions
+Chaque partie peut signaler l’autre depuis la mission. BlockTask examine les signalements. Pour une même personne, un signalement jugé fondé entraîne : un avertissement la première fois, une suspension de 7 jours la deuxième, la fermeture du compte la troisième. En cas de fraude grave ou d’atteinte à la sécurité, BlockTask peut suspendre ou fermer un compte immédiatement.
+
+8. Litiges
+Un désaccord sur une mission peut être soumis via le module de litiges. BlockTask agit comme médiateur et statue sur l’issue de la mission (terminée ou annulée), sans mouvement d’argent.
+
+9. Responsabilité
+BlockTask fournit l’outil de mise en relation, de suivi et de vérification. Il n’est pas responsable de l’exécution de la prestation, de sa qualité ni de son paiement, qui relèvent des parties.
+
+10. Données personnelles
+Le traitement des données est décrit dans la politique de confidentialité.
+
+11. Modification
+BlockTask peut modifier ces conditions. Les utilisateurs sont informés avant l’entrée en vigueur des changements.
+
+12. Droit applicable
+Ces conditions sont soumises au droit malien.
+
+${LEGAL_STUB_NOTICE}`;
+
+export function termsBodyFor(direct: boolean): string {
+  return direct ? TERMS_BODY_DIRECT : TERMS_BODY;
+}

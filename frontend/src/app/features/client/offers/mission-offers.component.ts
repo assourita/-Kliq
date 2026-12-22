@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -63,7 +64,11 @@ import { formatXOF } from '../../../core/constants/africa.constants';
         <div class="empty" *ngIf="!offers.length">Aucune offre pour le moment.</div>
       </div>
 
-      <section class="finance" *ngIf="finance">
+      <section class="finance" *ngIf="finance && paymentDirect">
+        <h2>Paiement</h2>
+        <p>Vous paierez le prestataire directement, au prix convenu, une fois le travail fait. Aucune commission, aucune caution.</p>
+      </section>
+      <section class="finance" *ngIf="finance && !paymentDirect">
         <h2>Conditions financières</h2>
         <p>Vous payez : <strong>{{ xof(finance.commission.gross_amount) }}</strong></p>
         <p>Commission plateforme ({{ finance.commission.fee_percent }}%) :
@@ -112,6 +117,9 @@ import { formatXOF } from '../../../core/constants/africa.constants';
   `],
 })
 export class MissionOffersComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   missionId = '';
   offers: OfferItem[] = [];
   loading = false;
@@ -159,7 +167,7 @@ export class MissionOffersComponent implements OnInit {
     this.offersApi.selectOffer(o.id).subscribe({
       next: (agreement: any) => {
         this.finance = agreement?.finance || this.finance;
-        const caution = agreement?.finance?.guarantee?.required
+        const caution = this.paymentDirect ? ' Vous le paierez directement à la fin.' : agreement?.finance?.guarantee?.required
           ? ` Caution : ${this.xof(agreement.finance.guarantee.amount)}.`
           : ' Aucune caution.';
         this.snack.open(`Prestataire sélectionné.${caution}`, 'OK', { duration: 4000 });

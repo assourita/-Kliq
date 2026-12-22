@@ -36,6 +36,7 @@ import {
   type MissionRowData,
 } from '../../src/components/premium';
 import { formatXOF } from '../../src/constants/africa';
+import { useDirectPayment } from '../../src/api/paymentMode';
 import { colors, shadowSoft, spacing } from '../../src/constants/theme';
 import type { Mission, MissionApplication, MissionStats } from '../../src/types';
 
@@ -244,6 +245,7 @@ function ProviderHome({
   onToggleAvail: () => void;
   onChanged: () => void;
 }) {
+  const directPayment = useDirectPayment();
   const lvl = (stats?.level || 'bronze').toLowerCase();
   const score = stats?.reputation_score ?? 50;
 
@@ -277,7 +279,13 @@ function ProviderHome({
         />
       </View>
 
-      {deposit > 0 ? (
+      {directPayment ? (
+        <SecureBanner
+          title="Paiement direct, sans caution"
+          text="Le client vous paie directement à la fin du travail. Abonnement Pro : candidatures illimitées."
+          onPress={() => router.push('/subscription')}
+        />
+      ) : deposit > 0 ? (
         <SecureBanner
           title="Votre caution est sécurisée"
           text={`${formatXOF(deposit)} bloqués jusqu'à la validation de vos missions.`}
@@ -368,6 +376,7 @@ function ClientOrEnterpriseHome({
   employeeCount: number;
   agentsAvailable: number;
 }) {
+  const directPayment = useDirectPayment();
   const done = missions.filter((m) => m.status === 'completed');
   const running = missions.filter((m) => RUNNING.includes(m.status));
   const waiting = missions.filter((m) => WAITING.includes(m.status));
@@ -375,7 +384,7 @@ function ClientOrEnterpriseHome({
   const slices: DonutSlice[] = isEnterprise
     ? [
         { label: 'Missions', value: sumBudget(done) + sumBudget(running), color: colors.primary },
-        { label: 'Cautions', value: enterpriseDeposit, color: '#A78BFA' },
+        ...(directPayment ? [] : [{ label: 'Cautions', value: enterpriseDeposit, color: '#A78BFA' }]),
         { label: 'En attente', value: sumBudget(waiting), color: '#DDD6FE' },
       ]
     : [
@@ -391,8 +400,8 @@ function ClientOrEnterpriseHome({
       {isEnterprise ? (
         <HeroCard
           icon="wallet"
-          label="Solde entreprise"
-          amount={formatXOF(enterpriseDeposit)}
+          label={directPayment ? 'Dépenses en missions' : 'Solde entreprise'}
+          amount={formatXOF(directPayment ? sumBudget(done) + sumBudget(running) : enterpriseDeposit)}
           actionLabel="Voir détail"
           onAction={() => router.push('/finances')}
           stats={[
@@ -406,9 +415,9 @@ function ClientOrEnterpriseHome({
           icon="card"
           label="Total dépensé"
           amount={formatXOF(stats?.total_spent ?? 0)}
-          caption="Paiements sécurisés par séquestre"
-          actionLabel="Paiements"
-          onAction={() => router.push('/payments')}
+          caption={directPayment ? 'Payé directement à vos prestataires' : 'Paiements sécurisés par séquestre'}
+          actionLabel={directPayment ? 'Missions' : 'Paiements'}
+          onAction={() => router.push(directPayment ? '/(tabs)/missions' : '/payments')}
           stats={[
             { icon: 'flash', value: stats?.active_missions ?? 0, label: 'Actives' },
             { icon: 'checkmark-done', value: stats?.completed_missions ?? 0, label: 'Terminées' },

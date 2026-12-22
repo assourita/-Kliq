@@ -72,3 +72,11 @@ Seulement en mode direct. BlockTask encaisse ces montants via Jɛmɛnipay (ou le
 ## Commandes catalogue
 
 En mode direct, une commande catalogue ne crée ni caution ni commission prévisionnelle. Le client paie le prestataire à la fin, comme pour une mission classique.
+
+## Finitions (semaine 4)
+
+- Textes et écrans : accueil, connexion, inscription, tableaux de bord (client, prestataire, entreprise, admin), missions disponibles, sollicitations, offres, litiges, profil et aide n'évoquent plus l'escrow ni la caution en mode direct. Le tableau de bord admin affiche les revenus (abonnements et mises en avant) et les signalements à traiter (`GET /api/subscriptions/admin-summary/`).
+- Finances : en mode direct, l'aperçu financier ne calcule ni commission ni caution (offres, négociations, catalogue).
+- Litiges : en mode direct, la décision admin fixe seulement l'issue de la mission (« client gagne » = annulée, sinon terminée), sans mouvement d'argent.
+- CGU, FAQ et conseils de sécurité propres au paiement direct (web et mobile). Les CGU restent une version provisoire à faire relire par un juriste.
+- Tests : `tests/test_direct_e2e.py` rejoue tout le parcours par l'API ; `e2e/paiement-direct/` le rejoue dans un navigateur.

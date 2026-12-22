@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .models import Mission, MissionApplication, MissionSolicitation, MissionStatusHistory
+from apps.common.africa_config import is_direct_payment
 
 DEPOSIT_GRACE_HOURS = 4
 CLIENT_DECISION_HOURS = 48
@@ -613,7 +614,7 @@ def process_auto_validations(*, force_overdue: bool = True) -> dict:
             changed_by=mission.client,
             reason=(
                 f'Validation automatique après {mission.auto_validation_delay or DEFAULT_AUTO_VALIDATION_HOURS}h '
-                f'sans action du client — paiement libéré au prestataire'
+                + ('sans action du client' if is_direct_payment() else 'sans action du client — paiement libéré au prestataire')
             ),
         )
         if result.get('ok'):
@@ -999,8 +1000,10 @@ def open_late_dispute(mission, *, note: str = ''):
             'dispute_opened',
             'Litige ouvert',
             (
-                f'Un litige a été ouvert pour « {mission.title} » : le paiement reste gelé '
-                f'jusqu\'à la décision du médiateur. Ajoutez vos preuves sous 72 h.'
+                f'Un litige a été ouvert pour « {mission.title} » : '
+                + ('l\'équipe BlockTask examine le dossier. ' if is_direct_payment()
+                   else 'le paiement reste gelé jusqu\'à la décision du médiateur. ')
+                + 'Ajoutez vos preuves sous 72 h.'
             ),
             mission,
             dispute=dispute,

@@ -33,11 +33,10 @@ export interface ReportDialogData {
           <mat-option *ngFor="let r of reasons" [value]="r.value">{{ r.label }}</mat-option>
         </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>Ce qui s'est passé</mat-label>
-        <textarea matInput rows="4" [(ngModel)]="description" placeholder="Dates, montants, échanges…"></textarea>
-        <mat-hint>{{ description.trim().length }}/20 caractères minimum</mat-hint>
-      </mat-form-field>
+      <label class="field-label" for="report-description">Ce qui s'est passé</label>
+      <textarea id="report-description" class="desc" rows="4" [(ngModel)]="description"
+                placeholder="Dates, montants, échanges…"></textarea>
+      <small class="count">{{ description.trim().length }}/20 caractères minimum</small>
       <label class="file">
         Preuve (photo, capture, reçu — optionnel, 10 Mo max)
         <input type="file" accept="image/*,application/pdf" (change)="onFile($event)">
@@ -46,13 +45,25 @@ export interface ReportDialogData {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" (click)="ref.close(false)">Annuler</button>
-      <button mat-flat-button color="warn" type="button" [disabled]="!canSend || sending" (click)="send()">
+      <button type="button" class="send-btn" [disabled]="!canSend || sending" (click)="send()">
         {{ sending ? 'Envoi…' : 'Envoyer le signalement' }}
       </button>
     </mat-dialog-actions>
   `,
   styles: [`
     .full { width: 100%; }
+    .field-label { display: block; font-size: .85rem; font-weight: 600; color: #0B1B3F; margin-bottom: .35rem; }
+    .desc {
+      width: 100%; box-sizing: border-box; border: 1px solid #CBD5E1; border-radius: 10px;
+      padding: .65rem .75rem; font: inherit; resize: vertical; color: #0B1B3F;
+    }
+    .desc:focus { outline: 2px solid #2F6BFF; border-color: transparent; }
+    .count { display: block; color: #64748B; font-size: .75rem; margin-top: .25rem; }
+    .send-btn {
+      border: 0; border-radius: 10px; padding: .6rem 1rem; font-weight: 600; cursor: pointer;
+      background: #B91C1C; color: #fff;
+    }
+    .send-btn:disabled { background: #FCA5A5; cursor: not-allowed; }
     .hint { font-size: .85rem; color: #475569; margin-bottom: 1rem; }
     .file { display: flex; flex-direction: column; gap: .35rem; font-size: .85rem; margin-top: .5rem; }
     .error { color: #b91c1c; font-size: .85rem; }

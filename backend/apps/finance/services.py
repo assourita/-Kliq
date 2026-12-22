@@ -71,6 +71,21 @@ def evaluate_guarantee_from_rule(
     rule = get_category_rule(category)
     amount = _q(Decimal(str(amount or 0)))
 
+    from apps.common.africa_config import is_direct_payment
+    if is_direct_payment():
+        return GuaranteeEvaluation(
+            required=False,
+            amount=Decimal('0'),
+            currency=currency,
+            deposit_mode='none',
+            reason='Paiement direct : aucune caution.',
+            release_conditions='N/A',
+            category_slug=rule.slug,
+            reputation_adjusted=False,
+            floor=0.0,
+            cap=0.0,
+        )
+
     if not rule.requires_deposit or rule.deposit_mode == 'none':
         return GuaranteeEvaluation(
             required=False,
@@ -145,7 +160,8 @@ def evaluate_guarantee(mission: Mission, provider=None) -> GuaranteeEvaluation:
     currency = mission.currency or 'XOF'
     rule = get_category_rule(mission.category)
 
-    if not rule.requires_deposit or rule.deposit_mode == 'none':
+    from apps.common.africa_config import is_direct_payment
+    if is_direct_payment() or not rule.requires_deposit or rule.deposit_mode == 'none':
         return evaluate_guarantee_from_rule(
             category=mission.category,
             amount=Decimal(str(mission.final_price or mission.budget or 0)),
@@ -189,6 +205,10 @@ def evaluate_guarantee(mission: Mission, provider=None) -> GuaranteeEvaluation:
 def compute_commission(gross_amount: Decimal | int | float | str, currency: str = 'XOF') -> CommissionBreakdown:
     settings = PlatformSettings.get_solo()
     fee_percent = Decimal(str(settings.service_fee_percent or 5))
+    from apps.common.africa_config import is_direct_payment
+    if is_direct_payment():
+        # Paiement direct : BlockTask ne prélève rien sur la mission.
+        fee_percent = Decimal('0')
     gross = _q(Decimal(str(gross_amount)))
     platform_fee = _q(gross * fee_percent / Decimal('100'))
     provider_amount = max(gross - platform_fee, Decimal('0'))

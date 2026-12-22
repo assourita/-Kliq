@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
@@ -52,7 +53,7 @@ interface WalletTx {
         <div class="bt-kpi">
           <div class="bt-kpi__label"><mat-icon>lock_clock</mat-icon> À venir</div>
           <div class="bt-kpi__value">{{ xof(pendingAmount) }}</div>
-          <div class="bt-kpi__hint">Bloqué en escrow, versé après validation</div>
+          <div class="bt-kpi__hint">{{ paymentDirect ? 'Missions en cours, payées par le client à la fin' : 'Bloqué en escrow, versé après validation' }}</div>
         </div>
         <div class="bt-kpi">
           <div class="bt-kpi__label"><mat-icon>task_alt</mat-icon> Missions terminées</div>
@@ -114,7 +115,7 @@ interface WalletTx {
               <div class="bt-empty">
                 <div class="bt-empty__icon"><mat-icon>account_balance_wallet</mat-icon></div>
                 <strong>Aucun mouvement</strong>
-                <p>Les dépôts de caution, libérations et versements s'afficheront ici.</p>
+                <p>{{ paymentDirect ? 'Vos paiements d’abonnement et de mise en avant s’afficheront dans Abonnement.' : 'Les dépôts de caution, libérations et versements s’afficheront ici.' }}</p>
               </div>
             </ng-template>
           </div>
@@ -133,6 +134,9 @@ interface WalletTx {
   `]
 })
 export class ProviderEarningsComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private apiUrl = environment.apiUrl;
   payments: Payment[] = [];
   walletTxs: WalletTx[] = [];

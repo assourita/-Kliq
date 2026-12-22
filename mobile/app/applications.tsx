@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../src/api/paymentMode';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -35,6 +36,7 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
 };
 
 export default function ApplicationsScreen() {
+  const directPayment = useDirectPayment();
   const { missionId } = useLocalSearchParams<{ missionId: string }>();
   const [apps, setApps] = useState<MissionApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,7 @@ export default function ApplicationsScreen() {
           ListHeaderComponent={apps.length > 0 ? (
             <InfoBanner
               icon="shield-checkmark"
-              text={`${pendingCount} candidature${pendingCount > 1 ? 's' : ''} à traiter. Le paiement reste en escrow jusqu'à votre validation du travail.`}
+              text={`${pendingCount} candidature${pendingCount > 1 ? 's' : ''} à traiter. ${directPayment ? 'Vous paierez le prestataire directement, une fois le travail fait.' : 'Le paiement reste en escrow jusqu\'à votre validation du travail.'}`}
             />
           ) : undefined}
           ListEmptyComponent={(

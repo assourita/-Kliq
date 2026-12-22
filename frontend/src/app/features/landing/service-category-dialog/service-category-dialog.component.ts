@@ -1,4 +1,5 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -116,7 +117,7 @@ interface CategorySchema {
             </li>
             <li *ngIf="rule.show_contacts">
               <mat-icon>contact_phone</mat-icon>
-              <span>Contacts échangés après acceptation et cautions</span>
+              <span>{{ paymentDirect ? 'Contacts échangés après acceptation' : 'Contacts échangés après acceptation et cautions' }}</span>
             </li>
             <li *ngIf="rule.enterprise_only">
               <mat-icon>business</mat-icon>
@@ -141,7 +142,12 @@ interface CategorySchema {
           </ul>
         </section>
 
-        <section *ngIf="rule">
+        <section *ngIf="rule && paymentDirect">
+          <h3><mat-icon>handshake</mat-icon> Paiement</h3>
+          <p class="muted">Paiement direct entre le client et le prestataire à la fin de la mission. Ni caution, ni commission.</p>
+        </section>
+
+        <section *ngIf="rule && !paymentDirect">
           <h3><mat-icon>security</mat-icon> Caution & escrow</h3>
           <div class="deposit-box" *ngIf="rule.requires_deposit; else noDeposit">
             <p class="deposit-mode">{{ depositModeLabel }}</p>
@@ -302,6 +308,9 @@ interface CategorySchema {
   `],
 })
 export class ServiceCategoryDialogComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   loading = true;
   error = '';
   rule: CategoryRuleInfo | null = null;

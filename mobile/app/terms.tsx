@@ -1,15 +1,17 @@
+import { useDirectPayment } from '../src/api/paymentMode';
 import { StyleSheet, Text } from 'react-native';
 import { AppLayout } from '../src/components/layout/AppLayout';
 import { PageHeader, SoftCard } from '../src/components/widgets';
-import { TERMS_BODY } from '../src/constants/helpContent';
+import { termsBodyFor } from '../src/constants/helpContent';
 import { colors } from '../src/constants/theme';
 
 export default function TermsScreen() {
+  const directPayment = useDirectPayment();
   return (
     <AppLayout>
       <PageHeader title="Conditions d’utilisation" subtitle="Version provisoire" />
       <SoftCard>
-        <Text style={styles.body}>{TERMS_BODY}</Text>
+        <Text style={styles.body}>{termsBodyFor(directPayment)}</Text>
       </SoftCard>
     </AppLayout>
   );

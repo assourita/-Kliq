@@ -79,7 +79,8 @@
         </h1>
         <p class="lp-lead">
           Publiez un besoin, choisissez un prestataire vérifié, suivez l’intervention.
-          L’argent reste bloqué jusqu’à votre validation.
+          <ng-container *ngIf="!direct">L’argent reste bloqué jusqu’à votre validation.</ng-container>
+          <ng-container *ngIf="direct">Vous payez le prestataire directement, une fois le travail fait.</ng-container>
         </p>
 
         <form class="lp-search" (submit)="$event.preventDefault(); onSearch()" role="search">
@@ -100,7 +101,8 @@
 
         <ul class="lp-hero__chips">
           <li><mat-icon>verified_user</mat-icon> Prestataires vérifiés</li>
-          <li><mat-icon>lock</mat-icon> Paiement en escrow</li>
+          <li *ngIf="!direct"><mat-icon>lock</mat-icon> Paiement en escrow</li>
+          <li *ngIf="direct"><mat-icon>handshake</mat-icon> Sans commission</li>
         </ul>
       </div>
 
@@ -144,8 +146,8 @@
       </article>
       <article>
         <span class="lp-ico"><mat-icon>account_balance_wallet</mat-icon></span>
-        <h3>Paiement en escrow</h3>
-        <p>Le client finance la mission, les fonds restent bloqués.</p>
+        <h3>{{ direct ? 'Paiement direct' : 'Paiement en escrow' }}</h3>
+        <p>{{ direct ? 'Le client paie le prestataire à la fin, en espèces ou Mobile Money.' : 'Le client finance la mission, les fonds restent bloqués.' }}</p>
       </article>
       <article>
         <span class="lp-ico"><mat-icon>near_me</mat-icon></span>
@@ -193,7 +195,7 @@
       </article>
       <article class="lp-role lp-role--dark">
         <p class="lp-pill">Espace prestataire</p>
-        <h2>Développez votre activité avec des missions financées.</h2>
+        <h2>{{ direct ? 'Développez votre activité, sans caution ni commission.' : 'Développez votre activité avec des missions financées.' }}</h2>
         <ul>
           <li *ngFor="let item of providerBenefits"><mat-icon>check_circle</mat-icon>{{ item }}</li>
         </ul>
@@ -331,9 +333,11 @@
 
   <section class="lp-protect">
     <div class="lp-wrap">
-      <p class="lp-kicker lp-kicker--plain">Sécurité du paiement</p>
-      <h2>Votre argent est protégé.<br>Votre travail aussi.</h2>
-      <p class="lp-protect__lead">Le paiement est bloqué dès la publication. Il n’est versé qu’après validation de la mission, ou conservé en cas de litige.</p>
+      <p class="lp-kicker lp-kicker--plain">{{ direct ? 'Confiance' : 'Sécurité du paiement' }}</p>
+      <h2 *ngIf="!direct">Votre argent est protégé.<br>Votre travail aussi.</h2>
+      <h2 *ngIf="direct">Des personnes vérifiées.<br>Des règles claires.</h2>
+      <p class="lp-protect__lead" *ngIf="!direct">Le paiement est bloqué dès la publication. Il n’est versé qu’après validation de la mission, ou conservé en cas de litige.</p>
+      <p class="lp-protect__lead" *ngIf="direct">BlockTask ne touche pas à votre argent : le client paie le prestataire directement. La confiance vient de l’identité vérifiée, des avis et des sanctions.</p>
       <ol class="lp-protect__steps">
         <li *ngFor="let step of escrowSteps; let i = index">
           <span>{{ i + 1 }}</span>
@@ -343,7 +347,8 @@
       </ol>
       <p class="lp-protect__note">
         <mat-icon>info</mat-icon>
-        En cas de désaccord, les fonds restent gelés jusqu’à la décision. Rien n’est versé tant que la mission n’est pas tranchée.
+        <ng-container *ngIf="!direct">En cas de désaccord, les fonds restent gelés jusqu’à la décision. Rien n’est versé tant que la mission n’est pas tranchée.</ng-container>
+        <ng-container *ngIf="direct">En cas de problème, signalez la personne : avertissement, puis suspension de 7 jours, puis fermeture du compte.</ng-container>
       </p>
     </div>
   </section>
@@ -364,7 +369,8 @@
           <ul>
             <li><mat-icon>groups</mat-icon>Équipes et collaborateurs affectés aux missions</li>
             <li><mat-icon>insights</mat-icon>Rapports d’activité et suivi GPS des interventions</li>
-            <li><mat-icon>receipt_long</mat-icon>Dépenses centralisées et sécurisées en escrow</li>
+            <li *ngIf="!direct"><mat-icon>receipt_long</mat-icon>Dépenses centralisées et sécurisées en escrow</li>
+            <li *ngIf="direct"><mat-icon>receipt_long</mat-icon>Missions sans commission, payées directement</li>
             <li><mat-icon>payments</mat-icon>Paie des employés calculée par mission</li>
           </ul>
           <div class="lp-b2b__stats" *ngIf="totalEnterprises">

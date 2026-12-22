@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../../src/api/paymentMode';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -45,6 +46,7 @@ function stepDone(workflow: SolicitationWorkflow, step: string): boolean {
 }
 
 export default function SolicitationDetailScreen() {
+  const directPayment = useDirectPayment();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { activeRole } = useAuth();
   const isEnterprise = activeRole === 'enterprise';
@@ -73,7 +75,9 @@ export default function SolicitationDetailScreen() {
 
   const accept = () => {
     if (!id) return;
-    Alert.alert('Accepter', 'Accepter cette sollicitation ? Vous devrez ensuite déposer la caution pour démarrer.', [
+    Alert.alert('Accepter', directPayment
+      ? 'Accepter cette sollicitation ? Le client vous paiera directement à la fin.'
+      : 'Accepter cette sollicitation ? Vous devrez ensuite déposer la caution pour démarrer.', [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Accepter',
@@ -81,7 +85,7 @@ export default function SolicitationDetailScreen() {
           setActing(true);
           try {
             await acceptSolicitation(String(id));
-            Alert.alert('Acceptée', 'Déposez maintenant la caution pour continuer.');
+            Alert.alert('Acceptée', directPayment ? 'Vous pouvez démarrer la mission.' : 'Déposez maintenant la caution pour continuer.');
             setLoading(true);
             await load();
           } catch (e) {
@@ -220,8 +224,9 @@ export default function SolicitationDetailScreen() {
         {solicitation.status === 'pending' ? (
           <Card>
             <Text style={styles.body}>
-              Après acceptation : déposer la caution
-              {workflow?.is_enterprise ? ', assigner un employé' : ''}, puis démarrer la mission.
+              {directPayment
+                ? `Après acceptation : ${workflow?.is_enterprise ? 'assigner un employé, puis ' : ''}démarrer la mission. Le client vous paie directement à la fin.`
+                : `Après acceptation : déposer la caution${workflow?.is_enterprise ? ', assigner un employé' : ''}, puis démarrer la mission.`}
             </Text>
           </Card>
         ) : null}
@@ -235,25 +240,27 @@ export default function SolicitationDetailScreen() {
                 done={stepDone(workflow, 'accept')}
                 active={workflow.current_step === 'accept'}
               />
-              <StepRow
-                label={`2. Déposer la caution (${formatXOF(workflow.required_deposit)} XOF)`}
-                done={stepDone(workflow, 'deposit')}
-                active={workflow.current_step === 'deposit'}
-              />
+              {!directPayment ? (
+                <StepRow
+                  label={`2. Déposer la caution (${formatXOF(workflow.required_deposit)} XOF)`}
+                  done={stepDone(workflow, 'deposit')}
+                  active={workflow.current_step === 'deposit'}
+                />
+              ) : null}
               {workflow.is_enterprise ? (
                 <StepRow
-                  label="3. Assigner un employé"
+                  label={`${directPayment ? 2 : 3}. Assigner un employé`}
                   done={stepDone(workflow, 'assign_employee')}
                   active={workflow.current_step === 'assign_employee'}
                 />
               ) : null}
               <StepRow
-                label={`${workflow.is_enterprise ? '4' : '3'}. Démarrer la mission`}
+                label={`${(workflow.is_enterprise ? 4 : 3) - (directPayment ? 1 : 0)}. Démarrer la mission`}
                 done={workflow.current_step === 'started'}
                 active={workflow.current_step === 'start'}
               />
             </View>
-            {workflow.deposit_required && workflow.deposit_deadline ? (
+            {!directPayment && workflow.deposit_required && workflow.deposit_deadline ? (
               <Text style={styles.meta}>
                 Caution avant le {new Date(workflow.deposit_deadline).toLocaleString('fr-FR')}
               </Text>

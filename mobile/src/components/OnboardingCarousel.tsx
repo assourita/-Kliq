@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PrimaryButton } from './buttons';
 import { MissionThumb } from './premium';
 import { BrandMark } from './BrandMark';
+import { useDirectPayment } from '../api/paymentMode';
 import { colors, gradients, radius, shadowSoft as shadow, spacing } from '../constants/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -29,6 +30,13 @@ interface OnboardingSlide {
   title: string;
   description: string;
 }
+
+const DIRECT_ESCROW_SLIDE: OnboardingSlide = {
+  id: 'escrow',
+  title: 'Payez directement',
+  description:
+    'Rien à payer à l’avance : le client paie le prestataire à la fin, en espèces ou par Mobile Money. Sans commission.',
+};
 
 const SLIDES: OnboardingSlide[] = [
   {
@@ -144,6 +152,7 @@ function IllustrateTrust() {
 }
 
 function IllustrateEscrow() {
+  const direct = useDirectPayment();
   return (
     <View style={styles.illuWrap}>
       <View style={[styles.escrowCard, shadow]}>
@@ -151,10 +160,10 @@ function IllustrateEscrow() {
         <Text style={styles.escrowMoney}>5 000 FCFA</Text>
         <View style={styles.escrowLine} />
         <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockCircle}>
-          <Ionicons name="lock-closed" size={24} color="#fff" />
+          <Ionicons name={direct ? 'hand-left' : 'lock-closed'} size={24} color="#fff" />
         </LinearGradient>
-        <Text style={styles.escrowLabel}>ESCROW BLOCKTASK</Text>
-        <Text style={styles.escrowHint}>Fonds bloqués jusqu’à validation</Text>
+        <Text style={styles.escrowLabel}>{direct ? 'PAIEMENT DIRECT' : 'ESCROW BLOCKTASK'}</Text>
+        <Text style={styles.escrowHint}>{direct ? 'Espèces ou Mobile Money, à la fin' : 'Fonds bloqués jusqu’à validation'}</Text>
         <View style={styles.escrowLine} />
         <View style={styles.escrowDone}>
           <Ionicons name="checkmark-circle" size={13} color="#15803D" />
@@ -163,7 +172,7 @@ function IllustrateEscrow() {
         <Text style={styles.escrowRole}>PRESTATAIRE</Text>
         <View style={styles.payReleased}>
           <Ionicons name="wallet" size={15} color={colors.primaryDark} />
-          <Text style={styles.payReleasedText}>Paiement libéré</Text>
+          <Text style={styles.payReleasedText}>{direct ? 'Payé par le client' : 'Paiement libéré'}</Text>
         </View>
       </View>
     </View>
@@ -225,6 +234,8 @@ export function OnboardingCarousel() {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [index, setIndex] = useState(0);
+  const direct = useDirectPayment();
+  const slides = direct ? SLIDES.map((sl) => (sl.id === 'escrow' ? DIRECT_ESCROW_SLIDE : sl)) : SLIDES;
   const isLast = index === SLIDES.length - 1;
 
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -271,7 +282,7 @@ export function OnboardingCarousel() {
       <FlatList
         ref={listRef}
         style={styles.list}
-        data={SLIDES}
+        data={slides}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         horizontal
@@ -285,7 +296,7 @@ export function OnboardingCarousel() {
 
       <View style={styles.footer}>
         <View style={styles.dots}>
-          {SLIDES.map((slide, i) => (
+          {slides.map((slide, i) => (
             <View key={slide.id} style={[styles.dot, i === index && styles.dotActive]} />
           ))}
         </View>

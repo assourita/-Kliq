@@ -1147,6 +1147,7 @@ class MissionViewSet(viewsets.ModelViewSet):
         from apps.proofs.models import MissionProof, ProofChecklist
         from apps.notifications.services import notify_mission_event
         from .services import schedule_auto_validation, DEFAULT_AUTO_VALIDATION_HOURS
+        from apps.common.africa_config import is_direct_payment
 
         proof_count = MissionProof.objects.filter(mission=mission).count()
         if proof_count == 0 and not request.data.get('force'):
@@ -1189,7 +1190,8 @@ class MissionViewSet(viewsets.ModelViewSet):
             (
                 f'Le prestataire a soumis les preuves pour « {mission.title} ». '
                 f'Validez sous {mission.auto_validation_delay or DEFAULT_AUTO_VALIDATION_HOURS}h '
-                f'sinon le paiement sera libéré automatiquement.'
+                + ('sinon la mission sera validée automatiquement.' if is_direct_payment()
+                   else 'sinon le paiement sera libéré automatiquement.')
             ),
         )
         

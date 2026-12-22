@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../src/api/paymentMode';
 import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { getStats } from '../src/api/missions';
@@ -20,6 +21,7 @@ import { formatXOF } from '../src/constants/africa';
 import type { MissionStats, Payment } from '../src/types';
 
 export default function EarningsScreen() {
+  const directPayment = useDirectPayment();
   const [stats, setStats] = useState<MissionStats | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [walletTxs, setWalletTxs] = useState<WalletTransaction[]>([]);
@@ -79,8 +81,10 @@ export default function EarningsScreen() {
           />
 
           <InfoBanner
-            icon="lock-closed"
-            text="Le montant d'une mission en cours reste bloqué en escrow et vous est versé dès que le client valide votre travail."
+            icon={directPayment ? 'hand-left-outline' : 'lock-closed'}
+            text={directPayment
+              ? 'Le client vous paie directement à la fin de la mission. Confirmez « Paiement reçu » sur la fiche de la mission.'
+              : "Le montant d'une mission en cours reste bloqué en escrow et vous est versé dès que le client valide votre travail."}
           />
 
           <SectionHeader title="Paiements reçus" />

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -58,7 +59,7 @@ interface TodoItem {
 
       <div class="bt-dash__main">
         <!-- Où est mon argent -->
-        <section class="bt-hero funds" aria-labelledby="funds-title">
+        <section class="bt-hero funds" aria-labelledby="funds-title" *ngIf="!paymentDirect">
           <div class="bt-hero__top">
             <div class="bt-hero__icon"><mat-icon>lock</mat-icon></div>
             <div>
@@ -142,7 +143,7 @@ interface TodoItem {
                       <span *ngIf="m.provider">
                         <mat-icon>person_outline</mat-icon>{{ m.provider.first_name }} {{ m.provider.last_name }}
                       </span>
-                      <span class="escrow" [attr.data-tone]="stage(m).tone">
+                      <span class="escrow" [attr.data-tone]="stage(m).tone" *ngIf="!paymentDirect">
                         <mat-icon>{{ stage(m).icon }}</mat-icon>{{ stage(m).label }}
                       </span>
                     </div>
@@ -158,7 +159,8 @@ interface TodoItem {
                 <div class="bt-empty">
                   <div class="bt-empty__icon"><mat-icon>inventory_2</mat-icon></div>
                   <strong>{{ filter === 'all' ? 'Aucune mission pour le moment' : 'Aucune mission dans ce filtre' }}</strong>
-                  <p>Décrivez votre besoin en quelques minutes. Le paiement reste bloqué jusqu'à votre validation.</p>
+                  <p>Décrivez votre besoin en quelques minutes.
+                    {{ paymentDirect ? 'Vous paierez le prestataire directement, une fois le travail fait.' : 'Le paiement reste bloqué jusqu’à votre validation.' }}</p>
                   <a *ngIf="filter === 'all'" class="bt-btn bt-btn--primary" routerLink="/client/missions/create" style="margin-top: 8px">
                     <mat-icon>add</mat-icon> Publier une mission
                   </a>
@@ -171,7 +173,28 @@ interface TodoItem {
 
       <aside class="bt-dash__side">
         <!-- Fonctionnement de l'escrow -->
-        <div class="bt-panel">
+        <div class="bt-panel" *ngIf="paymentDirect">
+          <h3 class="bt-panel__title">Comment ça marche</h3>
+          <ol class="bt-timeline steps">
+            <li>
+              <span class="bt-timeline__dot">1</span>
+              <div><strong>Vous publiez gratuitement</strong><small>Rien à payer à l'avance</small></div>
+            </li>
+            <li>
+              <span class="bt-timeline__dot">2</span>
+              <div><strong>Vous choisissez un prestataire</strong><small>Identité vérifiée, avis, badge « Vérifié »</small></div>
+            </li>
+            <li>
+              <span class="bt-timeline__dot">3</span>
+              <div><strong>Mission réalisée et prouvée</strong><small>Suivi GPS, photos et preuves</small></div>
+            </li>
+            <li>
+              <span class="bt-timeline__dot">4</span>
+              <div><strong>Vous le payez directement</strong><small>Espèces ou Mobile Money, puis « J'ai payé »</small></div>
+            </li>
+          </ol>
+        </div>
+        <div class="bt-panel" *ngIf="!paymentDirect">
           <h3 class="bt-panel__title">Comment votre argent est protégé</h3>
           <ol class="bt-timeline steps">
             <li>
@@ -257,6 +280,9 @@ interface TodoItem {
   `],
 })
 export class ClientDashboardComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   currentUser$: Observable<User | null>;
   loading = true;
 

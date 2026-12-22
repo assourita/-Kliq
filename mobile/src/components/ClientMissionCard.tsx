@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../api/paymentMode';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,7 +36,22 @@ interface Escrow {
   bg: string;
 }
 
-function escrowState(m: Mission): Escrow {
+function directState(m: Mission): Escrow {
+  if (m.direct_payment_status === 'confirmed') {
+    return { icon: 'checkmark-circle', label: 'Paiement confirmé', fg: '#15803D', bg: '#F0FDF4' };
+  }
+  if (m.direct_payment_status === 'declared') {
+    return { icon: 'time-outline', label: 'Paiement déclaré', fg: '#4338CA', bg: colors.primarySoft };
+  }
+  if (['submitted', 'completed'].includes(m.status)) {
+    return { icon: 'cash-outline', label: 'À payer au prestataire', fg: '#C2410C', bg: '#FFF7ED' };
+  }
+  if (m.status === 'disputed') return { icon: 'alert-circle-outline', label: 'Litige en cours', fg: '#B91C1C', bg: '#FEF2F2' };
+  return { icon: 'hand-left-outline', label: 'Paiement direct à la fin', fg: colors.textMuted, bg: colors.surfaceAlt };
+}
+
+function escrowState(m: Mission, direct = false): Escrow {
+  if (direct) return directState(m);
   switch (m.status) {
     case 'draft':
     case 'pending':
@@ -129,7 +145,7 @@ export function ClientMissionCard({ mission }: { mission: Mission }) {
   const candidates = mission.pending_applications_count ?? mission.application_count ?? mission.applications_count ?? 0;
   const reached = stepReached(mission.status, mission.status_before_dispute);
   const stopped = ['cancelled', 'expired'].includes(mission.status);
-  const escrow = escrowState(mission);
+  const escrow = escrowState(mission, useDirectPayment());
   const next = nextStep(mission, candidates);
   const amount = Number(mission.final_price ?? mission.budget ?? 0);
   const deadline = shortDate(mission.deadline);

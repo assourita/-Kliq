@@ -167,13 +167,26 @@ class DisputeViewSet(viewsets.ModelViewSet):
 
         # Appliquer les mouvements de fonds selon la décision
         from apps.escrow.services import escrow_service
+        from apps.common.africa_config import is_direct_payment
         from decimal import Decimal
         mission = dispute.mission
         financial = {}
+        direct = is_direct_payment()
+        if direct:
+            # Paiement direct : la plateforme ne détient aucun fonds, la décision fixe
+            # seulement l'issue de la mission (les sanctions passent par les signalements).
+            dispute.client_refund_amount = 0
+            dispute.provider_payment_amount = 0
+            dispute.deposit_penalty = 0
+            dispute.save(update_fields=['client_refund_amount', 'provider_payment_amount', 'deposit_penalty'])
+            financial['direct_payment'] = True
         try:
             refund_amt = Decimal(str(dispute.client_refund_amount or 0))
             pay_amt = Decimal(str(dispute.provider_payment_amount or 0))
-            if refund_amt > 0:
+            if direct:
+                pay_amt = Decimal('0') if dispute.decision == 'client_wins' else Decimal('1')
+                refund_amt = Decimal('1') if dispute.decision == 'client_wins' else Decimal('0')
+            if refund_amt > 0 and not direct:
                 financial['client_refund'] = escrow_service.refund_client(
                     mission,
                     reason=f'Litige résolu — remboursement client ({dispute.decision})',
@@ -182,9 +195,9 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 if (financial['client_refund'] or {}).get('failed'):
                     from apps.missions.services import mark_refund_failed
                     mark_refund_failed(mission, financial['client_refund'].get('error', ''))
-            if pay_amt > 0:
+            if pay_amt > 0 and not direct:
                 financial['provider_payout'] = escrow_service.release_payment_to_provider(mission, amount=pay_amt)
-            if mission.deposit_paid and mission.provider_id:
+            if mission.deposit_paid and mission.provider_id and not direct:
                 penalty = Decimal(str(dispute.deposit_penalty or 0))
                 if penalty > 0:
                     financial['deposit_forfeited'] = True
@@ -200,7 +213,7 @@ class DisputeViewSet(viewsets.ModelViewSet):
                 if pay_amt > 0 and refund_amt <= 0:
                     mission.status = Mission.Status.COMPLETED
                     mission.completed_at = timezone.now()
-                    if mission.final_price is None:
+                    if mission.final_price is None and not direct:
                         mission.final_price = pay_amt
                 else:
                     mission.status = Mission.Status.CANCELLED

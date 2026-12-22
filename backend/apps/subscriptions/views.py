@@ -62,3 +62,35 @@ def sync_purchase(request, pk):
         return Response({'error': 'Achat introuvable'}, status=status.HTTP_404_NOT_FOUND)
     sync(purchase)
     return Response(PurchaseSerializer(purchase).data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def admin_summary(request):
+    """Admin : revenus de la plateforme (abonnements, mises en avant) et signalements à traiter."""
+    from django.db.models import Count, Sum
+    from django.utils import timezone
+
+    from apps.reports.models import Report
+
+    user = request.user
+    if not (user.is_staff or getattr(user, 'user_type', '') == 'admin'):
+        return Response({'error': 'Réservé aux administrateurs'}, status=status.HTTP_403_FORBIDDEN)
+
+    now = timezone.now()
+    month_start = timezone.localtime(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    paid = Purchase.objects.filter(status=Purchase.Status.PAID)
+    by_kind = {
+        row['kind']: {'count': row['n'], 'amount': float(row['total'] or 0)}
+        for row in paid.filter(paid_at__gte=month_start).values('kind').annotate(n=Count('id'), total=Sum('amount'))
+    }
+    return Response({
+        'revenue_month': float(paid.filter(paid_at__gte=month_start).aggregate(t=Sum('amount'))['t'] or 0),
+        'revenue_total': float(paid.aggregate(t=Sum('amount'))['t'] or 0),
+        'by_kind_month': by_kind,
+        'active_subscriptions': paid.filter(
+            kind__in=[Purchase.Kind.PROVIDER_PRO, Purchase.Kind.ENTERPRISE_PRO], starts_at__lte=now, ends_at__gt=now,
+        ).values('user').distinct().count(),
+        'purchases_pending': Purchase.objects.filter(status=Purchase.Status.PENDING).count(),
+        'reports_open': Report.objects.filter(status__in=[Report.Status.OPEN, Report.Status.UNDER_REVIEW]).count(),
+    })

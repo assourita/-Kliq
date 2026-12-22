@@ -1,3 +1,4 @@
+import { useDirectPayment } from '../src/api/paymentMode';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,11 +8,13 @@ import {
   LEGAL_STUB_NOTICE,
   PRIVACY_SUMMARY,
   SECURITY_TIPS,
+  securityTipsFor,
   SUPPORT_CONTACT,
 } from '../src/constants/helpContent';
 import { colors, radius, spacing } from '../src/constants/theme';
 
 export default function SecurityScreen() {
+  const directPayment = useDirectPayment();
   return (
     <AppLayout>
       <PageHeader
@@ -21,7 +24,7 @@ export default function SecurityScreen() {
 
       <SoftCard>
         <Text style={styles.sectionTitle}>Conseils de sécurité</Text>
-        {SECURITY_TIPS.map((tip) => (
+        {securityTipsFor(directPayment).map((tip) => (
           <View key={tip} style={styles.tipRow}>
             <Ionicons name="checkmark-circle" size={18} color={colors.primary} style={{ marginTop: 2 }} />
             <Text style={styles.tipText}>{tip}</Text>

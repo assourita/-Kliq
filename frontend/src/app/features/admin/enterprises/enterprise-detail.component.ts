@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CurrencyLabelPipe } from '../../../shared/pipes/currency-label.pipe';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -81,8 +82,8 @@ type TabKey =
           <div class="kv"><span>IFU</span><strong>{{ p.ifu || '—' }}</strong></div>
           <div class="kv"><span>Adresse</span><strong>{{ p.address || '—' }}</strong></div>
           <div class="kv"><span>Ville</span><strong>{{ p.city || '—' }}</strong></div>
-          <div class="kv"><span>Caution disponible</span><strong>{{ p.deposit_balance | number:'1.0-0' }} FCFA</strong></div>
-          <div class="kv"><span>Caution bloquée</span><strong>{{ p.deposit_locked | number:'1.0-0' }} FCFA</strong></div>
+          <div class="kv" *ngIf="!paymentDirect"><span>Caution disponible</span><strong>{{ p.deposit_balance | number:'1.0-0' }} FCFA</strong></div>
+          <div class="kv" *ngIf="!paymentDirect"><span>Caution bloquée</span><strong>{{ p.deposit_locked | number:'1.0-0' }} FCFA</strong></div>
           <div class="kv"><span>Dépenses totales</span><strong>{{ p.total_spent | number:'1.0-0' }} FCFA</strong></div>
           <div class="kv"><span>Créée le</span><strong>{{ p.created_at | date:'medium' }}</strong></div>
         </div>
@@ -318,6 +319,9 @@ type TabKey =
   `]
 })
 export class AdminEnterpriseDetailComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private apiUrl = environment.apiUrl;
   enterpriseId = '';
   loading = true;

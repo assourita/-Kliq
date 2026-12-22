@@ -1,4 +1,5 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -16,7 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 
       <div class="au-aside__content">
         <p class="au-aside__eyebrow">{{ eyebrow }}</p>
-        <h2>{{ title }}</h2>
+        <h2>{{ direct && title === defaultTitle ? directTitle : title }}</h2>
         <p class="au-aside__lead">{{ lead }}</p>
 
         <ul class="au-points">
@@ -29,7 +30,7 @@ import { MatIconModule } from '@angular/material/icon';
           </li>
         </ul>
 
-        <div class="au-mock" aria-hidden="true">
+        <div class="au-mock" aria-hidden="true" *ngIf="!direct">
           <div class="au-mock__head">
             <span>Mission · Livraison Hamdallaye</span>
             <em>Fonds bloqués</em>
@@ -47,14 +48,35 @@ import { MatIconModule } from '@angular/material/icon';
   `,
   styles: [`:host { display: contents; }`],
 })
-export class AuthAsideComponent {
-  @Input() title = 'Le paiement reste bloqué jusqu’à votre validation.';
+export class AuthAsideComponent implements OnInit {
+  readonly defaultTitle = 'Le paiement reste bloqué jusqu’à votre validation.';
+  readonly directTitle = 'Des prestataires vérifiés, payés directement.';
+  @Input() title = this.defaultTitle;
+  direct = false;
+
+  constructor(private market: MarketService) {}
+
+  ngOnInit(): void {
+    this.market.isDirectPayment().subscribe((d) => (this.direct = d));
+  }
   @Input() lead =
     'BlockTask met en relation clients, prestataires et entreprises au Mali, avec un cadre de confiance à chaque étape de la mission.';
   @Input() eyebrow = 'Plateforme de missions';
   @Input() image = 'assets/images/landing/hero-mission.jpg';
 
-  readonly points = [
+  get points() {
+    if (!this.direct) return this.escrowPoints;
+    return [
+      {
+        icon: 'handshake',
+        title: 'Paiement direct, sans commission',
+        text: 'Le client paie le prestataire à la fin, en espèces ou Mobile Money.',
+      },
+      ...this.escrowPoints.slice(1),
+    ];
+  }
+
+  private readonly escrowPoints = [
     {
       icon: 'lock',
       title: 'Paiement protégé par escrow',

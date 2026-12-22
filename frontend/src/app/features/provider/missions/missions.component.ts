@@ -1,5 +1,6 @@
 import { MissionThumbComponent } from '../../../shared/components/premium/premium.components';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
@@ -58,7 +59,7 @@ interface Mission {
         <div>
           <span class="bt-eyebrow">Travail</span>
           <h1>Mes missions</h1>
-          <p>Les missions pour lesquelles vous avez été retenu, de la caution jusqu'au paiement.</p>
+          <p>Les missions pour lesquelles vous avez été retenu, {{ paymentDirect ? 'de l’acceptation jusqu’au paiement par le client' : 'de la caution jusqu’au paiement' }}.</p>
         </div>
         <div class="bt-page-head__actions">
           <a class="bt-btn" routerLink="/provider/missions/solicitations"><mat-icon>mail</mat-icon> Sollicitations</a>
@@ -102,7 +103,7 @@ interface Mission {
         <div class="pm-empty" *ngIf="activeMissions.length === 0">
           <span class="pm-empty__icon"><mat-icon>work_outline</mat-icon></span>
           <strong>Aucune mission en cours</strong>
-          <p>Les missions financées par les clients vous attendent : le paiement est déjà bloqué en escrow.</p>
+          <p>{{ paymentDirect ? 'Des missions publiées par les clients vous attendent : ils vous paient directement une fois le travail fait.' : 'Les missions financées par les clients vous attendent : le paiement est déjà bloqué en escrow.' }}</p>
           <a class="bt-btn bt-btn--primary" routerLink="/provider/missions/available"><mat-icon>search</mat-icon> Trouver des missions</a>
         </div>
 
@@ -379,6 +380,9 @@ interface Mission {
   `]
 })
 export class ProviderMissionsComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => (this.paymentDirect = d));
   private apiUrl = environment.apiUrl;
 
   activeMissions: Mission[] = [];

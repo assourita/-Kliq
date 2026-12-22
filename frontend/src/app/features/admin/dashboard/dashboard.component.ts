@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MarketService } from '../../../core/services/market.service';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,6 +8,16 @@ import { Observable } from 'rxjs';
 import { AuthService, User } from '../../../core/services/auth.service';
 import { AdminService, AdminStats, AdminActivity, AdminFinances, MarketplaceStats } from '../../../core/services/admin.service';
 import { formatXOF } from '../../../core/constants/africa.constants';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../environments/environment';
+
+interface DirectRevenue {
+  revenue_month: number;
+  revenue_total: number;
+  active_subscriptions: number;
+  purchases_pending: number;
+  reports_open: number;
+}
 import { DonutChartComponent, DonutSlice } from '../../../shared/components/premium/premium.components';
 
 interface QueueItem {
@@ -66,7 +77,7 @@ interface QueueItem {
         <a class="bt-kpi" routerLink="/admin/disputes">
           <div class="bt-kpi__label"><mat-icon>gavel</mat-icon> Litiges ouverts</div>
           <div class="bt-kpi__value">{{ stats.pending_disputes }}</div>
-          <div class="bt-kpi__hint">Paiements suspendus</div>
+          <div class="bt-kpi__hint">{{ paymentDirect ? 'Dossiers à examiner' : 'Paiements suspendus' }}</div>
         </a>
       </div>
       <ng-template #kpiSkeleton>
@@ -75,6 +86,22 @@ interface QueueItem {
 
       <div class="grid">
         <!-- Fonds sous gestion -->
+        <section class="bt-panel funds" *ngIf="paymentDirect && revenue" aria-labelledby="revenue-title">
+          <div class="funds__head">
+            <div>
+              <span class="funds__label" id="revenue-title">Revenus du mois (abonnements et mises en avant)</span>
+              <div class="funds__total">{{ xof(revenue.revenue_month) }}</div>
+            </div>
+            <a class="bt-btn bt-btn--sm" routerLink="/admin/reports">Signalements <mat-icon>chevron_right</mat-icon></a>
+          </div>
+          <dl class="funds__rows">
+            <div><dt>Revenus depuis le lancement</dt><dd>{{ xof(revenue.revenue_total) }}</dd></div>
+            <div><dt>Abonnés actifs</dt><dd>{{ revenue.active_subscriptions }}</dd></div>
+            <div><dt>Paiements en attente</dt><dd>{{ revenue.purchases_pending }}</dd></div>
+            <div><dt>Signalements à traiter</dt><dd>{{ revenue.reports_open }}</dd></div>
+          </dl>
+        </section>
+        <ng-container *ngIf="!paymentDirect">
         <section class="bt-panel funds" *ngIf="finances; else financesEmpty" aria-labelledby="funds-title">
           <div class="funds__head">
             <div>
@@ -111,6 +138,7 @@ interface QueueItem {
         </div>
           </div>
         </section>
+        </ng-container>
         <ng-template #financesEmpty>
           <section class="bt-panel">
             <div class="bt-empty">
@@ -158,7 +186,7 @@ interface QueueItem {
             <div class="bt-kpi__value">{{ marketplace.negotiations_open }}</div>
             <div class="bt-kpi__hint">{{ marketplace.agreements_total }} accords formalisés</div>
           </div>
-          <div class="bt-kpi">
+          <div class="bt-kpi" *ngIf="!paymentDirect">
             <div class="bt-kpi__label"><mat-icon>shield</mat-icon> Cautions</div>
             <div class="bt-kpi__value">{{ marketplace.guarantees_held }}</div>
             <div class="bt-kpi__hint">{{ marketplace.guarantees_contested }} contestée(s)</div>
@@ -275,6 +303,12 @@ interface QueueItem {
   `],
 })
 export class AdminDashboardComponent implements OnInit {
+  /** Paiement direct (PAYMENT_MODE=direct) : ni escrow ni caution. */
+  paymentDirect = false;
+  private paymentModeSub = inject(MarketService).isDirectPayment().subscribe((d) => {
+    this.paymentDirect = d;
+    if (this.stats) this.buildQueue();
+  });
   currentUser$: Observable<User | null>;
   loading = true;
   searchQuery = '';
@@ -323,6 +357,10 @@ export class AdminDashboardComponent implements OnInit {
       },
       error: () => { this.finances = null; },
     });
+    this.http.get<DirectRevenue>(`${environment.apiUrl}/subscriptions/admin-summary/`).subscribe({
+      next: (r) => { this.revenue = r; this.buildQueue(); },
+      error: () => { this.revenue = null; },
+    });
     this.adminService.getMarketplaceStats().subscribe({
       next: (m) => { this.marketplace = m; },
       error: () => { this.marketplace = null; },
@@ -351,8 +389,19 @@ export class AdminDashboardComponent implements OnInit {
     ];
   }
 
+  revenue: DirectRevenue | null = null;
+  private http = inject(HttpClient);
+
   private buildQueue(): void {
     const f = this.finances;
+    if (this.paymentDirect) {
+      this.queue = [
+        { label: 'Signalements à traiter', hint: 'Avertir, suspendre ou classer', count: this.revenue?.reports_open ?? 0, icon: 'flag', tone: 'danger', link: '/admin/reports' },
+        { label: 'Litiges à arbitrer', hint: 'Dossiers en attente de décision', count: this.stats.pending_disputes, icon: 'gavel', tone: 'warning', link: '/admin/disputes' },
+        { label: 'Vérifications KYC', hint: 'Pièces d\'identité à contrôler', count: this.stats.pending_kyc, icon: 'verified_user', tone: 'warning', link: '/admin/kyc' },
+      ];
+      return;
+    }
     this.queue = [
       { label: 'Litiges à arbitrer', hint: 'Fonds gelés en attente de décision', count: this.stats.pending_disputes, icon: 'gavel', tone: 'danger', link: '/admin/disputes' },
       { label: 'Vérifications KYC', hint: 'Pièces d\'identité à contrôler', count: this.stats.pending_kyc, icon: 'verified_user', tone: 'warning', link: '/admin/kyc' },
