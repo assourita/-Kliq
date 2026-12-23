@@ -1,8 +1,8 @@
 # Render Blueprint — BlockTask
-# dashboard.render.com → New → Blueprint → dépôt assourita/blocktask3.0
+# dashboard.render.com → New → Blueprint → dépôt assourita/-Kliq
 #
-# Après la création, renseigner dans le service blocktask-backend :
-#   - FRONTEND_URL                (URL du site web, ex. https://blocktask-frontend.onrender.com)
+# Après la création, renseigner dans le service kliq-backend :
+#   - FRONTEND_URL                (URL du site web, ex. https://kliq-frontend.onrender.com)
 #   - RESEND_API_KEY              (envoi des e-mails ; le SMTP Gmail est bloqué sur Render)
 #   - GOOGLE_CLIENT_ID            (si connexion Google)
 #   - ETHEREUM_RPC_URL, *_CONTRACT_ADDRESS, BLOCKCHAIN_RELAYER_*  (optionnel, Sepolia)
@@ -15,7 +15,7 @@
 services:
   # ── Redis / Key Value (temps réel + Celery) ────────────────────
   - type: keyvalue
-    name: blocktask-redis
+    name: kliq-redis
     plan: free
     region: frankfurt
     maxmemoryPolicy: allkeys-lru
@@ -23,9 +23,9 @@ services:
 
   # ── Backend Django (HTTP + WebSocket via Daphne) ───────────────
   - type: web
-    name: blocktask-backend
+    name: kliq-backend
     runtime: docker
-    repo: https://github.com/assourita/blocktask3.0
+    repo: https://github.com/assourita/-Kliq
     branch: main
     region: frankfurt
     plan: free
@@ -39,21 +39,21 @@ services:
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
-          name: blocktask-db
+          name: kliq-db
           property: connectionString
       - key: REDIS_URL
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: CELERY_BROKER_URL
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: CELERY_RESULT_BACKEND
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: USE_REDIS_CHANNELS
@@ -61,7 +61,7 @@ services:
       - key: USE_REDIS_CACHE
         value: "true"
       - key: CORS_ALLOWED_ORIGIN_REGEXES
-        value: "^https://blocktask-frontend(-[a-z0-9]+)?\\.onrender\\.com$"
+        value: "^https://kliq-frontend(-[a-z0-9]+)?\\.onrender\\.com$"
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: FRONTEND_URL
@@ -121,9 +121,9 @@ services:
 
   # ── Celery worker (expiration missions / offres, tâches async) ─
   - type: worker
-    name: blocktask-celery-worker
+    name: kliq-celery-worker
     runtime: docker
-    repo: https://github.com/assourita/blocktask3.0
+    repo: https://github.com/assourita/-Kliq
     branch: main
     region: frankfurt
     plan: free
@@ -133,26 +133,26 @@ services:
     envVars:
       - key: DEBUG
         value: "false"
-      # Copier la même valeur que blocktask-backend (dashboard Render)
+      # Copier la même valeur que kliq-backend (dashboard Render)
       - key: DJANGO_SECRET_KEY
         sync: false
       - key: DATABASE_URL
         fromDatabase:
-          name: blocktask-db
+          name: kliq-db
           property: connectionString
       - key: REDIS_URL
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: CELERY_BROKER_URL
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: CELERY_RESULT_BACKEND
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: MOBILE_MONEY_SANDBOX
@@ -196,9 +196,9 @@ services:
 
   # ── Celery beat (planificateur) ────────────────────────────────
   - type: worker
-    name: blocktask-celery-beat
+    name: kliq-celery-beat
     runtime: docker
-    repo: https://github.com/assourita/blocktask3.0
+    repo: https://github.com/assourita/-Kliq
     branch: main
     region: frankfurt
     plan: free
@@ -208,34 +208,34 @@ services:
     envVars:
       - key: DEBUG
         value: "false"
-      # Copier la même valeur que blocktask-backend (dashboard Render)
+      # Copier la même valeur que kliq-backend (dashboard Render)
       - key: DJANGO_SECRET_KEY
         sync: false
       - key: DATABASE_URL
         fromDatabase:
-          name: blocktask-db
+          name: kliq-db
           property: connectionString
       - key: REDIS_URL
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: CELERY_BROKER_URL
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
       - key: CELERY_RESULT_BACKEND
         fromService:
-          name: blocktask-redis
+          name: kliq-redis
           type: keyvalue
           property: connectionString
 
   # ── Site web Angular (site statique) ───────────────────────────
   - type: web
-    name: blocktask-frontend
+    name: kliq-frontend
     runtime: static
-    repo: https://github.com/assourita/blocktask3.0
+    repo: https://github.com/assourita/-Kliq
     branch: main
     rootDir: frontend
     buildCommand: >-
@@ -260,9 +260,9 @@ services:
         value: "20"
 
 databases:
-  - name: blocktask-db
-    databaseName: blocktask
-    user: blocktask
+  - name: kliq-db
+    databaseName: kliq
+    user: kliq
     plan: free
     region: frankfurt
     postgresMajorVersion: "17"

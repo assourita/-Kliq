@@ -1,15 +1,15 @@
 {
   "expo": {
     "name": "Kliq",
-    "slug": "blocktask-mobile",
+    "slug": "kliq-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "blocktask",
+    "scheme": "kliq",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.blocktask.mobile",
+      "bundleIdentifier": "com.kliq.mobile",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Kliq utilise votre position pour afficher les missions à proximité.",
         "NSCameraUsageDescription": "Kliq utilise la caméra pour les preuves de mission.",
@@ -17,7 +17,7 @@
       }
     },
     "android": {
-      "package": "com.blocktask.mobile",
+      "package": "com.kliq.mobile",
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "backgroundColor": "#0B1B3F",
@@ -73,10 +73,7 @@
       "@react-native-community/datetimepicker"
     ],
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "6d25d298-f591-4ede-bd30-ac09a6a3947c"
-      }
+      "router": {}
     }
   }
 }
