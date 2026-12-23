@@ -63,7 +63,7 @@ export class LogoPreviewDialogComponent {
     @Inject(MAT_DIALOG_DATA) data: LogoPreviewDialogData,
     private dialogRef: MatDialogRef<LogoPreviewDialogComponent>,
   ) {
-    this.src = data?.src || 'assets/images/logo-blocktask-header-blue.png';
+    this.src = data?.src || 'assets/images/logo-kliq.png';
     this.title = data?.title || 'Kliq';
   }
 

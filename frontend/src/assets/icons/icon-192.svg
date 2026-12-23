@@ -1,4 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-  <rect width="192" height="192" rx="40" fill="#3CB371"/>
-  <text x="96" y="118" text-anchor="middle" font-size="88" fill="#ffffff">Ó</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="192" height="192">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D3466"/>
+      <stop offset="100%" stop-color="#0B1B3F"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#g)"/>
+  <rect x="8.5" y="7" width="5" height="18" rx="1.4" fill="#FFFFFF"/>
+  <path d="M14.6 15.4L20.4 7h4.6l-6.4 9.2z" fill="#B7CCFF"/>
+  <path d="M14.6 16.6l4-0.8L25.2 25h-4.8z" fill="#2F6BFF"/>
 </svg>

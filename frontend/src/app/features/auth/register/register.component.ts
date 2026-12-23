@@ -251,7 +251,7 @@ export class RegisterComponent implements OnInit {
 
   openLogoPreview(): void {
     this.dialog.open(LogoPreviewDialogComponent, {
-      data: { src: 'assets/images/logo-blocktask-header-blue.png', title: 'Kliq' },
+      data: { src: 'assets/images/logo-kliq.png', title: 'Kliq' },
       maxWidth: '95vw',
       autoFocus: false,
       panelClass: 'logo-preview-dialog',
