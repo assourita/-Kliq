@@ -29,6 +29,7 @@ export interface ChatConversation {
   is_closed?: boolean;
   unread_count: number;
   updated_at: string;
+  last_message?: ChatMessage | null;
 }
 
 function unwrapList<T>(data: T[] | { results: T[] }): T[] {
@@ -59,4 +60,10 @@ export async function sendMessage(conversationId: string, content: string): Prom
 
 export async function markConversationRead(conversationId: string): Promise<void> {
   await apiRequest(`/chat/conversations/${conversationId}/mark-read/`, { method: 'POST' });
+}
+
+/** Toutes les conversations de l'utilisateur, les plus récentes d'abord. */
+export async function listConversations(): Promise<ChatConversation[]> {
+  const data = await apiRequest<ChatConversation[] | { results: ChatConversation[] }>('/chat/conversations/');
+  return unwrapList(data);
 }

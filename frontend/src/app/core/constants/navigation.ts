@@ -64,6 +64,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
           { path: '/client/payments', label: 'Paiements & escrow', icon: 'account_balance_wallet', keywords: 'remboursement transaction', escrowOnly: true },
           { path: '/client/disputes', label: 'Litiges', icon: 'gavel' },
           { path: '/client/reports', label: 'Signalements', icon: 'flag', keywords: 'signaler sanction' },
+          { path: '/client/prices', label: 'Tarifs indicatifs', icon: 'sell', keywords: 'prix combien coût', directOnly: true },
         ],
       },
       {
@@ -107,6 +108,7 @@ export const SPACES: Record<SpaceRole, SpaceConfig> = {
           { path: '/provider/disputes', label: 'Litiges', icon: 'gavel' },
           { path: '/provider/reports', label: 'Signalements', icon: 'flag', keywords: 'signaler impayé sanction' },
           { path: '/provider/subscription', label: 'Abonnement Pro', icon: 'star', keywords: 'quota mise en avant boost', directOnly: true },
+          { path: '/provider/prices', label: 'Tarifs indicatifs', icon: 'sell', keywords: 'prix combien coût', directOnly: true },
         ],
       },
       {

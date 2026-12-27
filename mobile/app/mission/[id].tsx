@@ -649,6 +649,11 @@ export default function MissionDetailScreen() {
             }
             onConfirm={() => runAction('Paiement confirmé. Merci !', () => confirmDirectPaymentReceived(mission.id))}
             onReport={openReport}
+            onReceipt={
+              payContext && mission.direct_payment_status && mission.direct_payment_status !== 'none'
+                ? () => router.push(`/receipt/${mission.id}` as never)
+                : null
+            }
           />
         ) : undefined
       }

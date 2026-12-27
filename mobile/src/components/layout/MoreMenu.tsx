@@ -41,6 +41,7 @@ const SHORT: Record<string, string> = {
   'Escrow & transactions': 'Escrow',
   'Vérifications KYC': 'KYC',
   'Base de données': 'Données',
+  'Tarifs indicatifs': 'Tarifs',
 };
 
 /**

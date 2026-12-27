@@ -671,7 +671,7 @@ export class AdminUsersComponent implements OnInit, AfterViewInit {
     return [
       {
         id: '1',
-        email: 'admin@blocktask.ci',
+        email: 'admin@kliq.app',
         username: 'admin',
         first_name: 'Admin',
         last_name: 'System',

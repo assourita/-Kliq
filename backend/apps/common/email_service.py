@@ -20,7 +20,7 @@ def send_platform_email(
     if not to:
         return False
 
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@blocktask.ml')
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@kliq.app')
 
     resend_key = getattr(settings, 'RESEND_API_KEY', '')
     if resend_key:

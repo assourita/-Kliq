@@ -49,7 +49,7 @@ Write-Host ""
 Write-Host "[5/5] Création du superutilisateur..." -ForegroundColor Yellow
 Write-Host "(Répondez aux questions ou appuyez sur Entrée pour les valeurs par défaut)" -ForegroundColor Gray
 $env:DJANGO_SUPERUSER_USERNAME = "admin"
-$env:DJANGO_SUPERUSER_EMAIL = "admin@blocktask.ci"
+$env:DJANGO_SUPERUSER_EMAIL = "admin@kliq.app"
 $env:DJANGO_SUPERUSER_PASSWORD = "admin123"
 python manage.py createsuperuser --noinput 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) {

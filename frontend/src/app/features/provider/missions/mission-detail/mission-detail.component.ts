@@ -576,6 +576,11 @@ import { MissionMediaComponent } from '../../../../shared/components/mission-med
                     </ng-container>
                   </ng-container>
                 </ng-container>
+                <a mat-stroked-button class="full-width"
+                  *ngIf="directPayment && (mission.direct_payment_status === 'declared' || mission.direct_payment_status === 'confirmed')"
+                  [routerLink]="['/provider/receipt', mission.id]">
+                  <mat-icon>receipt_long</mat-icon> Voir le reçu
+                </a>
               </mat-card-content>
             </mat-card>
 

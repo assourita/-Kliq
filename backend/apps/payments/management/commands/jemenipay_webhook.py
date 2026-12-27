@@ -1,7 +1,7 @@
 """
 Enregistre l'URL du webhook Kliq chez Jemenipay et affiche le secret (montré une seule fois).
 
-    python manage.py jemenipay_webhook https://blocktask-backend-8v8r.onrender.com/api/payments/webhooks/jemenipay/
+    python manage.py jemenipay_webhook https://kliq-backend.onrender.com/api/payments/webhooks/jemenipay/
 
 Copiez ensuite le secret dans la variable JEMENIPAY_WEBHOOK_SECRET du service backend.
 """

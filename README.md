@@ -65,6 +65,11 @@ Scannez le QR code avec **Expo Go**. Le téléphone doit être sur le même Wi-F
 
 ---
 
+## Données de démonstration
+
+`python manage.py seed_kliq_demo` (dans `backend/`) crée un administrateur, 3 clients, 5 prestataires
+vérifiés et 22 missions. Liste des comptes et origine du mot de passe : [docs/DEMO.md](docs/DEMO.md).
+
 ## Configuration utile
 
 | Variable | Rôle | Défaut |

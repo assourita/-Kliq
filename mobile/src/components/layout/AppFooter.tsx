@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
-import { getUnreadCount } from '../../api/notifications';
+import { listConversations } from '../../api/chat';
 import { colors, gradients } from '../../constants/theme';
 import type { IconName } from '../../navigation/navConfig';
 
@@ -31,6 +31,7 @@ const DETAIL_PATTERNS: RegExp[] = [
   /^\/solicitations\/.+/,
   /^\/payroll\/.+/,
   /^\/my-enterprise\//,
+  /^\/receipt/,
   /^\/kyc/,
   /^\/verify-phone/,
   /^\/profile-completion/,
@@ -78,13 +79,13 @@ const MISSIONS: TabDef = {
   href: '/(tabs)/missions',
   match: ['/missions'],
 };
-const ALERTS: TabDef = {
-  key: 'alerts',
-  label: 'Alertes',
-  icon: 'notifications-outline',
-  iconActive: 'notifications',
-  href: '/(tabs)/notifications',
-  match: ['/notifications'],
+const MESSAGES: TabDef = {
+  key: 'messages',
+  label: 'Messages',
+  icon: 'chatbubbles-outline',
+  iconActive: 'chatbubbles',
+  href: '/(tabs)/messages',
+  match: ['/messages'],
   badge: true,
 };
 const PROFILE: TabDef = {
@@ -105,7 +106,7 @@ const CREATE: TabDef = {
 };
 
 export const FOOTER_TABS: Record<string, TabDef[]> = {
-  client: [HOME, MISSIONS, CREATE, ALERTS, PROFILE],
+  client: [HOME, MISSIONS, CREATE, MESSAGES, PROFILE],
   provider: [
     HOME,
     MISSIONS,
@@ -118,7 +119,7 @@ export const FOOTER_TABS: Record<string, TabDef[]> = {
       match: ['/available'],
       center: true,
     },
-    ALERTS,
+    MESSAGES,
     PROFILE,
   ],
   enterprise: [
@@ -154,8 +155,8 @@ export function AppFooter() {
   useEffect(() => {
     if (hidden || !user?.id) return;
     let active = true;
-    getUnreadCount()
-      .then((c) => active && setUnread(c))
+    listConversations()
+      .then((list) => active && setUnread(list.reduce((s, c) => s + (c.unread_count || 0), 0)))
       .catch(() => {});
     return () => {
       active = false;

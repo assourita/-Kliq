@@ -14,17 +14,19 @@ interface Props {
   onDeclare?: (method: DirectPaymentMethod) => void;
   onConfirm?: () => void;
   onReport?: (() => void) | null;
+  /** Ouvre le reçu quand un paiement a été déclaré. */
+  onReceipt?: (() => void) | null;
 }
 
 /**
  * Barre d'action collée en bas de la page de détail.
  * Elle remplace la barre d'onglets sur cette page.
  */
-export function MissionActionBar({ primary, status, loading, onDeclare, onConfirm, onReport }: Props) {
+export function MissionActionBar({ primary, status, loading, onDeclare, onConfirm, onReport, onReceipt }: Props) {
   const insets = useSafeAreaInsets();
   const [choosing, setChoosing] = useState(false);
 
-  if (!primary && !status && !onReport) return null;
+  if (!primary && !status && !onReport && !onReceipt) return null;
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
@@ -76,15 +78,29 @@ export function MissionActionBar({ primary, status, loading, onDeclare, onConfir
               <Text style={styles.statusText}>{status}</Text>
             </View>
           ) : null}
-          {onReport ? (
-            <Pressable
-              style={({ pressed }) => [styles.report, pressed && styles.pressed]}
-              onPress={onReport}
-              accessibilityRole="button"
-            >
-              <Ionicons name="flag-outline" size={16} color="#B42318" />
-              <Text style={styles.reportText}>Signaler</Text>
-            </Pressable>
+          {onReport || onReceipt ? (
+            <View style={styles.secondaryRow}>
+              {onReceipt ? (
+                <Pressable
+                  style={({ pressed }) => [styles.receipt, pressed && styles.pressed]}
+                  onPress={onReceipt}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="receipt-outline" size={16} color={colors.text} />
+                  <Text style={styles.receiptText}>Voir le reçu</Text>
+                </Pressable>
+              ) : null}
+              {onReport ? (
+                <Pressable
+                  style={({ pressed }) => [styles.report, pressed && styles.pressed]}
+                  onPress={onReport}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="flag-outline" size={16} color="#B42318" />
+                  <Text style={styles.reportText}>Signaler</Text>
+                </Pressable>
+              ) : null}
+            </View>
           ) : null}
         </>
       )}
@@ -128,7 +144,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   statusText: { color: '#15803D', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  secondaryRow: { flexDirection: 'row', gap: 10 },
+  receipt: {
+    flex: 1,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: '#F4F6FB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  receiptText: { color: colors.text, fontSize: 14, fontWeight: '700' },
   report: {
+    flex: 1,
     height: 46,
     borderRadius: 14,
     backgroundColor: '#FDECEC',

@@ -512,6 +512,10 @@ import { SubscriptionsService } from '../../../../core/services/subscriptions.se
                     <p *ngSwitchCase="'declared'"><mat-icon>hourglass_top</mat-icon> Paiement déclaré. En attente de la confirmation du prestataire.</p>
                     <p *ngSwitchCase="'confirmed'"><mat-icon>verified</mat-icon> Paiement confirmé par le prestataire.</p>
                   </ng-container>
+                  <a mat-stroked-button class="full-width" *ngIf="mission.direct_payment_status === 'declared' || mission.direct_payment_status === 'confirmed'"
+                    [routerLink]="['/client/receipt', mission.id]">
+                    <mat-icon>receipt_long</mat-icon> Voir le reçu
+                  </a>
                 </mat-card>
 
                 <mat-card class="payment-inline" *ngIf="!directPayment && mission.status === 'pending' && mission.payment_id">

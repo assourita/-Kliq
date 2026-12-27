@@ -26,6 +26,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="missions" />
       <Tabs.Screen name="available" />
       <Tabs.Screen name="notifications" />
+      <Tabs.Screen name="messages" />
       <Tabs.Screen name="profile" />
     </Tabs>
   );

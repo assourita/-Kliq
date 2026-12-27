@@ -6,6 +6,7 @@ from .views import (
     MissionBookmarkViewSet
 )
 from .employee_views import employee_mission_detail, claim_mission_timeout
+from .kliq_views import price_guide, receipt
 from .client_timeout_views import client_expired_mission_detail, cancel_expired_mission, renegotiate_mission
 
 router = DefaultRouter()
@@ -16,6 +17,8 @@ router.register(r'solicitations', MissionSolicitationViewSet, basename='solicita
 router.register(r'bookmarks', MissionBookmarkViewSet, basename='bookmark')
 
 urlpatterns = [
+    path('price-guide/', price_guide, name='mission-price-guide'),
+    path('<pk>/receipt/', receipt, name='mission-receipt'),
     path('admin_list/', MissionViewSet.as_view({'get': 'admin_list'}), name='mission-admin-list'),
     path('<pk>/admin_cancel/', MissionViewSet.as_view({'post': 'admin_cancel'}), name='mission-admin-cancel'),
     # Endpoints employé pour gestion des échéances

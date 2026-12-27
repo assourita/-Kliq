@@ -116,6 +116,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/my-reports.component').then(m => m.MyReportsComponent)
       },
       {
+        path: 'prices',
+        loadComponent: () => import('./features/kliq/price-guide.component').then(m => m.PriceGuideComponent)
+      },
+      {
+        path: 'receipt/:id',
+        loadComponent: () => import('./features/kliq/receipt.component').then(m => m.ReceiptComponent)
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./features/client/profile/profile.component').then(m => m.ClientProfileComponent)
       },
@@ -214,6 +222,14 @@ export const routes: Routes = [
       {
         path: 'reports',
         loadComponent: () => import('./features/reports/my-reports.component').then(m => m.MyReportsComponent)
+      },
+      {
+        path: 'prices',
+        loadComponent: () => import('./features/kliq/price-guide.component').then(m => m.PriceGuideComponent)
+      },
+      {
+        path: 'receipt/:id',
+        loadComponent: () => import('./features/kliq/receipt.component').then(m => m.ReceiptComponent)
       },
       {
         path: 'subscription',
@@ -341,6 +357,14 @@ export const routes: Routes = [
       {
         path: 'reports',
         loadComponent: () => import('./features/reports/my-reports.component').then(m => m.MyReportsComponent)
+      },
+      {
+        path: 'prices',
+        loadComponent: () => import('./features/kliq/price-guide.component').then(m => m.PriceGuideComponent)
+      },
+      {
+        path: 'receipt/:id',
+        loadComponent: () => import('./features/kliq/receipt.component').then(m => m.ReceiptComponent)
       },
       {
         path: 'subscription',

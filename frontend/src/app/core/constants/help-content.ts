@@ -1,7 +1,7 @@
 /** Contenus Aide & Support / Sécurité — alignés avec mobile. */
 
 export const SUPPORT_CONTACT = {
-  email: 'support@blocktask.ml',
+  email: 'support@kliq.app',
   phoneDisplay: '+223 70 00 00 00',
   phoneTel: '+22370000000',
   whatsappUrl: 'https://wa.me/22370000000',

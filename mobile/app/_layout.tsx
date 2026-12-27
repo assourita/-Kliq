@@ -66,6 +66,8 @@ export default function RootLayout() {
               <Stack.Screen name="tracking" />
               <Stack.Screen name="disputes/index" />
               <Stack.Screen name="help" />
+              <Stack.Screen name="prices" />
+              <Stack.Screen name="receipt/[id]" />
               <Stack.Screen name="security" />
               <Stack.Screen name="privacy" />
               <Stack.Screen name="terms" />
