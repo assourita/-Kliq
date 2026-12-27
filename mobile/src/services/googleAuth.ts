@@ -21,7 +21,7 @@ export const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_C
 /** URI de redirection OAuth native (client iOS/Android, pas le client Web). */
 export const GOOGLE_REDIRECT_URI = AuthSession.makeRedirectUri({
   native: `${Application.applicationId}:/oauthredirect`,
-  scheme: 'blocktask',
+  scheme: 'kliq',
 });
 
 if (__DEV__ && GOOGLE_WEB_CLIENT_ID) {

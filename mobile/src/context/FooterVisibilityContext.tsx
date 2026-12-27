@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const STORAGE_KEY = '@blocktask/footer_collapsed';
+const STORAGE_KEY = '@kliq/footer_collapsed';
 
 /** Padding bas sous la barre d’onglets flottante (hors safe area). */
 export const APP_FOOTER_CONTENT_INSET = 100;

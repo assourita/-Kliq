@@ -162,7 +162,7 @@ function IllustrateEscrow() {
         <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.lockCircle}>
           <Ionicons name={direct ? 'hand-left' : 'lock-closed'} size={24} color="#fff" />
         </LinearGradient>
-        <Text style={styles.escrowLabel}>{direct ? 'PAIEMENT DIRECT' : 'ESCROW BLOCKTASK'}</Text>
+        <Text style={styles.escrowLabel}>{direct ? 'PAIEMENT DIRECT' : 'ESCROW KLIQ'}</Text>
         <Text style={styles.escrowHint}>{direct ? 'Espèces ou Mobile Money, à la fin' : 'Fonds bloqués jusqu’à validation'}</Text>
         <View style={styles.escrowLine} />
         <View style={styles.escrowDone}>

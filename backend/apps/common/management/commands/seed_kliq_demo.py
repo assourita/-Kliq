@@ -14,7 +14,8 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -104,6 +105,10 @@ class Command(BaseCommand):
             create_categories()
 
         password = opts['password']
+        if not settings.DEBUG and password == 'KliqDemo2026!':
+            raise CommandError(
+                'Mot de passe de démo public refusé hors DEBUG : passez --password ou KLIQ_DEMO_PASSWORD.'
+            )
         admin = self._admin(password)
         clients = [self._user(c, 'client', password) for c in CLIENTS]
         providers = [self._provider(p, password) for p in PROVIDERS]

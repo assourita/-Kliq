@@ -19,7 +19,7 @@ python manage.py runserver 127.0.0.1:8000 &
 # 2. Site (build de développement, qui appelle http://localhost:8000/api)
 cd ../frontend
 npx ng build --configuration development
-node ../e2e/paiement-direct/serve-spa.js dist/blocktask &
+node ../e2e/paiement-direct/serve-spa.js dist/kliq &
 
 # 3. Parcours (captures dans ./captures)
 node ../e2e/paiement-direct/parcours.js <id de la mission>

@@ -12,7 +12,7 @@ RUN npm run build -- --configuration production
 # Production stage
 FROM nginx:alpine
 
-COPY --from=builder /app/dist/blocktask /usr/share/nginx/html
+COPY --from=builder /app/dist/kliq /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

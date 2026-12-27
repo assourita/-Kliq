@@ -1,4 +1,4 @@
-# Render Blueprint — BlockTask
+# Render Blueprint — Kliq
 # dashboard.render.com → New → Blueprint → dépôt assourita/-Kliq
 #
 # Après la création, renseigner dans le service kliq-backend :
@@ -87,7 +87,7 @@ services:
       - key: EMAIL_TIMEOUT
         value: "8"
       - key: DEFAULT_FROM_EMAIL
-        value: "BlockTask <onboarding@resend.dev>"
+        value: "Kliq <onboarding@resend.dev>"
       - key: RESEND_API_KEY
         sync: false
       - key: GOOGLE_CLIENT_ID
@@ -246,7 +246,7 @@ services:
       { [ -z "$GOOGLE_CLIENT_ID" ] || sed -i -E "s#googleClientId: '[^']*'#googleClientId: '$GOOGLE_CLIENT_ID'#"
       src/environments/environment.prod.ts; } &&
       npm ci && npm run build -- --configuration production
-    staticPublishPath: dist/blocktask
+    staticPublishPath: dist/kliq
     routes:
       - type: rewrite
         source: /*
