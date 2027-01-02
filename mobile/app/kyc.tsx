@@ -60,10 +60,6 @@ export default function KycScreen() {
   };
 
   const onSubmit = async () => {
-    if (!nina.trim()) {
-      Alert.alert('NINA requis', `Saisissez votre numéro ${DEFAULT_ID_LABEL}.`);
-      return;
-    }
     setLoading(true);
     try {
       await submitKyc({
@@ -138,7 +134,7 @@ export default function KycScreen() {
 
             <SectionHeader title="1. Numéro d'identité" />
             <Panel>
-              <FieldLabel>Numéro {DEFAULT_ID_LABEL}</FieldLabel>
+              <FieldLabel>Numéro {DEFAULT_ID_LABEL} (facultatif)</FieldLabel>
               <Input placeholder="Ex. 1234567890123" value={nina} onChangeText={setNina} style={{ marginBottom: 0 }} />
             </Panel>
 

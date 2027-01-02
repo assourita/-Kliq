@@ -24,7 +24,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: 'Comment devenir prestataire ?',
-        a: 'Depuis votre espace client, activez le profil prestataire, complétez le KYC (pièce d’identité + NINA) et ajoutez un numéro Mobile Money pour recevoir vos gains.',
+        a: 'Depuis votre espace client, activez le profil prestataire, complétez le KYC (téléphone + pièce d’identité) et ajoutez un numéro Mobile Money pour recevoir vos gains.',
       },
       {
         q: 'Puis-je être client et prestataire ?',

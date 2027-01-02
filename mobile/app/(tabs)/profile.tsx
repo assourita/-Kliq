@@ -270,10 +270,6 @@ export default function ProfileScreen() {
       );
       return;
     }
-    if (!nina.trim()) {
-      Alert.alert('NINA requis', `Saisissez votre numéro ${DEFAULT_ID_LABEL}.`);
-      return;
-    }
     setSavingKyc(true);
     try {
       await submitKyc({
@@ -304,10 +300,6 @@ export default function ProfileScreen() {
   };
 
   const sendPhoneOtp = async () => {
-    if (!nina.trim()) {
-      Alert.alert('NINA requis', `Saisissez votre ${DEFAULT_ID_LABEL} avant la vérification téléphone.`);
-      return;
-    }
     if (!verifyPhone.trim()) {
       Alert.alert('Téléphone requis', 'Saisissez votre numéro de téléphone.');
       return;
@@ -337,7 +329,7 @@ export default function ProfileScreen() {
       setOtpSent(false);
       setOtpCode('');
       setSimulationOtp('');
-      Alert.alert('Succès', 'Téléphone vérifié et lié au NINA.');
+      Alert.alert('Succès', 'Téléphone vérifié.');
     } catch (e) {
       Alert.alert('Erreur', e instanceof ApiError ? e.message : 'Code incorrect');
     } finally {
@@ -585,8 +577,8 @@ export default function ProfileScreen() {
       {tab === 'identity' && (
         <SoftCard>
           <Text style={styles.tabIntro}>
-            La vérification d'identité est obligatoire pour débloquer la plateforme. Votre {DEFAULT_ID_LABEL},
-            votre téléphone et vos documents seront vérifiés.
+            La vérification d'identité est obligatoire pour débloquer la plateforme. Votre téléphone
+            et vos documents seront vérifiés.
           </Text>
 
           {kycVerified ? (
@@ -605,12 +597,12 @@ export default function ProfileScreen() {
                 </View>
               ) : null}
 
-              <Text style={styles.section}>Étape 1 — NINA et téléphone</Text>
+              <Text style={styles.section}>Étape 1 — Téléphone</Text>
               <Text style={styles.tabIntroSmall}>
-                Les 4 derniers chiffres du NINA doivent correspondre aux 4 derniers du téléphone (simulation).
+                Vous recevrez un code par SMS pour confirmer votre numéro.
               </Text>
 
-              <FieldLabel>Numéro {DEFAULT_ID_LABEL}</FieldLabel>
+              <FieldLabel>Numéro {DEFAULT_ID_LABEL} (facultatif)</FieldLabel>
               <Input
                 placeholder="Ex. ML1234567890"
                 value={nina}
@@ -699,6 +691,8 @@ export default function ProfileScreen() {
           <FieldLabel>Confirmer le nouveau mot de passe</FieldLabel>
           <PasswordInput placeholder="••••••••" value={confirmPwd} onChangeText={setConfirmPwd} />
           <PrimaryButton label="Modifier le mot de passe" onPress={submitPassword} loading={savingPwd} />
+          <View style={styles.sep} />
+          <SecondaryButton label="Supprimer mon compte" danger onPress={() => router.push('/delete-account')} />
         </SoftCard>
       )}
 

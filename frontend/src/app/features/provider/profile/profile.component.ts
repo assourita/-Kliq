@@ -300,6 +300,9 @@ interface ProviderProfile {
             <app-two-factor-settings></app-two-factor-settings>
 
             <mat-divider class="section-divider"></mat-divider>
+            <p><a routerLink="/supprimer-mon-compte" style="color:#b42318;font-weight:600">Supprimer mon compte</a></p>
+
+            <mat-divider class="section-divider"></mat-divider>
 
             <h3 class="section-title"><mat-icon>account_balance_wallet</mat-icon> Wallet Ethereum</h3>
             <div class="wallet-section">

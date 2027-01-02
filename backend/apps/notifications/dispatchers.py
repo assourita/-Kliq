@@ -25,23 +25,15 @@ def _send_email(user, notification):
 
 
 def _send_sms(user, notification):
-    sid = getattr(settings, 'TWILIO_ACCOUNT_SID', '')
-    token = getattr(settings, 'TWILIO_AUTH_TOKEN', '')
-    from_number = getattr(settings, 'TWILIO_PHONE_NUMBER', '')
+    from .sms import SmsError, is_configured, send_sms
+
     phone = getattr(user, 'phone_number', '') or ''
-    if not all([sid, token, from_number, phone]):
+    if not phone or not is_configured():
         return False
     try:
-        from twilio.rest import Client
-        client = Client(sid, token)
-        client.messages.create(
-            body=f'{notification.title}: {notification.message[:140]}',
-            from_=from_number,
-            to=phone,
-        )
+        send_sms(phone, f'{notification.title}: {notification.message[:140]}')
         return True
-    except Exception as exc:
-        logger.warning(f'SMS notification failed: {exc}')
+    except SmsError:
         return False
 
 

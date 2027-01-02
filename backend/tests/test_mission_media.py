@@ -36,7 +36,7 @@ def test_client_upload_is_visible_in_detail(funded_mission, client_user):
     api = _api(client_user)
     resp = _upload(api, funded_mission)
     assert resp.status_code == 201, resp.content
-    assert resp.data['url'].endswith('.png')
+    assert resp.data['url'].split('?')[0].endswith('.png')
 
     detail = api.get(f'/api/missions/{funded_mission.id}/')
     assert [m['id'] for m in detail.data['media']] == [resp.data['id']]

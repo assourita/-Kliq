@@ -14,7 +14,7 @@ from apps.users.enterprise_helpers import enterprise_profile_defaults
 from .africa_config import get_market_config, get_operators_for_country
 from .models import PlatformSettings, LandingSlide
 from .serializers import PlatformSettingsSerializer
-from .media import media_absolute_url
+from .media import check_media_signature, is_public_media, media_absolute_url
 from .mojibake import clean_text
 
 User = get_user_model()
@@ -101,17 +101,20 @@ def readiness_check(request):
 
 def media_proxy(request, path: str):
     """
-    Stream media from default storage (R2/local). Used when public R2 domain
-    is not configured and presigned URLs return 403.
+    Sert un fichier envoyé (R2 ou disque local). Hors préfixes publics (photos de profil,
+    catalogue, accueil), l'adresse doit porter une signature valide : voir apps.common.media.
     """
     from mimetypes import guess_type
 
     from django.core.files.storage import default_storage
-    from django.http import FileResponse, Http404
+    from django.http import FileResponse, Http404, HttpResponseForbidden
 
     clean = (path or '').lstrip('/').replace('\\', '/')
     if not clean or '..' in clean.split('/'):
         raise Http404()
+    public = is_public_media(clean)
+    if not public and not check_media_signature(clean, request.GET.get('e'), request.GET.get('s')):
+        return HttpResponseForbidden('Lien expiré ou non autorisé.')
     try:
         if not default_storage.exists(clean):
             raise Http404()
@@ -121,8 +124,13 @@ def media_proxy(request, path: str):
     except Exception as exc:
         raise Http404() from exc
     content_type = guess_type(clean)[0] or 'application/octet-stream'
-    response = FileResponse(handle, content_type=content_type)
-    response['Cache-Control'] = 'public, max-age=86400'
+    # Un HTML ou un SVG envoyé par un utilisateur ne doit pas s'exécuter sur notre domaine.
+    inline = content_type == 'application/pdf' or (
+        content_type.startswith(('image/', 'video/', 'audio/')) and 'svg' not in content_type
+    )
+    response = FileResponse(handle, content_type=content_type, as_attachment=not inline)
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['Cache-Control'] = 'public, max-age=86400' if public else 'private, max-age=3600'
     response['Access-Control-Allow-Origin'] = '*'
     return response
 

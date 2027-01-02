@@ -16,6 +16,10 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', os.getenv('SECRET_KEY', 'django-inse
 
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
+PLATFORM_NAME = 'Kliq'
+# Adresse publique de l'API, pour les liens construits hors d'une requête (Render la fournit).
+BACKEND_PUBLIC_URL = (os.getenv('BACKEND_PUBLIC_URL') or os.getenv('RENDER_EXTERNAL_URL') or '').rstrip('/')
+
 ALLOWED_HOSTS = ['*'] if DEBUG else [h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 # Render injecte RENDER_EXTERNAL_HOSTNAME
@@ -140,7 +144,9 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Cloudflare R2 / S3 Storage Configuration (uniquement si R2 est réellement configuré ;
-# sinon fichiers sur le disque du serveur, servis par Django/WhiteNoise)
+# sinon fichiers sur le disque du serveur). Dans les deux cas les fichiers sont servis par
+# /api/config/media/ avec une signature (voir apps/common/media.py) : le bucket doit rester PRIVÉ.
+DEFAULT_FILE_STORAGE = 'apps.common.media.SignedFileSystemStorage'
 USE_S3_STORAGE = not DEBUG and all(
     (os.getenv(k) or '').strip()
     for k in ('AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_STORAGE_BUCKET_NAME', 'AWS_S3_ENDPOINT_URL')
@@ -151,24 +157,15 @@ if USE_S3_STORAGE:
     AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME')
     AWS_S3_REGION_NAME = os.getenv('AWS_S3_REGION_NAME', 'auto')
     AWS_S3_ENDPOINT_URL = os.getenv('AWS_S3_ENDPOINT_URL')
-    AWS_S3_CUSTOM_DOMAIN = (os.getenv('AWS_S3_CUSTOM_DOMAIN') or '').strip()
     AWS_S3_SIGNATURE_VERSION = 's3v4'
     AWS_S3_ADDRESSING_STYLE = 'path'
     AWS_S3_OBJECT_PARAMETERS = {
         'CacheControl': 'max-age=86400',
     }
-    # R2 ignore ACLs; public-read via bucket "Public access" + r2.dev domain.
     AWS_DEFAULT_ACL = None
     AWS_S3_FILE_OVERWRITE = False
-    # Signed *.r2.cloudflarestorage.com URLs currently 403 — prefer public domain.
-    AWS_QUERYSTRING_AUTH = not bool(AWS_S3_CUSTOM_DOMAIN)
 
-    STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-    DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-
-    if AWS_S3_CUSTOM_DOMAIN:
-        MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/'
-        STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/static/'
+    DEFAULT_FILE_STORAGE = 'apps.common.s3_storage.SignedS3Storage'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -391,6 +388,14 @@ TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '')
 TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '')
 TWILIO_PHONE_NUMBER = os.getenv('TWILIO_PHONE_NUMBER', '')
 
+# SMS Orange Mali (prioritaire sur Twilio) : https://developer.orange.com/apis/sms-ml
+ORANGE_SMS_CLIENT_ID = os.getenv('ORANGE_SMS_CLIENT_ID', '')
+ORANGE_SMS_CLIENT_SECRET = os.getenv('ORANGE_SMS_CLIENT_SECRET', '')
+ORANGE_SMS_SENDER = os.getenv('ORANGE_SMS_SENDER', '+2230000')
+ORANGE_SMS_SENDER_NAME = os.getenv('ORANGE_SMS_SENDER_NAME', '')  # nom validé par Orange, 11 caractères max
+# Mode test : si aucun SMS ne part, le code est affiché à l'écran. Ne jamais activer en production.
+SMS_TEST_MODE = os.getenv('SMS_TEST_MODE', str(DEBUG)).lower() == 'true'
+
 # Firebase Configuration
 FIREBASE_CREDENTIALS_PATH = os.getenv('FIREBASE_CREDENTIALS_PATH', '')
 
@@ -426,6 +431,10 @@ DIRECT_MODE_PRICES = {
 }
 # Candidatures gratuites par mois sans abonnement
 DIRECT_MODE_FREE_APPLICATIONS = int(os.getenv('FREE_APPLICATIONS_PER_MONTH', '5'))
+
+# Paiements fictifs (aucun argent débité). Refusés en production : sans clé de paiement,
+# l'appli répond « paiement indisponible » au lieu d'accepter gratuitement.
+ALLOW_SIMULATED_PAYMENTS = os.getenv('ALLOW_SIMULATED_PAYMENTS', str(DEBUG)).lower() == 'true'
 
 # Passerelle de paiement : 'simulated' (OTP 1234, aucun appel externe) ou 'jemenipay'.
 PAYMENT_GATEWAY = os.getenv('PAYMENT_GATEWAY', 'simulated').lower()

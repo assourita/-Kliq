@@ -46,7 +46,7 @@ Fonctionnellement, la plateforme est riche :
 - **Impact :** avatars vides, carrousel vide, preuves de mission et pièces KYC perdues à chaque redéploiement, alors que ce sont des preuves pour l'escrow.
 - **À faire :**
   - créer un bucket R2 public (ou un domaine personnalisé) ;
-  - renseigner `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL` et `AWS_S3_CUSTOM_DOMAIN` sur le backend **et** les workers ;
+  - renseigner `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME` et `AWS_S3_ENDPOINT_URL` sur le backend **et** les workers ;
   - envoyer le contenu de `backend/media/` dans le bucket, en gardant les mêmes chemins.
 
 ### P0-2 — L'APK mobile appellerait un backend qui n'existe pas

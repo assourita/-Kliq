@@ -14,7 +14,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { OverlayModule } from '@angular/cdk/overlay';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { MALI_COUNTRY } from '../../../core/constants/africa.constants';
@@ -26,7 +26,7 @@ import { TwoFactorSettingsComponent } from '../../../shared/components/two-facto
   selector: 'app-client-profile',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule,
+    CommonModule, ReactiveFormsModule, RouterLink,
     MatCardModule, MatTabsModule, MatFormFieldModule, MatInputModule,
     MatButtonModule, MatIconModule, MatSnackBarModule, MatDividerModule,
     MatChipsModule, MatProgressBarModule, MatSelectModule, OverlayModule,
@@ -200,6 +200,9 @@ import { TwoFactorSettingsComponent } from '../../../shared/components/two-facto
 
             <mat-divider class="section-divider"></mat-divider>
             <app-two-factor-settings></app-two-factor-settings>
+
+            <mat-divider class="section-divider"></mat-divider>
+            <p><a routerLink="/supprimer-mon-compte" style="color:#b42318;font-weight:600">Supprimer mon compte</a></p>
 
             <mat-divider class="section-divider"></mat-divider>
 

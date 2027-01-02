@@ -21,7 +21,7 @@ import { colors, spacing } from '../../../src/constants/theme';
 type KycFilter = 'pending' | 'verified' | 'rejected';
 
 function completeness(u: AdminUser) {
-  return [u.nina, u.has_id_card_front, u.has_id_card_back, u.has_selfie_verification].filter(Boolean).length;
+  return [u.has_id_card_front, u.has_id_card_back, u.has_selfie_verification].filter(Boolean).length;
 }
 
 export default function AdminKycScreen() {
@@ -78,7 +78,7 @@ export default function AdminKycScreen() {
           contentContainerStyle={{ paddingBottom: spacing.xl }}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary} onRefresh={() => { setRefreshing(true); load(); }} />}
           ListHeaderComponent={filter === 'pending' && users.length ? (
-            <InfoBanner icon="information-circle" text="Un dossier est complet avec le NINA, le recto, le verso et le selfie avec la pièce." />
+            <InfoBanner icon="information-circle" text="Un dossier est complet avec le recto, le verso et le selfie avec la pièce." />
           ) : undefined}
           ListEmptyComponent={(
             <Panel>

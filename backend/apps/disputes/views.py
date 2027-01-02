@@ -1,3 +1,4 @@
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -71,6 +72,11 @@ class DisputeViewSet(viewsets.ModelViewSet):
         if self.action == 'create':
             return DisputeCreateSerializer
         return DisputeListSerializer
+
+    def update(self, request, *args, **kwargs):
+        # Aucune modification directe : tout passe par les actions dédiées, qui contrôlent
+        # l'état et l'argent. Sinon un utilisateur changerait lui-même statut ou montants.
+        raise MethodNotAllowed(request.method)
 
     def retrieve(self, request, *args, **kwargs):
         """Détail litige — masque les notes internes admin pour les parties."""

@@ -41,7 +41,7 @@ import {
         <mat-card>
           <mat-icon>badge</mat-icon>
           <h3>Vérification d’identité</h3>
-          <p>Complétez le KYC (NINA + pièces) pour débloquer la plateforme.</p>
+          <p>Complétez le KYC (téléphone + pièce d’identité) pour débloquer la plateforme.</p>
           <a mat-stroked-button color="primary" [routerLink]="profileLink">Mon profil</a>
         </mat-card>
         <mat-card>

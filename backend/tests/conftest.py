@@ -16,6 +16,14 @@ def _historical_payment_mode(settings):
     settings.PAYMENT_MODE = 'escrow'
 
 
+@pytest.fixture(autouse=True)
+def _test_environment(settings):
+    """Les parcours testés paient avec la passerelle fictive, interdite en production."""
+    from django.core.cache import cache
+    settings.ALLOW_SIMULATED_PAYMENTS = True
+    cache.clear()
+
+
 @pytest.fixture(scope='session')
 def django_db_setup():
     # Uses the configured database as-is; each test runs in a rolled-back transaction.

@@ -5,6 +5,7 @@ Kliq Payment Views
 import json
 import logging
 
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -41,6 +42,10 @@ class PaymentViewSet(viewsets.ModelViewSet):
         if self.action == 'create':
             return PaymentCreateSerializer
         return PaymentSerializer
+
+    def create(self, request, *args, **kwargs):
+        # Un paiement naît avec sa mission ; POST ne sert qu'aux actions ci-dessous.
+        raise MethodNotAllowed('POST')
 
     @action(detail=True, methods=['post'])
     def confirm_payment(self, request, pk=None):

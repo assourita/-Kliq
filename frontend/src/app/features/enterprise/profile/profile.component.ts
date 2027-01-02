@@ -7,7 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDividerModule } from '@angular/material/divider';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { EnterpriseService, EnterpriseProfile } from '../../../core/services/enterprise.service';
 import { ProfileOnboardingBarComponent } from '../../../shared/components/profile-onboarding-bar/profile-onboarding-bar.component';
@@ -19,7 +19,7 @@ import { environment } from '../../../../environments/environment';
   selector: 'app-enterprise-profile',
   standalone: true,
   imports: [
-    CommonModule, ReactiveFormsModule,
+    CommonModule, ReactiveFormsModule, RouterLink,
     MatTabsModule, MatButtonModule, MatIconModule, MatSnackBarModule, MatDividerModule,
     ProfileOnboardingBarComponent, KycVerificationComponent, TwoFactorSettingsComponent,
   ],
@@ -169,6 +169,9 @@ import { environment } from '../../../../environments/environment';
 
             <mat-divider class="section-divider"></mat-divider>
             <app-two-factor-settings></app-two-factor-settings>
+
+            <mat-divider class="section-divider"></mat-divider>
+            <p><a routerLink="/supprimer-mon-compte" style="color:#b42318;font-weight:600">Supprimer mon compte</a></p>
           </div>
         </mat-tab>
       </mat-tab-group>

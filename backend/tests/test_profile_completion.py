@@ -54,7 +54,7 @@ def incomplete_client_user(db):
 @pytest.mark.django_db
 def test_profile_incomplete_without_kyc(incomplete_client_user):
     missing = get_profile_missing_fields(incomplete_client_user)
-    assert 'nina' in missing
+    assert 'nina' not in missing  # facultatif
     assert 'phone_verified' in missing
     assert 'id_card_front' in missing
     assert not is_profile_complete(incomplete_client_user)

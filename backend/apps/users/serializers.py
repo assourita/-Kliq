@@ -20,13 +20,17 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         validators=[validate_password]
     )
     password_confirm = serializers.CharField(write_only=True, required=True)
-    is_active = serializers.BooleanField(required=False, default=True)
+    # « admin » n'est jamais accepté à l'inscription publique.
+    user_type = serializers.ChoiceField(
+        choices=[c for c in User.UserType.choices if c[0] != User.UserType.ADMIN],
+        required=False, default=User.UserType.CLIENT,
+    )
 
     class Meta:
         model = User
         fields = [
             'id', 'email', 'username', 'first_name', 'last_name',
-            'phone_number', 'user_type', 'is_active',
+            'phone_number', 'user_type',
             'password', 'password_confirm'
         ]
     
@@ -45,9 +49,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')
-        user_type = validated_data.get('user_type', User.UserType.CLIENT)
-        if user_type != User.UserType.ADMIN:
-            validated_data['kyc_status'] = User.KYCStatus.PENDING
+        validated_data['kyc_status'] = User.KYCStatus.PENDING
         # Email vérifié automatiquement à l'inscription (pas de mail de confirmation)
         validated_data['email_verified'] = True
         user = User.objects.create_user(**validated_data)
@@ -125,7 +127,19 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'id_card_front_url', 'id_card_back_url', 'selfie_verification_url',
             'has_id_card_front', 'has_id_card_back', 'has_selfie_verification',
             'kyc_access_status', 'can_access_platform', 'kyc_block_message',
+            'user_type', 'active_role', 'is_active', 'two_factor_enabled',
         ]
+
+    def update(self, instance, validated_data):
+        # Un nouveau numéro doit être vérifié à nouveau.
+        if 'phone_number' in validated_data:
+            from .kyc_verification import same_phone
+            if not same_phone(validated_data['phone_number'] or '', instance.phone_number or ''):
+                instance.phone_verified = False
+        # Le NINA contrôlé pendant la vérification d'identité ne change plus.
+        if instance.kyc_status == User.KYCStatus.VERIFIED and instance.nina:
+            validated_data.pop('nina', None)
+        return super().update(instance, validated_data)
 
     def to_representation(self, instance):
         from apps.common.media import media_absolute_url
@@ -254,6 +268,11 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
             'certifications', 'current_latitude', 'current_longitude',
             'created_at', 'updated_at'
         ]
+        # Calculés par la plateforme, jamais par le prestataire.
+        read_only_fields = [
+            'id', 'level', 'reputation_score', 'total_missions_completed', 'total_earnings',
+            'deposit_balance', 'deposit_locked', 'created_at', 'updated_at',
+        ]
 
     def validate_categories(self, value):
         """
@@ -297,7 +316,11 @@ class EnterpriseProfileSerializer(serializers.ModelSerializer):
             'is_verified', 'verified_at',
             'created_at', 'updated_at'
         ]
-        read_only_fields = ['deposit_balance', 'deposit_locked']
+        read_only_fields = [
+            'id', 'total_missions_posted', 'total_spent', 'reputation_score',
+            'deposit_balance', 'deposit_locked', 'is_verified', 'verified_at',
+            'created_at', 'updated_at',
+        ]
 
 
 def _normalize_employee_phone(value: str) -> str:
@@ -382,13 +405,10 @@ class KYCSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         user = self.instance
-        nina = attrs.get('nina') or (user.nina if user else None)
         id_front = attrs.get('id_card_front') or (user.id_card_front if user else None)
         id_back = attrs.get('id_card_back') or (user.id_card_back if user else None)
         selfie = attrs.get('selfie_verification') or (user.selfie_verification if user else None)
 
-        if not nina:
-            raise serializers.ValidationError({'nina': 'Le NINA est obligatoire.'})
         if not id_front:
             raise serializers.ValidationError({'id_card_front': 'La pièce d\'identité (recto) est obligatoire.'})
         if not id_back:
@@ -403,7 +423,7 @@ class KYCSerializer(serializers.ModelSerializer):
 
 
 class PhoneVerificationRequestSerializer(serializers.Serializer):
-    nina = serializers.CharField(max_length=20)
+    nina = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
     phone_number = serializers.CharField(max_length=17)
 
 

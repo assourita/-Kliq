@@ -47,6 +47,11 @@ export const routes: Routes = [
     data: { legal: 'privacy' },
   },
   {
+    // Adresse publique à déclarer dans la fiche Google Play (suppression de compte).
+    path: 'supprimer-mon-compte',
+    loadComponent: () => import('./features/help/delete-account.component').then(m => m.DeleteAccountComponent)
+  },
+  {
     path: 'terms',
     loadComponent: () => import('./features/help/legal-page.component').then(m => m.LegalPageComponent),
     data: { legal: 'terms' },

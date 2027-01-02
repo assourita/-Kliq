@@ -102,7 +102,7 @@ KYC et preuves d’exécution disparaissant = litiges impossibles, confiance cas
   - `AWS_SECRET_ACCESS_KEY`
   - `AWS_STORAGE_BUCKET_NAME`
   - `AWS_S3_ENDPOINT_URL`
-  - optionnel `AWS_S3_CUSTOM_DOMAIN`
+  - bucket **privé** (les fichiers passent par l’API avec un lien signé)
 - `DEBUG=false` (le code n’active S3 que hors debug + vars complètes).
 - Tester upload KYC puis redéploiement → fichier toujours accessible.
 
