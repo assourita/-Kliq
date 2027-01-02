@@ -17,7 +17,15 @@ import { BuyDialogComponent, BuyDialogData } from '../../shared/components/buy-d
     <div class="page" *ngIf="offers as o">
       <h1>Abonnement et mise en avant</h1>
 
-      <div class="card quota">
+      <div class="card quota" *ngIf="o.launch_free_until && sellsToProviders(o)">
+        <mat-icon>celebration</mat-icon>
+        <div>
+          <strong>Période de lancement</strong>
+          <p>Candidatures illimitées et gratuites jusqu'au {{ o.launch_free_until | date:'dd/MM/yyyy' }}.</p>
+        </div>
+      </div>
+
+      <div class="card quota" *ngIf="!o.launch_free_until && sellsToProviders(o)">
         <mat-icon>send</mat-icon>
         <div>
           <strong>Candidatures ce mois-ci</strong>
@@ -30,7 +38,7 @@ import { BuyDialogComponent, BuyDialogData } from '../../shared/components/buy-d
       </div>
 
       <div class="grid">
-        <div class="card offer">
+        <div class="card offer" *ngIf="o.kinds.includes(o.subscription_kind)">
           <h2>{{ o.labels[o.subscription_kind] }}</h2>
           <p class="price">{{ xof(o.prices[o.subscription_kind]) }} <span>/ {{ o.durations[o.subscription_kind] }} jours</span></p>
           <ul>
@@ -45,7 +53,29 @@ import { BuyDialogComponent, BuyDialogData } from '../../shared/components/buy-d
           </button>
         </div>
 
-        <div class="card offer">
+        <div class="card offer" *ngIf="o.kinds.includes('client_regular')">
+          <h2>{{ o.labels.client_regular }}</h2>
+          <p class="price">{{ xof(o.prices.client_regular) }} <span>/ {{ o.durations.client_regular }} jours</span></p>
+          <ul>
+            <li>Un conseiller joignable sur WhatsApp, qui vous aide à trouver un prestataire vérifié</li>
+            <li>Un bilan de vos missions chaque mois</li>
+          </ul>
+          <ng-container *ngIf="o.client_regular as c">
+            <p class="active">Actif jusqu'au {{ c.ends_at | date:'dd/MM/yyyy' }}</p>
+            <p>
+              Ce mois-ci : {{ c.summary.published }} mission(s) publiée(s), {{ c.summary.completed }} terminée(s),
+              {{ xof(c.summary.spent) }} de prestations.
+            </p>
+            <p *ngIf="c.whatsapp_url">
+              <a mat-button [href]="c.whatsapp_url" target="_blank" rel="noopener">Écrire à mon conseiller</a>
+            </p>
+          </ng-container>
+          <button mat-flat-button color="primary" (click)="buy('client_regular')">
+            {{ o.client_regular ? 'Prolonger' : 'S\\'abonner' }}
+          </button>
+        </div>
+
+        <div class="card offer" *ngIf="o.kinds.includes('profile_boost')">
           <h2>{{ o.labels.profile_boost }}</h2>
           <p class="price">{{ xof(o.prices.profile_boost) }} <span>/ {{ o.durations.profile_boost }} jours</span></p>
           <ul>
@@ -97,6 +127,10 @@ export class SubscriptionComponent implements OnInit {
   load(): void {
     this.service.offers().subscribe((o) => (this.offers = o));
     this.service.purchases().subscribe((p) => (this.purchases = p));
+  }
+
+  sellsToProviders(o: SubscriptionOffers): boolean {
+    return o.kinds.includes('profile_boost');
   }
 
   buy(kind: PurchaseKind): void {

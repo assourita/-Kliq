@@ -52,7 +52,7 @@ export async function toggleAvailability(): Promise<unknown> {
   return apiRequest('/users/toggle-availability/', { method: 'POST', body: '{}' });
 }
 
-/** Soumission KYC (NINA + photos pièce identité + selfie). */
+/** Demande un code par SMS. Le NINA est facultatif. */
 export async function requestPhoneVerification(nina: string, phoneNumber: string): Promise<{
   ok?: boolean;
   message: string;
@@ -109,6 +109,15 @@ export async function submitKyc(payload: {
   return apiFormRequest<User>('/users/kyc/submit/', formData, true, 'PATCH');
 }
 
+export async function getDeletionStatus(): Promise<{ blockers: string[]; password_required: boolean }> {
+  return apiRequest('/users/me/delete/');
+}
+
+/** Supprime définitivement le compte et les données personnelles. */
+export async function deleteAccount(payload: { confirm: string; password: string }): Promise<{ message: string }> {
+  return apiRequest('/users/me/delete/', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 export async function updateProviderProfile(payload: {
   skills?: string[];
   categories?: string[];
@@ -148,6 +157,7 @@ export interface PublicProviderReview {
 
 export interface PublicProviderProfile {
   id: string;
+  share_url?: string;
   first_name: string;
   last_name: string;
   city?: string;

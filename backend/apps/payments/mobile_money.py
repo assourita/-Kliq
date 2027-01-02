@@ -24,6 +24,15 @@ class MobileMoneyError(Exception):
         super().__init__(message)
 
 
+def ensure_simulation_allowed() -> None:
+    """Sans clé de paiement, on refuse au lieu de valider un paiement qui n'a pas eu lieu."""
+    if not getattr(settings, 'ALLOW_SIMULATED_PAYMENTS', False):
+        logger.error('Paiement refusé : aucune passerelle configurée (clés Jɛmɛnipay absentes).')
+        raise MobileMoneyError(
+            'Le paiement est momentanément indisponible. Réessayez plus tard.', 'payment_unavailable',
+        )
+
+
 class BaseMobileMoneyProvider:
     operator_id: str = ''
     operator_name: str = ''
@@ -79,6 +88,7 @@ class OrangeMoneyMali(BaseMobileMoneyProvider):
             raise MobileMoneyError('Échec Orange Money Mali', 'orange_api_error') from exc
 
     def _sandbox_payment(self, payment, otp: Optional[str]) -> dict:
+        ensure_simulation_allowed()
         if otp and otp not in ('1234', '0000', '1111'):
             raise MobileMoneyError(
                 'Code OTP invalide. En mode test, utilisez 1234.',
@@ -133,6 +143,7 @@ class MoovMoneyMali(BaseMobileMoneyProvider):
             raise MobileMoneyError('Échec Moov Money Mali', 'moov_api_error') from exc
 
     def _sandbox_payment(self, payment, otp: Optional[str]) -> dict:
+        ensure_simulation_allowed()
         if otp and otp not in ('1234', '0000', '1111'):
             raise MobileMoneyError(
                 'Code OTP invalide. En mode test, utilisez 1234.',

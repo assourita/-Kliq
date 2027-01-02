@@ -1,5 +1,6 @@
 """Abonnements, mises en avant et quota gratuit (paiement direct uniquement)."""
-from datetime import timedelta
+import logging
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
 
@@ -9,12 +10,16 @@ from django.utils import timezone
 
 from .models import Purchase
 
+logger = logging.getLogger(__name__)
+
 DURATIONS = {
     Purchase.Kind.PROVIDER_PRO: 30,
     Purchase.Kind.ENTERPRISE_PRO: 30,
     Purchase.Kind.MISSION_BOOST: 3,
     Purchase.Kind.PROFILE_BOOST: 7,
+    Purchase.Kind.CLIENT_REGULAR: 30,
 }
+# Abonnements qui lèvent le quota de candidatures
 SUBSCRIPTION_KINDS = (Purchase.Kind.PROVIDER_PRO, Purchase.Kind.ENTERPRISE_PRO)
 
 
@@ -31,6 +36,17 @@ def price_for(kind: str) -> int:
 
 def free_applications_limit() -> int:
     return int(getattr(settings, 'DIRECT_MODE_FREE_APPLICATIONS', 5))
+
+
+def launch_free_until() -> Optional[date]:
+    """Dernier jour de la période de lancement gratuite, ou None si elle est finie ou absente."""
+    raw = getattr(settings, 'LAUNCH_FREE_UNTIL', '')
+    try:
+        until = date.fromisoformat(raw) if raw else None
+    except ValueError:
+        logger.error('LAUNCH_FREE_UNTIL invalide (attendu AAAA-MM-JJ) : %s', raw)
+        return None
+    return until if until and timezone.localdate() <= until else None
 
 
 def _active(qs):
@@ -76,7 +92,7 @@ def applications_this_month(user) -> int:
 def quota_status(user) -> dict:
     limit = free_applications_limit()
     used = applications_this_month(user)
-    unlimited = has_active_subscription(user)
+    unlimited = has_active_subscription(user) or launch_free_until() is not None
     return {
         'unlimited': unlimited,
         'limit': limit,
@@ -101,9 +117,70 @@ def check_application_quota(user) -> Optional[str]:
     )
 
 
+def _is_client(user) -> bool:
+    return 'client' in (getattr(user, 'user_type', ''), getattr(user, 'secondary_role', ''))
+
+
+def kinds_for(user) -> list:
+    """Offres que ce compte peut acheter depuis la page Abonnement."""
+    from apps.users.roles import can_act_as_provider
+
+    kinds = []
+    if getattr(user, 'user_type', '') == 'enterprise' or can_act_as_provider(user):
+        if launch_free_until() is None:
+            kinds.append(subscription_kind_for(user))
+        kinds.append(Purchase.Kind.PROFILE_BOOST)
+    if _is_client(user):
+        kinds.append(Purchase.Kind.CLIENT_REGULAR)
+    return [str(k.value) for k in kinds]
+
+
+def _until(user, kind):
+    return (
+        _active(Purchase.objects.filter(user=user, kind=kind))
+        .order_by('-ends_at').values_list('ends_at', flat=True).first()
+    )
+
+
+def monthly_summary(user, day=None) -> dict:
+    """Activité d'un client sur le mois civil de ``day`` (mois en cours par défaut)."""
+    from django.db.models import F, Sum
+    from django.db.models.functions import Coalesce
+
+    from apps.missions.models import Mission
+
+    start = (day or timezone.localtime()).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    end = (start + timedelta(days=32)).replace(day=1)
+    missions = Mission.objects.filter(client=user)
+    done = missions.filter(status=Mission.Status.COMPLETED, completed_at__gte=start, completed_at__lt=end)
+    return {
+        'month': f'{start:%m/%Y}',
+        'published': missions.filter(created_at__gte=start, created_at__lt=end)
+                             .exclude(status=Mission.Status.DRAFT).count(),
+        'completed': done.count(),
+        'spent': float(done.aggregate(t=Sum(Coalesce(F('final_price'), F('budget'))))['t'] or 0),
+    }
+
+
+def _client_regular(user) -> Optional[dict]:
+    """Avantages de l'abonnement Client régulier, s'il est actif."""
+    until = _until(user, Purchase.Kind.CLIENT_REGULAR)
+    if not until:
+        return None
+    number = ''.join(c for c in getattr(settings, 'CLIENT_REGULAR_WHATSAPP', '') if c.isdigit())
+    return {
+        'ends_at': until,
+        'whatsapp_url': f'https://wa.me/{number}' if number else '',
+        'summary': monthly_summary(user),
+    }
+
+
 def offers_for(user) -> dict:
     sub = active_subscription(user)
     return {
+        'kinds': kinds_for(user),
+        'launch_free_until': launch_free_until(),
+        'client_regular': _client_regular(user),
         'prices': {k: price_for(k) for k in Purchase.Kind.values},
         'durations': {k: d for k, d in DURATIONS.items()},
         'labels': dict(Purchase.Kind.choices),
@@ -111,10 +188,7 @@ def offers_for(user) -> dict:
         'active_subscription': {
             'kind': sub.kind, 'label': sub.get_kind_display(), 'ends_at': sub.ends_at,
         } if sub else None,
-        'profile_boost_until': (
-            _active(Purchase.objects.filter(user=user, kind=Purchase.Kind.PROFILE_BOOST))
-            .order_by('-ends_at').values_list('ends_at', flat=True).first()
-        ),
+        'profile_boost_until': _until(user, Purchase.Kind.PROFILE_BOOST),
         'quota': quota_status(user),
     }
 
@@ -124,7 +198,15 @@ def _validate_kind(user, kind: str, mission):
     from apps.users.roles import can_act_as_provider
 
     is_enterprise = getattr(user, 'user_type', '') == 'enterprise'
-    if kind == Purchase.Kind.PROVIDER_PRO:
+    if kind in SUBSCRIPTION_KINDS and launch_free_until():
+        raise PurchaseError(
+            f'Les candidatures sont illimitées et gratuites jusqu\'au {launch_free_until():%d/%m/%Y}. '
+            'Aucun abonnement à payer pour le moment.', 'launch_free',
+        )
+    if kind == Purchase.Kind.CLIENT_REGULAR:
+        if not _is_client(user):
+            raise PurchaseError('Abonnement réservé aux clients.', 'forbidden', 403)
+    elif kind == Purchase.Kind.PROVIDER_PRO:
         if is_enterprise or not can_act_as_provider(user):
             raise PurchaseError('Abonnement réservé aux prestataires.', 'forbidden', 403)
     elif kind == Purchase.Kind.ENTERPRISE_PRO:

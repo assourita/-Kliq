@@ -2,13 +2,11 @@
 from apps.users.models import EnterpriseProfile
 from apps.users.roles import get_effective_role
 
-KYC_FIELDS = ('nina', 'id_card_front', 'id_card_back', 'selfie_verification', 'phone_verified')
+KYC_FIELDS = ('id_card_front', 'id_card_back', 'selfie_verification', 'phone_verified')
 
 
 def _kyc_missing_fields(user) -> list[str]:
     missing: list[str] = []
-    if not user.nina:
-        missing.append('nina')
     if not user.id_card_front:
         missing.append('id_card_front')
     if not user.id_card_back:

@@ -89,7 +89,7 @@ def admin_summary(request):
         'revenue_total': float(paid.aggregate(t=Sum('amount'))['t'] or 0),
         'by_kind_month': by_kind,
         'active_subscriptions': paid.filter(
-            kind__in=[Purchase.Kind.PROVIDER_PRO, Purchase.Kind.ENTERPRISE_PRO], starts_at__lte=now, ends_at__gt=now,
+            kind__in=[Purchase.Kind.PROVIDER_PRO, Purchase.Kind.ENTERPRISE_PRO, Purchase.Kind.CLIENT_REGULAR], starts_at__lte=now, ends_at__gt=now,
         ).values('user').distinct().count(),
         'purchases_pending': Purchase.objects.filter(status=Purchase.Status.PENDING).count(),
         'reports_open': Report.objects.filter(status__in=[Report.Status.OPEN, Report.Status.UNDER_REVIEW]).count(),

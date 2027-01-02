@@ -1,49 +1,66 @@
-"""Helpers for absolute media URLs (local disk or Cloudflare R2)."""
+"""Adresses des fichiers envoyés (disque local ou Cloudflare R2).
+
+Les pièces d'identité, preuves, contrats, etc. ne sont jamais publics : leur adresse porte
+une signature qui expire. Seuls les préfixes de PUBLIC_MEDIA_PREFIXES s'ouvrent sans signature.
+Le bucket R2 doit rester privé : tous les fichiers passent par /api/config/media/.
+"""
 from __future__ import annotations
 
+import time
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from django.conf import settings
+from django.core.files.storage import FileSystemStorage
+from django.utils.crypto import constant_time_compare, salted_hmac
+
+MEDIA_PROXY_PATH = '/api/config/media/'
+PUBLIC_MEDIA_PREFIXES = ('profiles/', 'catalog/', 'landing/')
+SIGNED_URL_HOURS = 6
+_SALT = 'apps.common.media'
+
+
+def is_public_media(name: str) -> bool:
+    return name.startswith(PUBLIC_MEDIA_PREFIXES)
+
+
+def _signature(name: str, expires: int) -> str:
+    return salted_hmac(_SALT, f'{name}:{expires}', algorithm='sha256').hexdigest()
+
+
+def media_path(name: str) -> str:
+    """Chemin (relatif au domaine de l'API) qui permet d'ouvrir le fichier."""
+    name = name.replace('\\', '/').lstrip('/')
+    path = f'{MEDIA_PROXY_PATH}{quote(name, safe="/")}'
+    if is_public_media(name):
+        return path
+    # Arrondi à l'heure : l'adresse reste stable, le navigateur peut la garder en cache.
+    expires = (int(time.time()) // 3600 + 1 + SIGNED_URL_HOURS) * 3600
+    return f'{path}?{urlencode({"e": expires, "s": _signature(name, expires)})}'
+
+
+def check_media_signature(name: str, expires, signature) -> bool:
+    try:
+        expires = int(expires)
+    except (TypeError, ValueError):
+        return False
+    if expires < time.time():
+        return False
+    return constant_time_compare(_signature(name, expires), signature or '')
+
+
+class SignedFileSystemStorage(FileSystemStorage):
+    def url(self, name):
+        return media_path(name)
 
 
 def media_absolute_url(file_field, request=None) -> Optional[str]:
-    """
-    Return a browser-usable absolute URL for an ImageField/FileField.
-
-    Prefer public custom domain (R2.dev / CDN) when configured — signed
-    r2.cloudflarestorage.com URLs often return 403 in browsers. Without a
-    public domain, fall back to the Django media proxy (streams via boto3).
-    """
-    if not file_field:
-        return None
-    try:
-        name = file_field.name
-    except Exception:
-        return None
+    """Adresse utilisable telle quelle par le navigateur ou l'appli mobile."""
+    name = getattr(file_field, 'name', None) if file_field else None
     if not name:
         return None
-
-    custom = (getattr(settings, 'AWS_S3_CUSTOM_DOMAIN', None) or '').strip().rstrip('/')
-    if custom:
-        return f'https://{custom}/{name.lstrip("/")}'
-
-    # Proxy avoids broken presigned R2 URLs when the bucket stays private.
-    if request is not None and not getattr(settings, 'DEBUG', True):
-        base = request.build_absolute_uri('/api/config/media/').rstrip('/')
-        return f'{base}/{quote(name.lstrip("/"), safe="/")}'
-
-    try:
-        url = file_field.url
-    except Exception:
-        return None
-    if not url:
-        return None
-    if url.startswith('http://') or url.startswith('https://'):
-        return url
+    path = media_path(name)
     if request is not None:
-        return request.build_absolute_uri(url)
-    media = (getattr(settings, 'MEDIA_URL', '') or '').rstrip('/')
-    if media.startswith('http'):
-        return f'{media}/{name.lstrip("/")}'
-    return url
+        return request.build_absolute_uri(path)
+    host = getattr(settings, 'BACKEND_PUBLIC_URL', '')
+    return f'{host}{path}' if host else path

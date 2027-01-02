@@ -204,7 +204,7 @@ export class KycReviewDialogComponent {
   get checks(): { label: string; ok: boolean; value?: string }[] {
     const u = this.data.user;
     return [
-      { label: 'NINA renseigné', ok: !!u.nina, value: u.nina || undefined },
+      { label: 'NINA (facultatif)', ok: !!u.nina, value: u.nina || undefined },
       { label: 'Téléphone vérifié', ok: !!u.phone_verified },
       { label: 'Email vérifié', ok: !!u.email_verified },
       { label: "Recto de la pièce", ok: !!u.has_id_card_front },
@@ -238,7 +238,7 @@ export class KycReviewDialogComponent {
 
   canApprove(): boolean {
     const u = this.data.user;
-    return !!(u.has_id_card_front && u.has_id_card_back && u.has_selfie_verification && u.nina);
+    return !!(u.has_id_card_front && u.has_id_card_back && u.has_selfie_verification);
   }
 
   decide(action: 'approve'): void {

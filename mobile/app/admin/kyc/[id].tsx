@@ -37,7 +37,7 @@ export default function AdminKycReviewScreen() {
   if (!user) return <AppLayout showBack title="Dossier KYC"><InfoBanner icon="alert-circle" text="Dossier introuvable." /></AppLayout>;
 
   const checks = [
-    { label: 'NINA renseigné', ok: !!user.nina, value: user.nina || undefined },
+    { label: 'NINA (facultatif)', ok: !!user.nina, value: user.nina || undefined },
     { label: 'Téléphone vérifié', ok: !!user.phone_verified },
     { label: 'Email vérifié', ok: !!user.email_verified },
     { label: 'Recto de la pièce', ok: !!user.has_id_card_front },
@@ -49,7 +49,7 @@ export default function AdminKycReviewScreen() {
     { label: 'Verso', url: user.id_card_back_url },
     { label: 'Selfie avec la pièce', url: user.selfie_verification_url },
   ];
-  const canApprove = !!(user.has_id_card_front && user.has_id_card_back && user.has_selfie_verification && user.nina);
+  const canApprove = !!(user.has_id_card_front && user.has_id_card_back && user.has_selfie_verification);
 
   const approve = async () => {
     setBusy(true);
@@ -140,7 +140,7 @@ export default function AdminKycReviewScreen() {
           <SectionHeader title="Décision" />
           <Panel>
             {!canApprove ? (
-              <InfoBanner icon="warning" text="Dossier incomplet : l'approbation demande le NINA, le recto, le verso et le selfie." />
+              <InfoBanner icon="warning" text="Dossier incomplet : l'approbation demande le recto, le verso et le selfie." />
             ) : null}
             <PrimaryButton label="Approuver le KYC" onPress={approve} loading={busy} disabled={!canApprove} />
             <FieldTitle>Motif du rejet (envoyé à la personne)</FieldTitle>

@@ -19,7 +19,7 @@ import { DEFAULT_PHONE_PREFIX } from '../../../core/constants/africa.constants';
     MatSnackBarModule,
   ],
   template: `
-    <div class="kyc" data-profile-field="nina">
+    <div class="kyc">
       <div class="kyc-status" [ngClass]="'is-' + statusTone">
         <span class="kyc-status__icon"><mat-icon>{{ statusIcon }}</mat-icon></span>
         <div class="kyc-status__txt">
@@ -30,21 +30,21 @@ import { DEFAULT_PHONE_PREFIX } from '../../../core/constants/africa.constants';
       </div>
 
       <!-- Étape 1 : NINA + téléphone -->
-      <section class="kyc-step" [class.is-done]="user?.phone_verified" [class.is-missing]="isMissing('nina') || isMissing('phone_verified')">
+      <section class="kyc-step" [class.is-done]="user?.phone_verified" [class.is-missing]="isMissing('phone_verified')">
         <header class="kyc-step__head">
           <span class="kyc-step__num"><mat-icon *ngIf="user?.phone_verified">check</mat-icon><ng-container *ngIf="!user?.phone_verified">1</ng-container></span>
           <div>
-            <h4>NINA et téléphone</h4>
-            <p>Votre numéro NINA est rattaché au téléphone qui reçoit le code de confirmation.</p>
+            <h4>Téléphone</h4>
+            <p>Nous envoyons un code par SMS à votre numéro pour confirmer qu'il est bien à vous.</p>
           </div>
           <span class="bt-badge bt-badge--success" *ngIf="user?.phone_verified">Vérifié</span>
         </header>
 
         <form [formGroup]="phoneForm" class="kyc-grid">
           <label class="kyc-f" data-profile-field="nina">
-            <span>NINA / carte d'identité nationale <em class="req">*</em></span>
+            <span>NINA (facultatif)</span>
             <input class="kyc-input" formControlName="nina" placeholder="Ex. ML1234567890" [readonly]="user?.phone_verified" />
-            <small>Simulation : les 4 derniers chiffres du NINA doivent correspondre à ceux du téléphone.</small>
+            <small>Si vous l'avez, il accélère la vérification de votre identité.</small>
           </label>
           <label class="kyc-f" data-profile-field="phone_verified">
             <span>Numéro de téléphone <em class="req">*</em></span>
@@ -62,7 +62,7 @@ import { DEFAULT_PHONE_PREFIX } from '../../../core/constants/africa.constants';
               </button>
             </div>
           </label>
-          <p class="kyc-sim" *ngIf="simulationOtp"><mat-icon>info</mat-icon> Mode simulation : le code est <strong>{{ simulationOtp }}</strong></p>
+          <p class="kyc-sim" *ngIf="simulationOtp"><mat-icon>info</mat-icon> Mode test, aucun SMS envoyé. Le code est <strong>{{ simulationOtp }}</strong></p>
         </div>
 
         <div class="kyc-step__foot" *ngIf="!user?.phone_verified">
@@ -235,7 +235,7 @@ export class KycVerificationComponent implements OnChanges {
     private snack: MatSnackBar,
   ) {
     this.phoneForm = this.fb.group({
-      nina: ['', [Validators.required, Validators.minLength(8)]],
+      nina: ['', Validators.minLength(8)],
       phone_number: ['', Validators.required],
     });
   }
@@ -280,7 +280,7 @@ export class KycVerificationComponent implements OnChanges {
       return this.user?.kyc_block_message
         || 'Dossier rejeté : corrigez vos documents et resoumettez. L\'accès missions reste bloqué.';
     }
-    return 'Complétez le NINA, vérifiez votre téléphone et uploadez vos documents.';
+    return 'Vérifiez votre téléphone puis ajoutez les photos de votre pièce d\'identité.';
   }
 
   get statusTone(): 'success' | 'warning' | 'danger' | 'info' {
@@ -316,7 +316,7 @@ export class KycVerificationComponent implements OnChanges {
     const hasDocs = (this.idFrontFile || this.user?.has_id_card_front)
       && (this.idBackFile || this.user?.has_id_card_back)
       && (this.selfieFile || this.user?.has_selfie_verification);
-    return !!this.user?.phone_verified && hasDocs && !!this.phoneForm.value.nina;
+    return !!this.user?.phone_verified && hasDocs;
   }
 
   isMissing(field: string): boolean {

@@ -49,7 +49,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
           <div class="au-card au-card--wide">
             <span class="au-badge"><mat-icon>rocket_launch</mat-icon></span>
             <h1 class="au-title">Créer un compte</h1>
-            <p class="au-sub">Gratuit. Vous ne payez qu'à la publication d'une mission.</p>
+            <p class="au-sub">Gratuit, et publier une mission l'est aussi.</p>
 
             <div class="au-form">
               <div class="au-field" [formGroup]="accountTypeForm">
@@ -82,6 +82,20 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                     <input id="reg-last" class="au-input" formControlName="last_name" placeholder="Diallo" autocomplete="family-name"
                            [class.is-invalid]="invalid(personalInfoForm, 'last_name')" />
                   </div>
+                </div>
+
+                <div class="au-field">
+                  <label class="au-label" for="reg-source">Comment nous avez-vous connus ? <span class="au-hint">facultatif</span></label>
+                  <select id="reg-source" class="au-input" formControlName="acquisition_source">
+                    <option value="">Choisir</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="friend">Un proche</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="radio">Radio</option>
+                    <option value="agent">Un agent Kliq</option>
+                    <option value="other">Autre</option>
+                  </select>
                 </div>
 
                 <div class="au-row">
@@ -198,7 +212,8 @@ export class RegisterComponent implements OnInit {
       last_name: ['', Validators.required],
       username: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      phone_number: ['']
+      phone_number: [''],
+      acquisition_source: ['']
     });
 
     this.securityForm = this.fb.group({

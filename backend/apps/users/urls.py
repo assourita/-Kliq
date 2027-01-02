@@ -18,6 +18,7 @@ urlpatterns = [
     path('email/resend/', views.EmailResendVerificationView.as_view(), name='email-resend'),
     
     # Profile
+    path('me/delete/', views.AccountDeletionView.as_view(), name='account-delete'),
     path('me/', views.UserProfileView.as_view(), name='user-profile'),
     path('<uuid:id>/', views.UserDetailView.as_view(), name='user-detail'),
     path('<uuid:id>/reset-password/', views.AdminResetPasswordView.as_view(), name='admin-reset-password'),

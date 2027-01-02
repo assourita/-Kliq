@@ -121,6 +121,20 @@ class User(AbstractUser):
     phone_verified = models.BooleanField(default=False)
     google_id = models.CharField(max_length=255, blank=True, null=True, unique=True)
     
+    # « Comment nous avez-vous connus ? » (facultatif, à l'inscription)
+    class AcquisitionSource(models.TextChoices):
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+        FRIEND = 'friend', 'Un proche'
+        FACEBOOK = 'facebook', 'Facebook'
+        TIKTOK = 'tiktok', 'TikTok'
+        RADIO = 'radio', 'Radio'
+        AGENT = 'agent', 'Un agent Kliq'
+        OTHER = 'other', 'Autre'
+
+    acquisition_source = models.CharField(
+        max_length=20, choices=AcquisitionSource.choices, blank=True, default='',
+    )
+
     # GPS / Localisation
     gps_tracking_enabled = models.BooleanField(default=True)
 

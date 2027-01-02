@@ -3,9 +3,18 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export type PurchaseKind = 'provider_pro' | 'enterprise_pro' | 'mission_boost' | 'profile_boost';
+export type PurchaseKind = 'provider_pro' | 'enterprise_pro' | 'mission_boost' | 'profile_boost' | 'client_regular';
 
 export interface SubscriptionOffers {
+  /** Offres que ce compte peut acheter. */
+  kinds: PurchaseKind[];
+  /** Dernier jour de la période de lancement gratuite, ou null. */
+  launch_free_until: string | null;
+  client_regular: {
+    ends_at: string;
+    whatsapp_url: string;
+    summary: { month: string; published: number; completed: number; spent: number };
+  } | null;
   prices: Record<PurchaseKind, number>;
   durations: Record<PurchaseKind, number>;
   labels: Record<PurchaseKind, string>;

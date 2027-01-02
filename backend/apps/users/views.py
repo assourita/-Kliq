@@ -11,12 +11,14 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q, Avg, Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from apps.common.permissions import IsPlatformAdmin
 from .enterprise_helpers import enterprise_profile_defaults
 from .models import ProviderProfile, EnterpriseProfile, Employee, WalletTransaction
 from apps.missions.models import Mission, MissionReview
@@ -141,11 +143,36 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
+class AccountDeletionView(APIView):
+    """Suppression de son propre compte (exigée par Google Play et la loi sur les données)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .account_deletion import deletion_blockers
+        return Response({
+            'blockers': deletion_blockers(request.user),
+            'password_required': request.user.has_usable_password(),
+        })
+
+    def post(self, request):
+        from .account_deletion import delete_account, deletion_blockers
+        user = request.user
+        if (request.data.get('confirm') or '').strip().upper() != 'SUPPRIMER':
+            return Response({'error': 'Écrivez SUPPRIMER pour confirmer.'}, status=status.HTTP_400_BAD_REQUEST)
+        if user.has_usable_password() and not user.check_password(request.data.get('password') or ''):
+            return Response({'error': 'Mot de passe incorrect.'}, status=status.HTTP_400_BAD_REQUEST)
+        blockers = deletion_blockers(user)
+        if blockers:
+            return Response({'error': ' '.join(blockers), 'blockers': blockers}, status=status.HTTP_409_CONFLICT)
+        delete_account(user)
+        return Response({'message': 'Votre compte et vos données personnelles ont été supprimés.'})
+
+
 class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     """Détail, modification et suppression d'un utilisateur (admin)"""
     queryset = User.objects.all()
     serializer_class = AdminUserSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsPlatformAdmin]
     lookup_field = 'id'
     http_method_names = ['get', 'patch', 'delete', 'options']
 
@@ -160,7 +187,7 @@ class UserListView(generics.ListAPIView):
     """Liste des utilisateurs (admin)"""
     queryset = User.objects.all()
     serializer_class = UserListSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsPlatformAdmin]
     pagination_class = UserListPagination
 
     def get_serializer_class(self):
@@ -347,13 +374,13 @@ class KYCSubmissionView(generics.UpdateAPIView):
             return
         
         from .ai_kyc_service import analyze_kyc_submission
-        from django.core.files.storage import default_storage
+        from apps.common.media import media_absolute_url
         
         try:
             if user.id_card_front and user.id_card_back and user.selfie_verification:
-                id_card_front_url = default_storage.url(user.id_card_front.name)
-                id_card_back_url = default_storage.url(user.id_card_back.name)
-                selfie_url = default_storage.url(user.selfie_verification.name)
+                id_card_front_url = media_absolute_url(user.id_card_front, self.request)
+                id_card_back_url = media_absolute_url(user.id_card_back, self.request)
+                selfie_url = media_absolute_url(user.selfie_verification, self.request)
                 
                 user_data = {
                     'first_name': user.first_name,
@@ -399,7 +426,7 @@ class KYCSubmissionView(generics.UpdateAPIView):
 
 
 class PhoneVerificationRequestView(APIView):
-    """Demande de vérification téléphone liée au NINA (simulation SMS)."""
+    """Envoie un code par SMS au numéro indiqué."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
@@ -407,8 +434,8 @@ class PhoneVerificationRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         result = request_phone_verification(
             request.user,
-            serializer.validated_data['nina'],
             serializer.validated_data['phone_number'],
+            serializer.validated_data['nina'],
         )
         if not result.get('ok'):
             return Response({'error': result['error']}, status=status.HTTP_400_BAD_REQUEST)
@@ -416,7 +443,7 @@ class PhoneVerificationRequestView(APIView):
 
 
 class PhoneVerificationConfirmView(APIView):
-    """Confirmation du code OTP (simulation)."""
+    """Confirmation du code reçu par SMS."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
@@ -805,6 +832,7 @@ def provider_public_profile(request, id):
         'id': str(user.id),
         'first_name': user.first_name,
         'last_name': user.last_name,
+        'share_url': f'{settings.FRONTEND_URL.rstrip("/")}/providers/{user.id}',
         'city': user.city,
         'country': user.country,
         'bio': user.bio,

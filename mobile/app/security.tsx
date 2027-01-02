@@ -37,7 +37,7 @@ export default function SecurityScreen() {
         <ActionRow
           icon="shield-checkmark-outline"
           title="Vérification d’identité (KYC)"
-          subtitle="Pièce d’identité et NINA"
+          subtitle="Téléphone et pièce d’identité"
           onPress={() => router.push('/kyc')}
         />
         <ActionRow
@@ -68,6 +68,12 @@ export default function SecurityScreen() {
           title="Conditions d’utilisation"
           subtitle="Version provisoire"
           onPress={() => router.push('/terms')}
+        />
+        <ActionRow
+          icon="trash-outline"
+          title="Supprimer mon compte"
+          subtitle="Efface vos données personnelles"
+          onPress={() => router.push('/delete-account')}
         />
         <Text style={styles.notice}>{LEGAL_STUB_NOTICE}</Text>
       </SoftCard>

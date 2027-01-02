@@ -1,3 +1,4 @@
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -326,6 +327,14 @@ class MissionViewSet(viewsets.ModelViewSet):
         mission = serializer.save()
         detail = MissionDetailSerializer(mission, context={'request': request}).data
         return Response(detail, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        # Aucune modification directe : tout passe par les actions dédiées, qui contrôlent
+        # l'état et l'argent. Sinon un utilisateur changerait lui-même statut ou montants.
+        raise MethodNotAllowed(request.method)
+
+    def destroy(self, request, *args, **kwargs):
+        raise MethodNotAllowed('DELETE')
 
     @action(detail=True, methods=['post'], url_path='media')
     def upload_media(self, request, pk=None):
@@ -1859,7 +1868,19 @@ class MissionApplicationViewSet(viewsets.ModelViewSet):
         return MissionApplication.objects.filter(
             Q(provider=user) | Q(mission__client=user)
         ).select_related('provider', 'provider__provider_profile', 'mission')
-    
+
+    def create(self, request, *args, **kwargs):
+        # Postuler passe par /missions/<id>/apply/, qui vérifie éligibilité et quota.
+        raise MethodNotAllowed('POST')
+
+    def update(self, request, *args, **kwargs):
+        # Aucune modification directe : tout passe par les actions dédiées, qui contrôlent
+        # l'état et l'argent. Sinon un utilisateur changerait lui-même statut ou montants.
+        raise MethodNotAllowed(request.method)
+
+    def destroy(self, request, *args, **kwargs):
+        raise MethodNotAllowed('DELETE')
+
     @action(detail=False, methods=['get'])
     def my_applications(self, request):
         """Candidatures du prestataire ou d un client."""

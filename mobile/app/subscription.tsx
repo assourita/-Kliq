@@ -108,16 +108,25 @@ export default function SubscriptionScreen() {
     ? [{ kind: 'mission_boost', perks: 'Votre mission s’affiche en tête de la liste des missions disponibles.' }]
     : [
         { kind: subKind, perks: 'Candidatures illimitées, sans commission sur vos missions.', activeUntil: offers.active_subscription?.ends_at },
-        { kind: 'profile_boost', perks: 'Votre profil remonte en tête des suggestions faites aux clients.', activeUntil: offers.profile_boost_until },
-      ];
+        { kind: 'profile_boost' as const, perks: 'Votre profil remonte en tête des suggestions faites aux clients.', activeUntil: offers.profile_boost_until },
+        {
+          kind: 'client_regular' as const,
+          perks: 'Un conseiller joignable sur WhatsApp, qui vous aide à trouver un prestataire vérifié, et un bilan de vos missions chaque mois.',
+          activeUntil: offers.client_regular?.ends_at,
+        },
+      ].filter((c) => offers.kinds.includes(c.kind));
+  const sellsToProviders = offers.kinds.includes('profile_boost');
+  const regular = offers.client_regular;
 
   return (
     <AppLayout title={params.kind === 'mission_boost' ? 'Mettre en avant' : 'Abonnement'} showBack>
-      {params.kind !== 'mission_boost' ? (
+      {params.kind !== 'mission_boost' && sellsToProviders ? (
         <InfoBanner
           icon="paper-plane-outline"
-          title="Candidatures ce mois-ci"
-          text={offers.quota.unlimited
+          title={offers.launch_free_until ? 'Période de lancement' : 'Candidatures ce mois-ci'}
+          text={offers.launch_free_until
+            ? `Candidatures illimitées et gratuites jusqu’au ${fmtDate(offers.launch_free_until)}.`
+            : offers.quota.unlimited
             ? 'Illimitées grâce à votre abonnement.'
             : `${offers.quota.used} / ${offers.quota.limit} gratuites utilisées (${offers.quota.remaining} restantes).`}
         />
@@ -139,6 +148,18 @@ export default function SubscriptionScreen() {
           />
         </Panel>
       ))}
+
+      {regular && params.kind !== 'mission_boost' ? (
+        <Panel>
+          <Text style={styles.title}>Mon bilan du mois</Text>
+          <Text style={styles.perks}>
+            {regular.summary.published} mission(s) publiée(s), {regular.summary.completed} terminée(s), {formatXOF(regular.summary.spent)} de prestations.
+          </Text>
+          {regular.whatsapp_url ? (
+            <PrimaryButton compact label="Écrire à mon conseiller" onPress={() => void Linking.openURL(regular.whatsapp_url)} />
+          ) : null}
+        </Panel>
+      ) : null}
 
       {selected && !pending ? (
         <Panel>

@@ -77,6 +77,7 @@ import { profileFieldLabel } from '../../../core/constants/profile-fields.consta
     }
     .bar-msg-mobile { display: none; }
     .scroll-btn {
+      background: transparent !important;
       color: #fff !important;
       border-color: rgba(255, 255, 255, 0.6) !important;
       flex-shrink: 0;

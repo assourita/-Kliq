@@ -1,3 +1,4 @@
+from apps.common.permissions import IsPlatformAdmin
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -78,6 +79,12 @@ class ReputationScoreViewSet(viewsets.ReadOnlyModelViewSet):
 
 class ReputationPenaltyViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        # Chacun lit ses pénalités ; seuls les administrateurs en créent ou les modifient.
+        if self.action in ('list', 'retrieve'):
+            return [IsAuthenticated()]
+        return [IsPlatformAdmin()]
 
     def get_serializer_class(self):
         if self.action in ['create', 'update', 'partial_update']:

@@ -6,7 +6,7 @@ export const PROFILE_FIELD_LABELS: Record<string, string> = {
   id_card_front: 'Pièce d\'identité (recto)',
   id_card_back: 'Pièce d\'identité (verso)',
   selfie_verification: 'Photo d\'identité (selfie)',
-  phone_verified: 'Téléphone vérifié via NINA',
+  phone_verified: 'Téléphone vérifié',
   skills: 'Compétences',
   categories: 'Catégories de missions',
   payment_method: 'Méthode de paiement Mobile Money',

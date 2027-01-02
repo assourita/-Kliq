@@ -120,8 +120,8 @@ export function MoreMenu() {
               <Ionicons name="star" size={20} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.proTitle}>Passer Pro</Text>
-              <Text style={styles.proText}>Mises en avant et badge Pro</Text>
+              <Text style={styles.proTitle}>{activeRole === 'client' ? 'Client régulier' : 'Passer Pro'}</Text>
+              <Text style={styles.proText}>{activeRole === 'client' ? 'Un conseiller sur WhatsApp et un bilan mensuel' : 'Candidatures illimitées et mise en avant'}</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#fff" />
           </LinearGradient>

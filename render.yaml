@@ -6,7 +6,10 @@
 #   - RESEND_API_KEY              (envoi des e-mails ; le SMTP Gmail est bloqué sur Render)
 #   - GOOGLE_CLIENT_ID            (si connexion Google)
 #   - ETHEREUM_RPC_URL, *_CONTRACT_ADDRESS, BLOCKCHAIN_RELAYER_*  (optionnel, Sepolia)
-#   - AWS_* (Cloudflare R2)       (recommandé en prod : sinon fichiers KYC/preuves perdus au redeploy)
+#   - AWS_* (Cloudflare R2)       (recommandé en prod : sinon fichiers KYC/preuves perdus au redeploy).
+#     Le bucket doit rester PRIVÉ : ne pas activer l'accès public r2.dev.
+#   - ADMIN_EMAIL, ADMIN_PASSWORD (obligatoires : sans eux, aucun compte administrateur)
+#   - ORANGE_SMS_CLIENT_ID, ORANGE_SMS_CLIENT_SECRET (codes SMS)
 #
 # Offre gratuite : le backend s'endort après 15 min sans requête (réveil ~1 min)
 # et la base PostgreSQL gratuite expire 30 jours après sa création.
@@ -90,6 +93,27 @@ services:
         value: "Kliq <onboarding@resend.dev>"
       - key: RESEND_API_KEY
         sync: false
+      # Administrateur créé au premier démarrage (mot de passe : 10 caractères minimum)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # SMS (codes de vérification) : Orange Mali, ou Twilio si Orange est vide
+      - key: ORANGE_SMS_CLIENT_ID
+        sync: false
+      - key: ORANGE_SMS_CLIENT_SECRET
+        sync: false
+      - key: ORANGE_SMS_SENDER_NAME
+        sync: false
+      # « true » seulement pour une démonstration : les paiements deviennent fictifs
+      - key: ALLOW_SIMULATED_PAYMENTS
+        value: "false"
+      # Lancement gratuit : dernier jour (AAAA-MM-JJ) des candidatures illimitées pour tous
+      - key: LAUNCH_FREE_UNTIL
+        sync: false
+      # Numéro WhatsApp du conseiller des abonnés « Client régulier »
+      - key: CLIENT_REGULAR_WHATSAPP
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: AI_KYC_ENABLED
@@ -116,26 +140,28 @@ services:
         sync: false
       - key: AWS_S3_ENDPOINT_URL
         sync: false
-      - key: AWS_S3_CUSTOM_DOMAIN
-        sync: false
 
-  # ── Celery worker (expiration missions / offres, tâches async) ─
+  # ── Tâches planifiées et de fond (worker et planificateur dans un seul service) ─
+  # Render n'a pas d'offre gratuite pour ce type de service. Une seule instance, sinon les
+  # tâches planifiées partiraient en double.
   - type: worker
     name: kliq-celery-worker
     runtime: docker
     repo: https://github.com/assourita/-Kliq
     branch: main
     region: frankfurt
-    plan: free
+    plan: starter
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
-    dockerCommand: celery -A config worker -l info --concurrency=2
+    dockerCommand: celery -A config worker -B -l info --concurrency=2
     envVars:
       - key: DEBUG
         value: "false"
-      # Copier la même valeur que kliq-backend (dashboard Render)
       - key: DJANGO_SECRET_KEY
-        sync: false
+        fromService:
+          name: kliq-backend
+          type: web
+          envVarKey: DJANGO_SECRET_KEY
       - key: DATABASE_URL
         fromDatabase:
           name: kliq-db
@@ -191,45 +217,17 @@ services:
         sync: false
       - key: AWS_S3_ENDPOINT_URL
         sync: false
-      - key: AWS_S3_CUSTOM_DOMAIN
+      # SMS (codes de vérification) : Orange Mali, ou Twilio si Orange est vide
+      - key: ORANGE_SMS_CLIENT_ID
         sync: false
-
-  # ── Celery beat (planificateur) ────────────────────────────────
-  - type: worker
-    name: kliq-celery-beat
-    runtime: docker
-    repo: https://github.com/assourita/-Kliq
-    branch: main
-    region: frankfurt
-    plan: free
-    dockerContext: ./backend
-    dockerfilePath: ./backend/Dockerfile
-    dockerCommand: celery -A config beat -l info
-    envVars:
-      - key: DEBUG
-        value: "false"
-      # Copier la même valeur que kliq-backend (dashboard Render)
-      - key: DJANGO_SECRET_KEY
+      - key: ORANGE_SMS_CLIENT_SECRET
         sync: false
-      - key: DATABASE_URL
-        fromDatabase:
-          name: kliq-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          name: kliq-redis
-          type: keyvalue
-          property: connectionString
-      - key: CELERY_BROKER_URL
-        fromService:
-          name: kliq-redis
-          type: keyvalue
-          property: connectionString
-      - key: CELERY_RESULT_BACKEND
-        fromService:
-          name: kliq-redis
-          type: keyvalue
-          property: connectionString
+      - key: ORANGE_SMS_SENDER_NAME
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
 
   # ── Site web Angular (site statique) ───────────────────────────
   - type: web

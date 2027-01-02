@@ -109,7 +109,7 @@ class UserAdmin(BaseUserAdmin):
     ]
     list_filter = [
         'user_type', 'is_active', 'is_suspended', 'kyc_status',
-        'email_verified', 'phone_verified', 'two_factor_enabled', 'created_at'
+        'email_verified', 'phone_verified', 'two_factor_enabled', 'acquisition_source', 'created_at'
     ]
     search_fields = ['email', 'username', 'first_name', 'last_name', 'phone_number', 'wallet_address', 'nina']
     ordering = ['-created_at']

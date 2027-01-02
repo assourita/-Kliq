@@ -60,3 +60,10 @@ def expire_commercials_task():
     except Exception as exc:
         logger.exception('expire_commercials failed: %s', exc)
         raise
+
+
+@shared_task(name='users.refresh_verified_badges')
+def refresh_verified_badges_task():
+    """Recalcule les badges « Vérifié » (les vieilles sanctions cessent de compter)."""
+    call_command('refresh_verified_badges')
+    return {'ok': True}

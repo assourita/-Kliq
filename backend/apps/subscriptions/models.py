@@ -14,6 +14,7 @@ class Purchase(models.Model):
         ENTERPRISE_PRO = 'enterprise_pro', 'Abonnement Entreprise'
         MISSION_BOOST = 'mission_boost', 'Mise en avant de mission'
         PROFILE_BOOST = 'profile_boost', 'Mise en avant du profil'
+        CLIENT_REGULAR = 'client_regular', 'Abonnement Client régulier'
 
     class Status(models.TextChoices):
         PENDING = 'pending', 'En attente de paiement'
