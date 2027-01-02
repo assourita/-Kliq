@@ -63,7 +63,7 @@ def test_direct_provider_needs_admin_validated_kyc(direct_mode, provider_user):
 
 @pytest.mark.django_db
 def test_escrow_mode_keeps_full_kyc_for_clients(client_user):
-    User.objects.filter(pk=client_user.pk).update(nina='')
+    User.objects.filter(pk=client_user.pk).update(id_card_front='')
     client_user.refresh_from_db()
     assert get_kyc_access_status(client_user, role='client') == KYC_ACCESS_INCOMPLETE
 

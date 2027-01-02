@@ -9,6 +9,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { whatsappShareUrl } from '../../../core/utils/whatsapp-share';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDividerModule } from '@angular/material/divider';
@@ -100,6 +101,9 @@ interface ProviderProfile {
               <span><mat-icon>phone</mat-icon> {{ user.phone_number || 'Non renseigné' }}</span>
               <span><mat-icon>location_on</mat-icon> {{ user.city || 'Ville' }}, {{ user.country || 'Mali' }}</span>
             </div>
+            <p *ngIf="user.id">
+              <a [href]="shareLink" target="_blank" rel="noopener" style="color: inherit; font-weight: 600">Partager mon profil sur WhatsApp</a>
+            </p>
             <div class="header-stats" *ngIf="providerProfile">
               <div class="stat-item">
                 <span class="stat-value">{{ providerProfile.reputation_score }}</span>
@@ -1145,6 +1149,10 @@ export class ProviderProfileComponent implements OnInit {
     private paymentMethodFlow: PaymentMethodFlowService,
     private dialog: MatDialog,
   ) {}
+
+  get shareLink(): string {
+    return whatsappShareUrl('Voici mon profil de prestataire sur Kliq :', `${window.location.origin}/providers/${this.user?.id}`);
+  }
 
   ngOnInit(): void {
     this.infoForm = this.fb.group({

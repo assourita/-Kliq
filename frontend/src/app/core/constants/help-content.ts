@@ -197,7 +197,7 @@ const DIRECT_FAQ_OVERRIDES: Record<string, FaqCategory> = {
       },
       {
         q: 'Kliq prend-il une commission ?',
-        a: 'Non. Kliq ne touche pas à l’argent des missions. La plateforme se rémunère avec les abonnements (Prestataire Pro, Entreprise) et les mises en avant.',
+        a: 'Non. Kliq ne touche pas à l’argent des missions. La plateforme se rémunère avec les abonnements (Prestataire Pro, Entreprise, Client régulier) et les mises en avant.',
       },
       {
         q: 'Le client ne me paie pas, que faire ?',
@@ -258,13 +258,13 @@ Kliq est une plateforme de mise en relation entre clients, prestataires et entre
 Chaque utilisateur fournit des informations exactes et à jour. Un client doit vérifier son numéro de téléphone. Un prestataire ou une entreprise doit faire valider son identité (KYC) par Kliq avant d’exécuter des missions.
 
 3. Publication et candidatures
-La publication d’une mission est gratuite. Sans abonnement, un prestataire ou une entreprise dispose de 5 candidatures gratuites par mois.
+La publication d’une mission est gratuite. Sans abonnement, un prestataire ou une entreprise dispose de 5 candidatures gratuites par mois. Pendant la période de lancement annoncée dans l’application, les candidatures sont illimitées.
 
 4. Paiement des missions
 Le client paie le prestataire directement, au prix convenu, une fois le travail terminé (espèces, Orange Money, Moov Money ou autre moyen convenu). Kliq ne reçoit, ne détient et ne reverse aucune somme liée aux missions et ne prélève aucune commission sur elles. Le client déclare le paiement dans la mission et le prestataire en confirme la réception. Kliq ne garantit pas le paiement et ne procède à aucun remboursement entre les parties.
 
 5. Services payants de Kliq
-Kliq propose des abonnements (Prestataire Pro, Entreprise) et des mises en avant de missions ou de profils. Leur prix et leur durée sont affichés avant le paiement, effectué par Mobile Money. Ils ne se renouvellent pas automatiquement. Une période payée n’est pas remboursable, sauf erreur technique imputable à Kliq.
+Kliq propose des abonnements (Prestataire Pro, Entreprise, Client régulier) et des mises en avant de missions ou de profils. Leur prix et leur durée sont affichés avant le paiement, effectué par Mobile Money. Ils ne se renouvellent pas automatiquement. Une période payée n’est pas remboursable, sauf erreur technique imputable à Kliq.
 
 6. Avis
 Le client et le prestataire peuvent se noter après une mission terminée. Les avis sont publiés quand les deux parties ont noté, ou au bout de 7 jours. Ils doivent être sincères et porter sur la mission.

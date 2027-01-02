@@ -30,7 +30,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'email', 'username', 'first_name', 'last_name',
-            'phone_number', 'user_type',
+            'phone_number', 'user_type', 'acquisition_source',
             'password', 'password_confirm'
         ]
     

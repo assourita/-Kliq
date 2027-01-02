@@ -84,6 +84,20 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
                   </div>
                 </div>
 
+                <div class="au-field">
+                  <label class="au-label" for="reg-source">Comment nous avez-vous connus ? <span class="au-hint">facultatif</span></label>
+                  <select id="reg-source" class="au-input" formControlName="acquisition_source">
+                    <option value="">Choisir</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="friend">Un proche</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="tiktok">TikTok</option>
+                    <option value="radio">Radio</option>
+                    <option value="agent">Un agent Kliq</option>
+                    <option value="other">Autre</option>
+                  </select>
+                </div>
+
                 <div class="au-row">
                   <div class="au-field">
                     <label class="au-label" for="reg-username">Nom d'utilisateur</label>
@@ -198,7 +212,8 @@ export class RegisterComponent implements OnInit {
       last_name: ['', Validators.required],
       username: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      phone_number: ['']
+      phone_number: [''],
+      acquisition_source: ['']
     });
 
     this.securityForm = this.fb.group({

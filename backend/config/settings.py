@@ -428,7 +428,13 @@ DIRECT_MODE_PRICES = {
     'enterprise_pro': int(os.getenv('PRICE_ENTERPRISE_PRO', '15000')),
     'mission_boost': int(os.getenv('PRICE_MISSION_BOOST', '1000')),
     'profile_boost': int(os.getenv('PRICE_PROFILE_BOOST', '1500')),
+    'client_regular': int(os.getenv('PRICE_CLIENT_REGULAR', '20000')),
 }
+# Lancement : jusqu'à cette date incluse (AAAA-MM-JJ), candidatures illimitées pour tous et
+# abonnements Pro non vendus. Vide = pas de période gratuite.
+LAUNCH_FREE_UNTIL = os.getenv('LAUNCH_FREE_UNTIL', '').strip()
+# Numéro WhatsApp du conseiller des abonnés « Client régulier » (ex. +22370123456)
+CLIENT_REGULAR_WHATSAPP = os.getenv('CLIENT_REGULAR_WHATSAPP', '').strip()
 # Candidatures gratuites par mois sans abonnement
 DIRECT_MODE_FREE_APPLICATIONS = int(os.getenv('FREE_APPLICATIONS_PER_MONTH', '5'))
 

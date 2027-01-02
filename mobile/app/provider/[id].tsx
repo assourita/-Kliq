@@ -15,6 +15,7 @@ import {
   ReputationCard,
   SectionHeader,
 } from '../../src/components/premium';
+import { shareProfile } from '../../src/utils/shareProfile';
 import { skillLabel, vehicleLabel } from '../../src/constants/profileFields';
 import { colors, gradients, shadowHero, spacing } from '../../src/constants/theme';
 import { VerifiedBadge } from '../../src/components/VerifiedBadge';
@@ -154,6 +155,13 @@ export default function ProviderPublicScreen() {
         score={score}
         hint="Score de ce prestataire, calculé sur ses missions terminées et les évaluations clients."
       />
+
+      {profile.share_url ? (
+        <GradientButton
+          label="Partager sur WhatsApp"
+          onPress={() => void shareProfile(profile, `Découvrez le profil de ${name} sur Kliq :`)}
+        />
+      ) : null}
 
       <SectionHeader title="À propos" />
       <Panel>

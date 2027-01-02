@@ -4,7 +4,7 @@ import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../src/context/AuthContext';
 import { Input, PasswordInput, PrimaryButton, SecondaryButton } from '../src/components/buttons';
 import { AuthLayout } from '../src/components/layout/AuthLayout';
-import { FieldLabel } from '../src/components/ui';
+import { ChipGroup, FieldLabel } from '../src/components/ui';
 import { GOOGLE_REDIRECT_URI, GOOGLE_WEB_CLIENT_ID, useGoogleAuth } from '../src/services/googleAuth';
 import { loginWithGoogle } from '../src/api/auth';
 import { registerDevicePushToken } from '../src/services/pushNotifications';
@@ -19,6 +19,16 @@ const ROLES: { id: UserRole; label: string; desc: string }[] = [
   { id: 'enterprise', label: 'Entreprise', desc: 'Je gère une équipe de prestataires' },
 ];
 
+const SOURCES = [
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'friend', label: 'Un proche' },
+  { id: 'facebook', label: 'Facebook' },
+  { id: 'tiktok', label: 'TikTok' },
+  { id: 'radio', label: 'Radio' },
+  { id: 'agent', label: 'Un agent Kliq' },
+  { id: 'other', label: 'Autre' },
+];
+
 export default function RegisterScreen() {
   const { register } = useAuth();
   const params = useLocalSearchParams<{ email?: string }>();
@@ -31,6 +41,7 @@ export default function RegisterScreen() {
     phone_number: '+223',
     password: '',
     password_confirm: '',
+    acquisition_source: '',
   });
   const [loading, setLoading] = useState(false);
   const [, googleResponse, promptGoogle] = useGoogleAuth();
@@ -125,6 +136,9 @@ export default function RegisterScreen() {
       <PasswordInput placeholder="Mot de passe" value={form.password} onChangeText={(v) => update('password', v)} />
       <FieldLabel>Confirmation</FieldLabel>
       <PasswordInput placeholder="Confirmer" value={form.password_confirm} onChangeText={(v) => update('password_confirm', v)} />
+
+      <FieldLabel>Comment nous avez-vous connus ? (facultatif)</FieldLabel>
+      <ChipGroup options={SOURCES} value={form.acquisition_source} onChange={(v) => update('acquisition_source', v)} />
 
       <PrimaryButton label="Créer mon compte" onPress={onSubmit} loading={loading} />
 

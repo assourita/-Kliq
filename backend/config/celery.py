@@ -24,6 +24,19 @@ app.conf.beat_schedule = {
         'schedule': crontab(minute='*/5'),
         'kwargs': {'from_block': 0},
     },
+    # Heure de Bamako
+    'refresh-verified-badges-daily': {
+        'task': 'users.refresh_verified_badges',
+        'schedule': crontab(hour=3, minute=40),
+    },
+    'subscription-reminders-daily': {
+        'task': 'subscriptions.send_reminders',
+        'schedule': crontab(hour=9, minute=0),
+    },
+    'client-monthly-summary': {
+        'task': 'subscriptions.send_monthly_summaries',
+        'schedule': crontab(day_of_month=1, hour=9, minute=30),
+    },
     'expire-commercials-hourly': {
         'task': 'offers.expire_commercials',
         'schedule': crontab(minute=20),

@@ -11,6 +11,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q, Avg, Count
@@ -831,6 +832,7 @@ def provider_public_profile(request, id):
         'id': str(user.id),
         'first_name': user.first_name,
         'last_name': user.last_name,
+        'share_url': f'{settings.FRONTEND_URL.rstrip("/")}/providers/{user.id}',
         'city': user.city,
         'country': user.country,
         'bio': user.bio,

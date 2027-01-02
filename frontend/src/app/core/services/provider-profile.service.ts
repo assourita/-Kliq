@@ -13,6 +13,7 @@ export interface PublicProviderReview {
 
 export interface PublicProviderProfile {
   id: string;
+  share_url?: string;
   first_name: string;
   last_name: string;
   city: string;

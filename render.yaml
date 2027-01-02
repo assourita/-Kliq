@@ -108,6 +108,12 @@ services:
       # « true » seulement pour une démonstration : les paiements deviennent fictifs
       - key: ALLOW_SIMULATED_PAYMENTS
         value: "false"
+      # Lancement gratuit : dernier jour (AAAA-MM-JJ) des candidatures illimitées pour tous
+      - key: LAUNCH_FREE_UNTIL
+        sync: false
+      # Numéro WhatsApp du conseiller des abonnés « Client régulier »
+      - key: CLIENT_REGULAR_WHATSAPP
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: AI_KYC_ENABLED

@@ -12,6 +12,7 @@ import {
   PublicProviderReview,
 } from '../../../core/services/provider-profile.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { whatsappShareUrl } from '../../../core/utils/whatsapp-share';
 import { VerifiedBadgeComponent } from '../../../shared/components/verified-badge/verified-badge.component';
 
 const DAY_LABELS: Record<string, string> = {
@@ -55,6 +56,10 @@ const DAY_LABELS: Record<string, string> = {
           </div>
         </div>
       </div>
+
+      <a mat-stroked-button class="share-btn" *ngIf="shareLink" [href]="shareLink" target="_blank" rel="noopener">
+        <mat-icon>share</mat-icon> Partager sur WhatsApp
+      </a>
 
       <div class="stats-row">
         <div class="stat">
@@ -345,6 +350,11 @@ export class ProviderPublicProfileComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  get shareLink(): string {
+    if (!this.profile?.share_url) return '';
+    return whatsappShareUrl(`Découvrez le profil de ${this.displayName} sur Kliq :`, this.profile.share_url);
   }
 
   get displayName(): string {

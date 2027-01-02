@@ -73,6 +73,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/client/dashboard/dashboard.component').then(m => m.ClientDashboardComponent)
       },
       {
+        path: 'subscription',
+        loadComponent: () => import('./features/subscription/subscription.component').then(m => m.SubscriptionComponent)
+      },
+      {
         path: 'explore',
         loadComponent: () => import('./features/client/explore/explore.component').then(m => m.ClientExploreComponent)
       },

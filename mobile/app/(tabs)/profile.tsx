@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { changePassword, submitKyc, updateProfile, updateProviderProfile, toggleAvailability, uploadProfilePicture, requestPhoneVerification, confirmPhoneVerification } from '../../src/api/profile';
 import { getProviderProfile } from '../../src/api/deposits';
+import { shareOwnProfile } from '../../src/utils/shareProfile';
 import { createPaymentMethod, getPaymentMethods } from '../../src/api/payments';
 import { getStats } from '../../src/api/missions';
 import { getCategories, type Category } from '../../src/api/categories';
@@ -739,6 +740,7 @@ export default function ProfileScreen() {
               ? <ShortcutRow icon="star" label="Abonnement Pro" onPress={() => router.push('/subscription')} />
               : <ShortcutRow icon="shield-checkmark" label="Ma caution" onPress={() => router.push('/deposit')} />}
             <ShortcutRow icon="star" label="Réputation" onPress={() => router.push('/reputation')} />
+            <ShortcutRow icon="share-social" label="Partager mon profil sur WhatsApp" onPress={() => void shareOwnProfile(user?.id)} />
           </>
         ) : isEnterprise ? (
           <>
@@ -753,6 +755,7 @@ export default function ProfileScreen() {
         ) : (
           <>
             <ShortcutRow icon="card" label="Paiements" onPress={() => router.push('/payments')} />
+            {directPayment ? <ShortcutRow icon="star" label="Client régulier" onPress={() => router.push('/subscription')} /> : null}
             <ShortcutRow icon="navigate" label="Suivi en temps réel" onPress={() => router.push('/tracking')} />
           </>
         )}

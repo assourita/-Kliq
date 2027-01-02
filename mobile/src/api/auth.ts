@@ -25,6 +25,7 @@ export interface RegisterPayload {
   first_name: string;
   last_name: string;
   phone_number?: string;
+  acquisition_source?: string;
   user_type: UserRole;
 }
 
