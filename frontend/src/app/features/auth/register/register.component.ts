@@ -49,7 +49,7 @@ import { AuthAsideComponent } from '../../../shared/components/auth-aside/auth-a
           <div class="au-card au-card--wide">
             <span class="au-badge"><mat-icon>rocket_launch</mat-icon></span>
             <h1 class="au-title">Créer un compte</h1>
-            <p class="au-sub">Gratuit. Vous ne payez qu'à la publication d'une mission.</p>
+            <p class="au-sub">Gratuit, et publier une mission l'est aussi.</p>
 
             <div class="au-form">
               <div class="au-field" [formGroup]="accountTypeForm">

@@ -20,7 +20,7 @@ export function applyBlockMessage(reason?: string | null): string {
     case 'already_applied':
       return 'Vous avez déjà postulé à cette mission.';
     case 'kyc_incomplete':
-      return 'Complétez votre profil et votre vérification (NINA, téléphone, documents) pour postuler.';
+      return 'Complétez votre profil et votre vérification (téléphone, documents) pour postuler.';
     case 'kyc_required':
       return 'Cette mission exige un KYC vérifié par l\'administration.';
     case 'unavailable':
